@@ -138,6 +138,28 @@ Yuqoridagi JSON obyektiga qo'shimcha ravishda "neuroScan" maydonini ham kiriting
 }
 MUHIM: Agar tasvirda patologik o'choq ko'rinmasa yoki tasvir tibbiy bosh miya skani bo'lmasa, "regionsOfInterest" bo'sh massiv [] bo'lsin, "midlineShiftMm": 0 yoki null bo'lsin, hech qachon sun'iy o'sma yoki soxta koordinata o'ylab topma. x, y — yuqori chap burchak, w, h — kenglik va balandlik (0 dan 1 gacha normallashtirilgan).`;
 
+const MAMMOGRAPHY_MAMMOSCAN_EXTENSION = `
+=== MAMMOSCAN AI KENGAYTIRILGAN MAYDONLARI (FAQAT MAMMOGRAFIYA UCHUN) ===
+Yuqoridagi JSON obyektiga qo'shimcha ravishda "mammoScan" maydonini ham kiriting:
+"mammoScan": {
+  "biradsCategory": "0|1|2|3|4A|4B|4C|5|6",
+  "acrDensity": "A|B|C|D",
+  "viewProjection": "CC|MLO|CC+MLO|spot|unknown",
+  "laterality": "left|right|bilateral|unknown",
+  "quadrant": "Masalan: Yuqori-tashqi kvadrant (UOQ), Retroareolyar zona, Aksiller soha yoki O'zgarishsiz",
+  "microcalcifications": "none|benign|suspicious|clustered",
+  "massMargins": "none|circumscribed|obscured|microlobulated|indistinct|spiculated",
+  "architecturalDistortion": true|false,
+  "symmetryStatus": "symmetric|asymmetric|focal_asymmetry|unknown",
+  "primaryCategory": "Masalan: Normal (BI-RADS 1) / Yaxshi sifatli topilma (BI-RADS 2) / Kuzatuv zarur (BI-RADS 3) / Shubhali o'choq (BI-RADS 4) / Yuqori malignlik shubhasi (BI-RADS 5)",
+  "riskDistribution": { "highRisk": 0-100, "benignOrLowRisk": 0-100, "normal": 0-100 },
+  "aiConfidence": 0-100,
+  "regionsOfInterest": [
+    { "id": "ROI-1", "label": "Tugun / Mikrokalsifikat", "kind": "mass|microcalc|distortion|asymmetry", "x": 0.0-1.0, "y": 0.0-1.0, "w": 0.05-0.8, "h": 0.05-0.8, "confidence": 0-100, "severity": "normal|mild|moderate|severe" }
+  ]
+}
+MUHIM: Agar tasvirda patologik o'choq ko'rinmasa yoki tasvir tibbiy mammogramma bo'lmasa, "regionsOfInterest" bo'sh massiv [] bo'lsin, "biradsCategory" esa "0" (baholab bo'lmasa) yoki "1" (normal) bo'lsin. Hech qachon sun'iy tugun, soxta mikrokalsifikat yoki noto'g'ri koordinata o'ylab topma. x, y — yuqori chap burchak, w, h — kenglik va balandlik (0 dan 1 gacha normallashtirilgan).`;
+
 function clamp01(v: unknown, fallback = 0): number {
   const n = Number(v);
   if (!Number.isFinite(n)) return fallback;
@@ -192,6 +214,61 @@ function normalizeNeuroScan(raw: unknown, riskLevel: string) {
   };
 }
 
+function normalizeMammoScan(raw: unknown, riskLevel: string) {
+  if (!raw || typeof raw !== "object") return undefined;
+  const ms = raw as Record<string, unknown>;
+  const rd = (ms.riskDistribution && typeof ms.riskDistribution === "object")
+    ? ms.riskDistribution as Record<string, unknown>
+    : {};
+  const h = Number(rd.highRisk);
+  const b = Number(rd.benignOrLowRisk);
+  const n = Number(rd.normal);
+  const validSum = Number.isFinite(h) && Number.isFinite(b) && Number.isFinite(n) && (h + b + n) > 0;
+  const sum = validSum ? Math.max(0, h) + Math.max(0, b) + Math.max(0, n) : 100;
+  const highRisk = validSum ? Math.round((Math.max(0, h) / sum) * 1000) / 10 : (riskLevel === "critical" ? 76 : riskLevel === "attention" ? 24 : 3);
+  const benignOrLowRisk = validSum ? Math.round((Math.max(0, b) / sum) * 1000) / 10 : (riskLevel === "critical" ? 19 : riskLevel === "attention" ? 56 : 14);
+  const normal = Math.max(0, Math.round((100 - highRisk - benignOrLowRisk) * 10) / 10);
+
+  const validBirads = ["0", "1", "2", "3", "4A", "4B", "4C", "5", "6"];
+  const rawBirads = String(ms.biradsCategory ?? "").toUpperCase().replace(/^BI-RADS\s*/i, "").trim();
+  const biradsCategory = validBirads.includes(rawBirads)
+    ? rawBirads
+    : (riskLevel === "critical" ? "4B" : riskLevel === "attention" ? "3" : "1");
+
+  const rawAcr = String(ms.acrDensity ?? "").toUpperCase().replace(/^ACR\s*/i, "").trim();
+  const acrDensity = ["A", "B", "C", "D"].includes(rawAcr) ? rawAcr : "B";
+
+  const rois = Array.isArray(ms.regionsOfInterest)
+    ? ms.regionsOfInterest.slice(0, 6).map((r: any, idx: number) => ({
+        id: String(r?.id ?? `ROI-${idx + 1}`),
+        label: String(r?.label ?? `O'choq #${idx + 1}`),
+        kind: ["mass", "microcalc", "distortion", "asymmetry"].includes(String(r?.kind)) ? String(r.kind) : "mass",
+        x: clamp01(r?.x, 0.35),
+        y: clamp01(r?.y, 0.35),
+        w: Math.max(0.05, Math.min(0.85, clamp01(r?.w, 0.16))),
+        h: Math.max(0.05, Math.min(0.85, clamp01(r?.h, 0.16))),
+        confidence: Math.max(0, Math.min(100, Math.round(Number(r?.confidence) || 75))),
+        severity: ["normal", "mild", "moderate", "severe"].includes(String(r?.severity)) ? String(r.severity) : "moderate",
+      }))
+    : [];
+
+  return {
+    biradsCategory,
+    acrDensity,
+    viewProjection: ["CC", "MLO", "CC+MLO", "spot", "unknown"].includes(String(ms.viewProjection)) ? String(ms.viewProjection) : "unknown",
+    laterality: ["left", "right", "bilateral", "unknown"].includes(String(ms.laterality)) ? String(ms.laterality) : "unknown",
+    quadrant: String(ms.quadrant ?? "Aniqlashtirilmoqda"),
+    microcalcifications: ["none", "benign", "suspicious", "clustered"].includes(String(ms.microcalcifications)) ? String(ms.microcalcifications) : "none",
+    massMargins: ["none", "circumscribed", "obscured", "microlobulated", "indistinct", "spiculated"].includes(String(ms.massMargins)) ? String(ms.massMargins) : "none",
+    architecturalDistortion: Boolean(ms.architecturalDistortion),
+    symmetryStatus: ["symmetric", "asymmetric", "focal_asymmetry", "unknown"].includes(String(ms.symmetryStatus)) ? String(ms.symmetryStatus) : "unknown",
+    primaryCategory: String(ms.primaryCategory ?? ""),
+    riskDistribution: { highRisk, benignOrLowRisk, normal },
+    aiConfidence: Math.max(0, Math.min(100, Math.round(Number(ms.aiConfidence) || 82))),
+    regionsOfInterest: rois,
+  };
+}
+
 function normalizeResult(parsed: Record<string, unknown> | null, content: string, scanType: string, defaultSpecialist: string) {
   const obj = parsed ?? {};
   const assessment = (obj.overallAssessment && typeof obj.overallAssessment === "object") ? obj.overallAssessment as any : {};
@@ -226,6 +303,7 @@ function normalizeResult(parsed: Record<string, unknown> | null, content: string
     urgentAttention: Boolean(obj.urgentAttention),
     disclaimer: String(obj.disclaimer ?? "Bu AI tahlili yakuniy tashxis emas."),
     ...(obj.neuroScan ? { neuroScan: normalizeNeuroScan(obj.neuroScan, riskLevel) } : {}),
+    ...(obj.mammoScan ? { mammoScan: normalizeMammoScan(obj.mammoScan, riskLevel) } : {}),
   };
 }
 
@@ -282,7 +360,8 @@ export async function handleRadiologySubmodule(req: Request, subModule: Radiolog
     userText += `\nYuborilgan tasvirlar: ${pageImages.length}. ${RADIOLOGY_SERIES_INSTRUCTION}`;
 
     const neuroExtra = subModule === "brain" ? `\n\n${BRAIN_NEUROSCAN_EXTENSION}` : "";
-    const systemPrompt = `${BASE_SYSTEM_PROMPT}${neuroExtra}\n\n${RADIOLOGY_DEPTH}\n\n=== IXTISOS ===\n${config.focus}\n\nMutaxassis: ${config.specialist}`;
+    const mammoExtra = subModule === "mammography" ? `\n\n${MAMMOGRAPHY_MAMMOSCAN_EXTENSION}` : "";
+    const systemPrompt = `${BASE_SYSTEM_PROMPT}${neuroExtra}${mammoExtra}\n\n${RADIOLOGY_DEPTH}\n\n=== IXTISOS ===\n${config.focus}\n\nMutaxassis: ${config.specialist}`;
 
     const messages = [
       { role: "system", content: systemPrompt + languageInstructionDetailed(__lang) },
