@@ -12,7 +12,7 @@ type SupabaseLike = {
 export async function notifyPaymentPaid(
   admin: SupabaseLike,
   opts: {
-    provider: "click" | "payme" | "uzum";
+    provider: "click" | "payme" | "uzum" | "paynet";
     amount: number;
     purpose?: string | null;
     paymentId: string;

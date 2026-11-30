@@ -14820,6 +14820,65 @@ export type Database = {
           },
         ]
       }
+      paynet_transactions: {
+        Row: {
+          amount_tiyin: number
+          amount_uzs: number
+          cancelled_at: string | null
+          created_at: string
+          metadata: Json
+          payment_id: string | null
+          performed_at: string
+          phone: string
+          provider_trn_id: number
+          service_id: number
+          state: number
+          transaction_id: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_tiyin: number
+          amount_uzs: number
+          cancelled_at?: string | null
+          created_at?: string
+          metadata?: Json
+          payment_id?: string | null
+          performed_at?: string
+          phone: string
+          provider_trn_id?: never
+          service_id: number
+          state?: number
+          transaction_id: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_tiyin?: number
+          amount_uzs?: number
+          cancelled_at?: string | null
+          created_at?: string
+          metadata?: Json
+          payment_id?: string | null
+          performed_at?: string
+          phone?: string
+          provider_trn_id?: never
+          service_id?: number
+          state?: number
+          transaction_id?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paynet_transactions_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "platform_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pharmacy_customers: {
         Row: {
           address: string | null
@@ -19133,6 +19192,21 @@ export type Database = {
       owns_private_document: {
         Args: { _code: string; _kind: string }
         Returns: boolean
+      }
+      paynet_cancel_transaction: {
+        Args: { _service_id: number; _transaction_id: number }
+        Returns: Json
+      }
+      paynet_lookup_account: { Args: { _phone_digits: string }; Returns: Json }
+      paynet_perform_transaction: {
+        Args: {
+          _amount_tiyin: number
+          _metadata?: Json
+          _phone_digits: string
+          _service_id: number
+          _transaction_id: number
+        }
+        Returns: Json
       }
       private_document_access: {
         Args: {
