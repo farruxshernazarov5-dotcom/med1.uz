@@ -4,8 +4,30 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { CheckCircle2, Copy, Loader2, Play, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Copy, Loader2, Play, RefreshCw, Send, ShieldCheck, XCircle } from "lucide-react";
+
+const PAYNET_METHODS = [
+  "GetInformation",
+  "PerformTransaction",
+  "CheckTransaction",
+  "CancelTransaction",
+  "GetStatement",
+] as const;
+
+type PaynetMethod = (typeof PAYNET_METHODS)[number];
+
+interface RpcCallResult {
+  ok: boolean;
+  status: number;
+  target: string;
+  target_url: string;
+  method: string;
+  transaction_id: number | null;
+  request: unknown;
+  response: unknown;
+}
 
 interface StepResult {
   name: string;
@@ -36,7 +58,12 @@ export default function PaynetAdminPanel() {
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [sendingMethod, setSendingMethod] = useState<PaynetMethod | null>(null);
   const [phone, setPhone] = useState("");
+  const [amountUzs, setAmountUzs] = useState("5000");
+  const [txIdInput, setTxIdInput] = useState("");
+  const [rpcTarget, setRpcTarget] = useState<"proxy" | "direct">("proxy");
+  const [rpcResult, setRpcResult] = useState<RpcCallResult | null>(null);
   const [checks, setChecks] = useState<StepResult[]>([]);
   const [flowResult, setFlowResult] = useState<{
     ok: boolean;
@@ -90,6 +117,51 @@ export default function PaynetAdminPanel() {
       await loadConfig();
     }
     setTesting(false);
+  };
+
+  const sendRpcMethod = async (method: PaynetMethod) => {
+    if ((method === "GetInformation" || method === "PerformTransaction") && !phone.trim()) {
+      toast.error("Avval telefon raqamini (+998XXXXXXXXX) kiriting");
+      return;
+    }
+    if ((method === "CheckTransaction" || method === "CancelTransaction") && !txIdInput.trim()) {
+      toast.error("Tranzaksiya ID kiriting yoki avval PerformTransaction yuboring");
+      return;
+    }
+    const parsedAmount = Number(amountUzs);
+    if (method === "PerformTransaction" && (!Number.isFinite(parsedAmount) || parsedAmount < 100)) {
+      toast.error("Summa kamida 100 so'm bo'lishi kerak");
+      return;
+    }
+
+    setSendingMethod(method);
+    const { data, error } = await supabase.functions.invoke("paynet-admin-diag", {
+      body: {
+        action: "rpc",
+        method,
+        target: rpcTarget,
+        phone: phone.trim() || undefined,
+        amount_uzs: method === "PerformTransaction" ? parsedAmount : undefined,
+        transaction_id: txIdInput.trim() ? Number(txIdInput.trim()) : undefined,
+      },
+    });
+
+    if (error || data?.error) {
+      toast.error(data?.error || error?.message || `${method} so'rovi bajarilmadi`);
+    } else {
+      setRpcResult(data as RpcCallResult);
+      if (data?.transaction_id) setTxIdInput(String(data.transaction_id));
+      if (data?.ok) {
+        toast.success(`${method}: muvaffaqiyatli (HTTP ${data.status})`);
+      } else {
+        const errCode = data?.response?.error?.code;
+        toast.warning(`${method}: javob olindi${errCode ? ` (kod ${errCode})` : ""}`);
+      }
+      if (method === "PerformTransaction" || method === "CancelTransaction") {
+        await loadConfig();
+      }
+    }
+    setSendingMethod(null);
   };
 
   const copy = async (val: string) => {
@@ -157,6 +229,122 @@ export default function PaynetAdminPanel() {
           </span>
         </div>
 
+        <div className="rounded-lg border p-3 space-y-3 bg-muted/20">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold flex items-center gap-1.5">
+                <Send className="h-3.5 w-3.5 text-emerald-600" />
+                To'lov testi va JSON-RPC 2.0 so'rov yuborish (Paynet)
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Istalgan Paynet metodini haqiqiy Basic Auth bilan alohida yuboring va JSON javobini tekshiring.
+              </p>
+            </div>
+            <div className="flex items-center gap-1 rounded-md border p-0.5 bg-background">
+              <Button
+                size="sm"
+                variant={rpcTarget === "proxy" ? "default" : "ghost"}
+                className="h-7 px-2 text-[11px]"
+                onClick={() => setRpcTarget("proxy")}
+              >
+                TAS-IX Proxy
+              </Button>
+              <Button
+                size="sm"
+                variant={rpcTarget === "direct" ? "default" : "ghost"}
+                className="h-7 px-2 text-[11px]"
+                onClick={() => setRpcTarget("direct")}
+              >
+                To'g'ridan-to'g'ri
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label className="text-[11px]">Telefon raqami (phone)</Label>
+              <Input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+998901234567"
+                className="h-9 text-xs font-mono"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[11px]">Summa (so'm)</Label>
+              <Input
+                value={amountUzs}
+                onChange={(e) => setAmountUzs(e.target.value.replace(/[^\d]/g, ""))}
+                inputMode="numeric"
+                placeholder="5000"
+                className="h-9 text-xs font-mono"
+              />
+              <p className="text-[10px] text-muted-foreground">
+                Paynetga {Math.round(Number(amountUzs || 0) * 100).toLocaleString("uz-UZ")} tiyin yuboriladi.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[11px]">Tranzaksiya ID (ixtiyoriy)</Label>
+              <Input
+                value={txIdInput}
+                onChange={(e) => setTxIdInput(e.target.value.replace(/[^\d]/g, ""))}
+                inputMode="numeric"
+                placeholder="Avtomatik yaratiladi"
+                className="h-9 text-xs font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {PAYNET_METHODS.map((method) => (
+              <Button
+                key={method}
+                size="sm"
+                variant={method === "PerformTransaction" ? "default" : "outline"}
+                className="h-8 text-xs"
+                disabled={sendingMethod !== null || loading}
+                onClick={() => void sendRpcMethod(method)}
+              >
+                {sendingMethod === method && <Loader2 className="h-3 w-3 mr-1.5 animate-spin" />}
+                {method}
+              </Button>
+            ))}
+          </div>
+
+          {rpcResult && (
+            <div className="space-y-2 rounded-md border bg-background p-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-mono">
+                  {rpcResult.ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5 text-destructive shrink-0" />
+                  )}
+                  <span className="font-semibold">{rpcResult.method}</span>
+                  <Badge variant={rpcResult.ok ? "default" : "destructive"} className="text-[10px]">
+                    HTTP {rpcResult.status}
+                  </Badge>
+                </div>
+                <span className="text-[11px] font-mono text-muted-foreground truncate">{rpcResult.target_url}</span>
+              </div>
+              <div className="grid gap-2 md:grid-cols-2">
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground mb-1">Yuborilgan so'rov (Request)</p>
+                  <pre className="max-h-44 overflow-auto rounded bg-muted p-2 text-[11px] font-mono">
+                    {JSON.stringify(rpcResult.request, null, 2)}
+                  </pre>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground mb-1">Qaytgan javob (Response)</p>
+                  <pre className="max-h-44 overflow-auto rounded bg-muted p-2 text-[11px] font-mono">
+                    {JSON.stringify(rpcResult.response, null, 2)}
+                  </pre>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
         {checks.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-xs font-semibold">URL va proksi tekshiruvi</p>
@@ -200,7 +388,18 @@ export default function PaynetAdminPanel() {
             <div className="max-h-48 overflow-auto space-y-1">
               {transactions.map((tx) => (
                 <div key={tx.provider_trn_id} className="flex flex-wrap items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-xs">
-                  <span className="font-mono">#{tx.transaction_id} · +{tx.phone}</span>
+                  <button
+                    type="button"
+                    className="font-mono text-left hover:underline"
+                    title="Tranzaksiya ID ni test maydoniga ko'chirish"
+                    onClick={() => {
+                      setTxIdInput(String(tx.transaction_id));
+                      setPhone(`+${tx.phone}`);
+                      toast.info(`#${tx.transaction_id} test maydoniga tanlandi`);
+                    }}
+                  >
+                    #{tx.transaction_id} · +{tx.phone}
+                  </button>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">{Number(tx.amount_uzs).toLocaleString("uz-UZ")} so'm</span>
                     <Badge variant={tx.state === 1 ? "default" : "outline"}>

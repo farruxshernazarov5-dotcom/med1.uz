@@ -110,13 +110,15 @@ Deno.serve(async (req) => {
 
       if (environment === "production") {
         const proxyChecks = [
-          { name: "proxy:health", url: "https://pay.med1.uz/health", expectedStatus: 200, marker: "2026-09-02-v4" },
+          { name: "proxy:health", url: "https://pay.med1.uz/health", expectedStatus: 200, marker: "2026-11-30-v6" },
           { name: "proxy:root", url: "https://pay.med1.uz/", expectedStatus: 302 },
           { name: "proxy:legacy-prepare", url: "https://pay.med1.uz/click-prepare", expectedStatus: 200 },
           { name: "proxy:legacy-complete", url: "https://pay.med1.uz/click-complete", expectedStatus: 200 },
           { name: "proxy:payme", url: "https://pay.med1.uz/payme", expectedStatus: 200 },
           // Uzum webhooki bo'sh GET so'roviga 400 qaytaradi — bu proxy ishlayotganini bildiradi.
           { name: "proxy:uzum", url: "https://pay.med1.uz/uzum", expectedStatus: 200, alsoOk: [400, 401, 405] },
+          // Paynet webhooki GET so'roviga JSON-RPC -32300 (HTTP 200) qaytaradi.
+          { name: "proxy:paynet", url: "https://pay.med1.uz/paynet", expectedStatus: 200, marker: "-32300" },
         ] as { name: string; url: string; expectedStatus: number; marker?: string; alsoOk?: number[] }[];
         for (const proxyCheck of proxyChecks) {
           try {

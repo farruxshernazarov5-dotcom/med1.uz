@@ -54,12 +54,15 @@ Deno.serve(async (req) => {
           headers: { "Content-Type": "application/json", Authorization: "Basic d3Jvbmc6d3Jvbmc=" },
           body: JSON.stringify({ serviceId: SANDBOX_SERVICE_ID, timestamp: Date.now(), transId: crypto.randomUUID() }),
         });
-        const ok = badAuth.status === 401;
+        const badData = await badAuth.json().catch(() => null);
+        const ok = badAuth.status === 401 || (badAuth.status === 400 && String(badData?.errorCode ?? "") === "10001");
         checks.push({
           name: "direct:basic_auth_guard",
           ok,
           httpStatus: badAuth.status,
-          detail: ok ? "uzum-webhook noto'g'ri Basic Auth ni 401 bilan rad etdi" : `Kutilmagan javob (${badAuth.status})`,
+          detail: ok
+            ? `uzum-webhook noto'g'ri Basic Auth ni rad etdi (${badAuth.status}${badData?.errorCode ? `, code=${badData.errorCode}` : ""})`
+            : `Kutilmagan javob (${badAuth.status}): ${JSON.stringify(badData)}`,
         });
       } catch (e) {
         checks.push({ name: "direct:basic_auth_guard", ok: false, detail: String(e) });
@@ -132,7 +135,7 @@ Deno.serve(async (req) => {
       const chk = await post("check", {
         serviceId: SANDBOX_SERVICE_ID,
         timestamp: Date.now(),
-        params: { orderId: SANDBOX_ORDER_ID },
+        params: { order_id: SANDBOX_ORDER_ID },
       });
       steps.push({
         name: "POST /check",
@@ -145,7 +148,7 @@ Deno.serve(async (req) => {
         serviceId: SANDBOX_SERVICE_ID,
         timestamp: Date.now(),
         transId,
-        params: { orderId: SANDBOX_ORDER_ID },
+        params: { order_id: SANDBOX_ORDER_ID },
         amount: SANDBOX_AMOUNT_TIYIN,
       });
       steps.push({

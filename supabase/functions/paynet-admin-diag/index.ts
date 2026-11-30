@@ -375,6 +375,84 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Interaktiv JSON-RPC 2.0 test so'rovi yuborish (bitta metod)
+    if (action === "rpc") {
+      if (!password) return json({ ok: false, error: "PAYNET_BASIC_AUTH_PASSWORD sozlanmagan" }, 400);
+
+      const method = String(body?.method ?? "");
+      const allowedMethods = [
+        "GetInformation",
+        "PerformTransaction",
+        "CheckTransaction",
+        "CancelTransaction",
+        "GetStatement",
+      ];
+      if (!allowedMethods.includes(method)) {
+        return json({ ok: false, error: `Noto'g'ri metod: ${method}` }, 400);
+      }
+
+      const target = String(body?.target ?? "proxy") === "direct" ? "direct" : "proxy";
+      const targetUrl = target === "direct" ? directUrl : proxyUrl;
+      const rpcId = Date.now();
+      let params: Record<string, unknown> = { serviceId };
+      let usedTxId: number | null = null;
+
+      if (method === "GetInformation") {
+        const phoneDigits = normalizeUzPhoneDigits(body?.phone);
+        if (!phoneDigits) {
+          return json({ ok: false, error: "Telefon raqamini +998XXXXXXXXX formatida kiriting" }, 400);
+        }
+        params = { serviceId, fields: { phone: phoneDigits } };
+      } else if (method === "PerformTransaction") {
+        const phoneDigits = normalizeUzPhoneDigits(body?.phone);
+        if (!phoneDigits) {
+          return json({ ok: false, error: "Telefon raqamini +998XXXXXXXXX formatida kiriting" }, 400);
+        }
+        const amountUzs = Number(body?.amount_uzs);
+        if (!Number.isFinite(amountUzs) || amountUzs < 100 || amountUzs > 100_000_000) {
+          return json({ ok: false, error: "Summa 100 dan 100 000 000 so'mgacha bo'lishi kerak" }, 400);
+        }
+        const parsedTx = body?.transaction_id ? parsePositiveInt(body.transaction_id) : null;
+        usedTxId = parsedTx ?? (Math.floor(Date.now() / 1000) * 1000 + Math.floor(Math.random() * 900 + 100));
+        params = {
+          serviceId,
+          transactionId: usedTxId,
+          amount: Math.round(amountUzs * 100),
+          fields: { phone: phoneDigits },
+        };
+      } else if (method === "CheckTransaction" || method === "CancelTransaction") {
+        const parsedTx = parsePositiveInt(body?.transaction_id);
+        if (!parsedTx) {
+          return json({ ok: false, error: "Tranzaksiya ID (musbat butun son) kiriting" }, 400);
+        }
+        usedTxId = parsedTx;
+        params = { serviceId, transactionId: parsedTx };
+      } else if (method === "GetStatement") {
+        const minutesBack = Math.min(Math.max(Number(body?.minutes_back ?? 1440) || 1440, 5), 43200);
+        const now = new Date();
+        params = {
+          serviceId,
+          dateFrom: formatPaynetTimestamp(new Date(now.getTime() - minutesBack * 60 * 1000)),
+          dateTo: formatPaynetTimestamp(new Date(now.getTime() + 5 * 60 * 1000)),
+        };
+      }
+
+      const rpcRequest = { jsonrpc: "2.0", id: rpcId, method, params };
+      const res = await callRpc(targetUrl, rpcRequest);
+      const rpcOk = res.status === 200 && Boolean(res.data?.result) && !res.data?.error;
+
+      return json({
+        ok: rpcOk,
+        status: res.status,
+        target,
+        target_url: targetUrl,
+        method,
+        transaction_id: usedTxId,
+        request: rpcRequest,
+        response: res.data,
+      });
+    }
+
     return json({ error: "Noma'lum action" }, 400);
   } catch (err) {
     console.error("paynet-admin-diag error:", err instanceof Error ? err.message : String(err));

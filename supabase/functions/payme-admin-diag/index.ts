@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       try {
         const r = await fetch("https://pay.med1.uz/health");
         const txt = (await r.text()).slice(0, 300);
-        const ok = r.status === 200 && txt.includes("2026-09-02-v4");
+        const ok = r.status === 200 && txt.includes("2026-11-30-v6");
         checks.push({ name: "proxy:health", ok, status: r.status, detail: ok ? "Proxy konfiguratsiyasi dolzarb" : `Eski/noto'g'ri konfiguratsiya: ${txt}` });
       } catch (e) {
         checks.push({ name: "proxy:health", ok: false, detail: `So'rov bajarilmadi: ${e instanceof Error ? e.message : String(e)}` });

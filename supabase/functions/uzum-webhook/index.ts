@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
   }
 
   const liveServiceId = configuredServiceId(Deno.env.get("UZUM_SERVICE_ID"));
-  const sandboxServiceId = configuredServiceId(Deno.env.get("UZUM_SERVICE_ID_SANDBOX")) ?? liveServiceId;
+  const sandboxServiceId = configuredServiceId(Deno.env.get("UZUM_SERVICE_ID_SANDBOX")) ?? 10324;
   if (!liveServiceId && !sandboxServiceId) {
     console.error("uzum-webhook: service ID is not configured");
     return protocolError("99999");
