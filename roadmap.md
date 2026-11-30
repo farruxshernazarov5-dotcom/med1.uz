@@ -1,3 +1,8 @@
+## 2026-11-30 — Mammografiya jonli tekshiruv
+- [ ] Ochiq shaxssiz haqiqiy mammogramma bilan hisobda jonli AI tahlili va natijani tekshirish
+- [ ] Sakkiz tasvir bosqichi, qatlamlar, zoom/chizg‘ich va mobil ko‘rinishni yakuniy tekshirish
+- [ ] Topilgan mammografiya xatolarini tuzatish, tegishli testlar va natija/cheklovlarni qayd etish
+
 ## 2026-11-28 — Biz haqimizda: xizmatlar va to‘lov qo‘llanmalari
 - [x] Hambi, Click Super App, Click, Payme, Uzum Bank, Anor Bank va Uzum Nasiya foydalanuvchi tasdig‘i bilan rasmiy hamkor sifatida; brend kartalari va yetti alohida maqola
 - [x] Uch kreativ foto, mobil/desktop ko‘rinish, haqiqiy integratsiya holati, xavfsizlik izohlari va Nasiya ichki ustamasini ommaga chiqarmaslik

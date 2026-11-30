@@ -24,17 +24,25 @@ type Props = {
 export const MobileServiceDetail = ({ service, open, onOpenChange }: Props) => {
   const navigate = useNavigate();
   const [frame, setFrame] = useState(0);
+  const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia("(max-width: 1023px)").matches);
   const frames = useMemo(() => service?.story?.frames.length ? service.story.frames : [service?.image].filter((image): image is string => Boolean(image)), [service]);
 
   useEffect(() => {
-    if (!open) return;
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setMobileViewport(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!open || !mobileViewport) return;
     setFrame(0);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || frames.length < 2) return;
     const timer = window.setInterval(() => setFrame((current) => (current + 1) % frames.length), 4200);
     return () => window.clearInterval(timer);
-  }, [frames.length, open, service?.id]);
+  }, [frames.length, open, service?.id, mobileViewport]);
 
-  if (!service) return null;
+  if (!service || !mobileViewport) return null;
   const Icon = service.icon;
   const benefits = service.story?.benefits ?? CATEGORY_BENEFITS[service.category];
   const eyebrow = service.story?.eyebrow ?? "MED ALL xizmati";

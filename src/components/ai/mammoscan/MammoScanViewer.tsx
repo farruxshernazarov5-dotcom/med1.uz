@@ -31,7 +31,7 @@ interface MammoScanViewerProps {
 
 const LAYER_TABS: { id: ViewerLayer; label: string }[] = [
   { id: "diagnostic", label: "Tashxis qatlami" },
-  { id: "heatmap", label: "Grad-CAM issiqlik" },
+  { id: "heatmap", label: "Issiqlik filtri" },
   { id: "microcalc", label: "Mikrokalsifikat" },
   { id: "contours", label: "Tugun konturi" },
   { id: "raw", label: "Asl tasvir" },
@@ -199,14 +199,14 @@ export default function MammoScanViewer({
             <img
               src={resolveBaseImage()}
               alt="Mammografiya tasviri"
-              className="block max-h-[420px] w-auto object-contain mx-auto"
+              className="block max-h-[420px] max-w-full w-auto object-contain mx-auto"
               draggable={false}
             />
 
             {showHeatmapOverlay && pipeline && (
               <img
                 src={pipeline.stages.heatmap.dataUrl}
-                alt="Grad-CAM issiqlik xaritasi"
+                alt="Evristik issiqlik xaritasi"
                 className="absolute inset-0 w-full h-full object-contain pointer-events-none mix-blend-screen"
                 style={{ opacity: (layer === "diagnostic" ? heatmapOpacity * 0.45 : heatmapOpacity) / 100 }}
                 draggable={false}
@@ -271,13 +271,13 @@ export default function MammoScanViewer({
               ))}
 
             {laserActive && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-pink-400 to-transparent shadow-[0_0_14px_2px_rgba(244,114,182,0.85)] animate-[mammoScanSweep_3.2s_ease-in-out_infinite]" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-pink-400 to-transparent shadow-[0_0_14px_2px_rgba(244,114,182,0.85)] animate-[mammoScanSweep_3.2s_ease-in-out_infinite] motion-reduce:animate-none" />
             )}
           </div>
 
           <div className="pointer-events-none absolute top-2.5 left-2.5 rounded-lg bg-slate-950/80 border border-pink-500/25 px-2.5 py-1.5 text-[10px] font-mono text-pink-200 space-y-0.5">
             <div>STUDY: MAMMOGRAPHY {viewHud}</div>
-            <div>ACR: {acrClass} · FOV: {fovMm} mm</div>
+            <div>ACR: {acrClass} · taxminiy FOV: {fovMm} mm</div>
             {selectedStage && pipeline && (
               <div className="text-amber-300">BOSQICH: {pipeline.stages[selectedStage].label}</div>
             )}
@@ -290,14 +290,14 @@ export default function MammoScanViewer({
                 ? "1-nuqtani bosing"
                 : rulerPoints.length === 1
                 ? "2-nuqtani bosing"
-                : `Masofa: ${rulerMm} mm (qayta bosing)`}
+                : `Masofa: ≈${rulerMm} mm`}
             </div>
           )}
 
           <div className="pointer-events-none absolute bottom-2 inset-x-2 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
             <div className="rounded bg-slate-950/85 border border-slate-800 px-2 py-1 text-slate-300">
               {rulerMm !== null ? (
-                <span className="text-pink-300 font-semibold">O'lchov: {rulerMm} mm</span>
+                <span className="text-pink-300 font-semibold">Taxminiy: {rulerMm} mm</span>
               ) : (
                 <span>
                   BI-RADS:{" "}
@@ -308,11 +308,13 @@ export default function MammoScanViewer({
               )}
             </div>
             <div className="rounded bg-slate-950/85 border border-slate-800 px-2 py-1 text-pink-200">
-              AI ISHONCH: {telemetry?.aiConfidence ?? 85}% · ZOOM: {zoom}%
+              AI BAHOSI: {telemetry ? `${telemetry.aiConfidence}%` : "—"} · ZOOM: {zoom}%
             </div>
           </div>
         </div>
       </div>
+
+      <p className="text-xs text-muted-foreground">Issiqlik va kontur qatlamlari evristik filtrlar, modelning Grad-CAM natijasi emas. Piksel oralig‘i tasdiqlanmagan: millimetr o‘lchovlari taxminiy, klinik o‘lchash uchun ishlatilmaydi.</p>
 
       {pipeline && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/95 p-3 sm:p-4 shadow-lg">
