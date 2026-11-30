@@ -10,7 +10,7 @@ import PaymentSafetyNotice from "@/components/legal/PaymentSafetyNotice";
 import { formatUzumPaymentError, getPaymentStatusMeta, normalizePaymentStatus, type CanonicalPaymentStatus } from "@/lib/paymentStatus";
 import { downloadPaymentReceipt } from "@/utils/downloadPaymentReceipt";
 
-export type PaymentMethod = "click" | "payme" | "uzum" | "cash" | "bank";
+export type PaymentMethod = "click" | "payme" | "uzum" | "paynet" | "cash" | "bank";
 
 interface PaymentMethodPickerProps {
   amount: number;
@@ -53,7 +53,7 @@ const PaymentMethodPicker = ({
   onCashSelected,
   onBankSelected,
   bankDetails,
-  allowed = ["click", "payme", "uzum", "cash", "bank"],
+  allowed = ["click", "payme", "uzum", "paynet", "cash", "bank"],
   onBeforeConfirm,
   className = "",
   packageCode,
@@ -72,6 +72,19 @@ const PaymentMethodPicker = ({
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
+  const [userPhone, setUserPhone] = useState<string>("");
+
+  useEffect(() => {
+    if (method !== "paynet" || userPhone) return;
+    let active = true;
+    void (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || !active) return;
+      const { data } = await supabase.from("profiles").select("phone").eq("user_id", user.id).maybeSingle();
+      if (active && data?.phone) setUserPhone(String(data.phone));
+    })();
+    return () => { active = false; };
+  }, [method, userPhone]);
 
   const refreshUzumStatus = async (paymentId: string) => {
     setCheckingStatus(true);
@@ -228,6 +241,14 @@ const PaymentMethodPicker = ({
 
   const runConfirm = () => {
     if (method === "click" || method === "payme" || method === "uzum") return handleOnlinePay(method);
+    if (method === "paynet") {
+      if (userPhone) navigator.clipboard?.writeText(userPhone).catch(() => {});
+      toast({
+        title: "Paynet orqali to'lov ma'lumotlari tayyor",
+        description: `Paynet bankomat, shoxobcha yoki ilovasida MED ALL (kod: 10424) va ${userPhone || "telefon raqamingiz"} orqali ${amount.toLocaleString("uz-UZ")} so'm to'lang.`,
+      });
+      return;
+    }
     if (method === "cash") {
       onCashSelected?.();
       toast({
@@ -256,6 +277,7 @@ const PaymentMethodPicker = ({
     { id: "click", label: "Click", desc: "Online to'lov • bir necha soniyada", icon: CreditCard, color: "text-[#00B4E5] bg-[#00B4E5]/10" },
     { id: "payme", label: "Payme", desc: "Payme orqali xavfsiz online to'lov", icon: Wallet, color: "text-[#33CCCC] bg-[#33CCCC]/10" },
     { id: "uzum", label: "Uzum Bank", desc: "Uzum Bank ilovasi orqali tezkor online to'lov", icon: Wallet, color: "text-[#7000FF] bg-[#7000FF]/10", badge: "UZUM" },
+    { id: "paynet", label: "Paynet", desc: "Naqd pul, Paynet bankomat, infokiosk va ilova orqali", icon: Banknote, color: "text-[#16A34A] bg-[#16A34A]/10", badge: "NAQD / ATM" },
     { id: "cash", label: "Naqd", desc: "Kassa yoki administrator orqali", icon: Banknote, color: "text-green-600 bg-green-500/10" },
     { id: "bank", label: "Bank o'tkazma", desc: "Yuridik shaxslar uchun", icon: Building2, color: "text-blue-600 bg-blue-500/10" },
   ];
@@ -287,13 +309,22 @@ const PaymentMethodPicker = ({
                 )}
               >
                 <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center shrink-0", m.color)}>
-                  {m.id === "uzum" ? <span className="font-heading font-extrabold text-base leading-none">U</span> : <Icon className="w-5 h-5" />}
+                  {m.id === "uzum" ? (
+                    <span className="font-heading font-extrabold text-base leading-none">U</span>
+                  ) : m.id === "paynet" ? (
+                    <span className="font-heading font-extrabold text-base leading-none">P</span>
+                  ) : (
+                    <Icon className="w-5 h-5" />
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-semibold text-foreground text-sm">{m.label}</p>
                     {m.badge && (
-                      <span className="rounded-full bg-[#7000FF]/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#7000FF]">
+                      <span className={cn(
+                        "rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide",
+                        m.id === "paynet" ? "bg-[#16A34A]/15 text-[#16A34A]" : "bg-[#7000FF]/10 text-[#7000FF]",
+                      )}>
                         {m.badge}
                       </span>
                     )}
@@ -344,6 +375,48 @@ const PaymentMethodPicker = ({
             3. Summa: <span className="font-bold">{amount.toLocaleString("uz-UZ")} so'm</span><br/>
             4. Chek olishni unutmang
           </p>
+        </div>
+      )}
+
+      {method === "paynet" && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 p-4 text-sm space-y-2.5">
+          <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+            Paynet — naqd pul, bankomat (infokiosk) yoki ilova orqali to'lov
+          </p>
+          <div className="space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2 py-1 border-b border-emerald-500/20">
+              <span className="text-muted-foreground">Xizmat nomi / kodi:</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-bold text-foreground">MED ALL · 10424</span>
+                <button type="button" onClick={() => copy("10424", "paynet_code")} className="text-emerald-700 dark:text-emerald-400 hover:opacity-75">
+                  {copiedField === "paynet_code" ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1 border-b border-emerald-500/20">
+              <span className="text-muted-foreground">Hisob telefon raqami:</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-bold text-foreground">{userPhone || "Profilingizdagi +998 raqam"}</span>
+                {userPhone && (
+                  <button type="button" onClick={() => copy(userPhone, "paynet_phone")} className="text-emerald-700 dark:text-emerald-400 hover:opacity-75">
+                    {copiedField === "paynet_phone" ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1">
+              <span className="text-muted-foreground">To'lov summasi:</span>
+              <span className="font-bold text-foreground">{amount.toLocaleString("uz-UZ")} so'm</span>
+            </div>
+          </div>
+          <ol className="list-decimal list-inside space-y-1 text-xs text-emerald-900/85 dark:text-emerald-200/85">
+            <li>Yaqin Paynet bankomati (infokiosk), shoxobcha yoki Paynet ilovasini oching.</li>
+            <li>“MED ALL” (kod: <b>10424</b>) xizmatini tanlab, telefon raqamingizni kiriting.</li>
+            <li>Naqd pul kiriting yoki kartadan to'lang — mablag' avans hamyoningizga avtomatik tushadi.</li>
+          </ol>
+          <a href="/payment-guides/paynet" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+            Paynet orqali to'lash qo'llanmasi <ExternalLink className="w-3 h-3" />
+          </a>
         </div>
       )}
 
@@ -437,7 +510,8 @@ const PaymentMethodPicker = ({
           "w-full gap-2",
           method === "click" && "bg-[#00B4E5] hover:bg-[#0098C2] text-white",
           method === "payme" && "bg-[#33CCCC] hover:bg-[#2BB3B3] text-white",
-          method === "uzum" && "bg-[#7000FF] hover:bg-[#5B00D6] text-white"
+          method === "uzum" && "bg-[#7000FF] hover:bg-[#5B00D6] text-white",
+          method === "paynet" && "bg-[#16A34A] hover:bg-[#15803D] text-white"
         )}
       >
         {loading ? (
@@ -446,7 +520,7 @@ const PaymentMethodPicker = ({
           <CreditCard className="w-5 h-5" />
         ) : method === "payme" || method === "uzum" ? (
           <Wallet className="w-5 h-5" />
-        ) : method === "cash" ? (
+        ) : method === "cash" || method === "paynet" ? (
           <Banknote className="w-5 h-5" />
         ) : (
           <Building2 className="w-5 h-5" />
@@ -454,6 +528,7 @@ const PaymentMethodPicker = ({
         {method === "click" && "Click orqali to'lash"}
         {method === "payme" && "Payme orqali to'lash"}
         {method === "uzum" && "Uzum Bank orqali to'lash"}
+        {method === "paynet" && "Paynet rekvizitlarini tasdiqlash"}
         {method === "cash" && "Naqd to'lovni tasdiqlash"}
         {method === "bank" && "Bank o'tkazmani tasdiqlash"}
         {amount > 0 && (

@@ -71,9 +71,9 @@ function configuredServiceId(value: string | undefined): number | null {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  if (req.method !== "POST") return protocolError("10003", { serviceId: 0 });
   const method = uzumMethodFromPath(new URL(req.url).pathname);
   if (!method) return json(404, { status: "FAILED", errorCode: "10003" });
-  if (req.method !== "POST") return protocolError("10003", { serviceId: 0 });
 
   const username = Deno.env.get("UZUM_BASIC_AUTH_USERNAME") ?? "";
   const password = Deno.env.get("UZUM_BASIC_AUTH_PASSWORD") ?? "";

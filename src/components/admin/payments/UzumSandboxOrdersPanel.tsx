@@ -4,7 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Copy, Loader2, RefreshCw, RotateCcw } from "lucide-react";
+import { CheckCircle2, Copy, Loader2, Play, RefreshCw, RotateCcw, ShieldCheck, XCircle } from "lucide-react";
+
+interface UzumDiagStep {
+  name: string;
+  ok: boolean;
+  httpStatus?: number;
+  detail: string;
+}
 
 const SANDBOX_ORDER_IDS = [
   "10000000-0000-4000-8000-000000000001",
@@ -32,6 +39,10 @@ export default function UzumSandboxOrdersPanel() {
   const [orders, setOrders] = useState<SandboxOrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [resettingId, setResettingId] = useState<string | "all" | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [checks, setChecks] = useState<UzumDiagStep[]>([]);
+  const [flowSteps, setFlowSteps] = useState<{ ok: boolean; passed: number; total: number; steps: UzumDiagStep[] } | null>(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -78,6 +89,34 @@ export default function UzumSandboxOrdersPanel() {
     toast.success("order_id nusxalandi");
   };
 
+  const runHealthcheck = async () => {
+    setChecking(true);
+    const { data, error } = await supabase.functions.invoke("uzum-admin-diag", { body: { action: "healthcheck" } });
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setChecks(data?.checks ?? []);
+      if (data?.ok) toast.success("Uzum Bank URL va proksi tekshiruvi o'tdi");
+      else toast.warning("Uzum Bank proksi tekshiruvida ogohlantirish bor");
+    }
+    setChecking(false);
+  };
+
+  const runWebhookTest = async () => {
+    setTesting(true);
+    setFlowSteps(null);
+    const { data, error } = await supabase.functions.invoke("uzum-admin-diag", { body: { action: "test_flow" } });
+    if (error || data?.error) {
+      toast.error(data?.error || error?.message || "Uzum sinovi bajarilmadi");
+    } else {
+      setFlowSteps(data);
+      if (data.ok) toast.success(`Uzum Merchant API: ${data.passed}/${data.total} metod muvaffaqiyatli`);
+      else toast.error(`Uzum Merchant API: ${data.passed}/${data.total} o'tdi`);
+      await loadOrders();
+    }
+    setTesting(false);
+  };
+
   return (
     <Card>
       <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-2">
@@ -87,7 +126,15 @@ export default function UzumSandboxOrdersPanel() {
             Service ID: 10324 · Confirm yoki reverse bo‘lgan buyurtmalarni bir bosishda pending holatiga qaytaring.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => void runHealthcheck()} disabled={checking}>
+            {checking ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />}
+            URL tekshirish
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => void runWebhookTest()} disabled={testing}>
+            {testing ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
+            Webhook sinovi
+          </Button>
           <Button size="sm" variant="outline" onClick={() => void loadOrders()} disabled={loading}>
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
             Yangilash
@@ -136,6 +183,37 @@ export default function UzumSandboxOrdersPanel() {
           <p className="text-xs text-muted-foreground">
             Test buyurtmalari topilmadi — “Barchasini pending qilish” tugmasi ularni qayta yaratadi.
           </p>
+        )}
+        {checks.length > 0 && (
+          <div className="pt-2 space-y-1.5">
+            <p className="text-xs font-semibold">Uzum URL va proksi tekshiruvi</p>
+            {checks.map((c) => (
+              <div key={c.name} className="flex items-start justify-between gap-2 rounded border p-2 text-xs">
+                <div className="flex items-center gap-1.5 font-mono">
+                  {c.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> : <XCircle className="h-3.5 w-3.5 text-destructive shrink-0" />}
+                  <span>{c.name}</span>
+                </div>
+                <span className="text-muted-foreground text-right">{c.detail}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {flowSteps && (
+          <div className="pt-2 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold">Uzum Merchant API sinovi (/check → /reverse)</p>
+              <Badge variant={flowSteps.ok ? "default" : "destructive"}>{flowSteps.passed}/{flowSteps.total} o'tdi</Badge>
+            </div>
+            {flowSteps.steps.map((s) => (
+              <div key={s.name} className="flex items-start justify-between gap-2 rounded border p-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  {s.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> : <XCircle className="h-3.5 w-3.5 text-destructive shrink-0" />}
+                  <span className="font-mono">{s.name}</span>
+                </div>
+                <span className="text-muted-foreground text-right">{s.detail}</span>
+              </div>
+            ))}
+          </div>
         )}
       </CardContent>
     </Card>

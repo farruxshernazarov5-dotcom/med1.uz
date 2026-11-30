@@ -53,6 +53,7 @@ const PAY_METHODS = [
   { id: "click", label: "Click", icon: Smartphone, hint: "Onlayn to'lov havolasi yuboriladi" },
   { id: "payme", label: "Payme", icon: CreditCard, hint: "Onlayn to'lov havolasi yuboriladi" },
   { id: "uzum", label: "Uzum Bank", icon: CreditCard, hint: "Uzum Bank orqali tezkor onlayn to'lov" },
+  { id: "paynet", label: "Paynet (naqd / bankomat / ilova)", icon: Banknote, hint: "Bankomat, infokiosk yoki Paynet ilovasida telefon raqami orqali" },
   { id: "uzum_nasiya", label: "Uzum Nasiya · 3 oy", icon: CreditCard, hint: "Uch oylik muddatli to‘lov" },
 ];
 
@@ -247,7 +248,7 @@ export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doct
     setStep(5);
     toast({ title: "Qabul bron qilindi", description: `Kod: ${appointment.booking_code}` });
 
-    if (pay !== "cash") await startOnlinePayment(appointment);
+    if (pay !== "cash" && pay !== "paynet") await startOnlinePayment(appointment);
   };
 
 
@@ -358,6 +359,12 @@ export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doct
               ))}
             </div>
             {pay === "uzum_nasiya" && <NasiyaSummary amount={service.price} />}
+            {pay === "paynet" && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 p-3 text-xs space-y-1">
+                <p className="font-semibold text-emerald-900 dark:text-emerald-200">Paynet bankomat (naqd pul) yoki ilova orqali to'lash</p>
+                <p className="text-muted-foreground">Xizmat: <b className="text-foreground">MED ALL (kod: 10424)</b> · Telefon: <b className="font-mono text-foreground">{phone}</b> · Summa: <b className="text-foreground">{formatUzs(service.price)}</b></p>
+              </div>
+            )}
 
           </div>
         )}
@@ -375,7 +382,13 @@ export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doct
             <CalendarEventButton event={() => appointmentCalendarEvent({ id: booking.id, source: "doctor_ext_appointments", date: booking.appointment_date, time: booking.appointment_time, title: doctorName, subtitle: booking.service_name, duration: booking.duration_minutes })} />
             <Button asChild variant="link"><Link to={`/doctors/ext/${doctorSlug}?booking=${booking.booking_code}`} onClick={() => onOpenChange(false)}>Qabul va to‘lov ma’lumotlari</Link></Button>
 
-            {pay !== "cash" && (
+            {pay === "paynet" && (
+              <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 text-xs space-y-1 text-left">
+                <p className="font-semibold text-emerald-900 dark:text-emerald-200">Paynet orqali to'lash tartibi</p>
+                <p>Paynet bankomati (naqd pul), shoxobcha yoki ilovasida <b>MED ALL (10424)</b> xizmatini tanlab, <b className="font-mono">{phone}</b> raqamiga <b>{formatUzs(booking.price)}</b> to'lang.</p>
+              </div>
+            )}
+            {pay !== "cash" && pay !== "paynet" && (
               <div className={`p-3 rounded-xl border text-sm ${
                 payState === "paid" ? "bg-medical-green/10 border-medical-green/20"
                 : payState === "failed" ? "bg-destructive/10 border-destructive/20"

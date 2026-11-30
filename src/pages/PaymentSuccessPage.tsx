@@ -49,6 +49,7 @@ const PaymentSuccessPage = () => {
     if (p === "uzum") return "Uzum Bank";
     if (p === "payme") return "Payme";
     if (p === "click") return "Click";
+    if (p === "paynet") return "Paynet";
     return value;
   };
 

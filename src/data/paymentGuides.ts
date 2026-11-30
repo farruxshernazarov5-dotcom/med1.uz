@@ -5,8 +5,9 @@ import clickSuperAppImg from "@/assets/payment-guides/click-super-app.jpg";
 import paymePaymentImg from "@/assets/payment-guides/payme-payment.jpg";
 import uzumBankPaymentImg from "@/assets/payment-guides/uzum-bank-payment.jpg";
 import anorBankCareImg from "@/assets/payment-guides/anor-bank-care.jpg";
+import paynetPaymentImg from "@/assets/payment-guides/paynet-payment.jpg";
 
-export type PartnerBrand = "hambi" | "click-super" | "click" | "payme" | "uzum" | "anor" | "nasiya";
+export type PartnerBrand = "hambi" | "click-super" | "click" | "payme" | "uzum" | "paynet" | "anor" | "nasiya";
 
 export interface PaymentGuide {
   slug: string;
@@ -15,7 +16,7 @@ export interface PaymentGuide {
   category: string;
   partnership: "official";
   availability: string;
-  paymentMethod?: "click" | "payme" | "uzum" | "uzum_nasiya";
+  paymentMethod?: "click" | "payme" | "uzum" | "paynet" | "uzum_nasiya";
   summary: string;
   image: string;
   imageAlt: string;
@@ -135,6 +136,41 @@ export const paymentGuides: PaymentGuide[] = [
     actionLabel: "Uzum Bank bilan to‘lash",
     officialUrl: "https://uzumbank.uz/",
     officialLabel: "Uzum Bank rasmiy sayti",
+  },
+  {
+    slug: "paynet",
+    brand: "paynet",
+    name: "Paynet",
+    category: "Naqd pul, bankomat va ilova",
+    partnership: "official",
+    availability: "To‘lovda mavjud",
+    paymentMethod: "paynet",
+    summary: "Paynet bankomatlari, infokiosklar, to‘lov shoxobchalari (naqd pul yoki karta) va Paynet ilovasi orqali MED ALL avans hamyonini telefon raqami bilan to‘ldirish qo‘llanmasi.",
+    image: paynetPaymentImg,
+    imageAlt: "Zamonaviy klinika foyesida Paynet infokiosk terminali orqali naqd pul bilan to‘lov qilayotgan foydalanuvchi",
+    steps: [
+      {
+        title: "Paynet bankomat, infokiosk, shoxobcha yoki ilovani tanlang",
+        text: "Yaqin atrofdagi Paynet bankomati (infokiosk), Paynet to‘lov shoxobchasi yoki rasmiy Paynet mobil ilovasini oching. Bankomat va infokiosklarda naqd pul kupyuralari bilan ham, bank kartasi bilan ham to‘lov qilish mumkin.",
+      },
+      {
+        title: "MED ALL xizmatini toping va telefon raqamingizni kiriting",
+        text: "Qidiruvdan “MED ALL” xizmatini (xizmat kodi: 10424) tanlang va MED ALL profilida ro‘yxatdan o‘tgan telefon raqamingizni (+998XXXXXXXXX) kiriting. Ekranda hisob egasining ismi va joriy balansi ko‘rinishini tekshiring.",
+      },
+      {
+        title: "Naqd pul kiriting yoki summani tasdiqlang",
+        text: "Bankomat/infokioskda kerakli summani naqd pul ko‘rinishida kiriting yoki ilovada summani yozib tasdiqlang. To‘lov bajarilishi bilan mablag‘ MED ALL avans hamyoningizga avtomatik tushadi va chekni saqlab qo‘ying.",
+      },
+      {
+        title: "Avans hamyondan barcha xizmatlarga foydalaning",
+        text: "To‘ldirilgan balansdan MED ALL ilovasidagi shifokor qabullari, AI xizmatlari, Med Coin xaridi va boshqa pullik bo‘limlarda darhol foydalanishingiz mumkin.",
+      },
+    ],
+    note: "Paynet bankomat yoki shoxobchada to‘lov qilishdan oldin ekrandagi ism-familiya va telefon raqamingiz to‘g‘riligini albatta tekshiring hamda qog‘oz yoki elektron chekni saqlab qo‘ying.",
+    actionPath: "/mobile-profile?section=cash_wallet",
+    actionLabel: "Avans hamyonni ochish",
+    officialUrl: "https://paynet.uz/",
+    officialLabel: "Paynet rasmiy sayti",
   },
   {
     slug: "anor-bank",

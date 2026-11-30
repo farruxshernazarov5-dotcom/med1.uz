@@ -11,6 +11,7 @@ import { Loader2, CreditCard, ExternalLink, ShieldCheck, AlertTriangle } from "l
 import ClickTestPanel from "@/components/admin/payments/ClickTestPanel";
 import PaymeAdminPanel from "@/components/admin/payments/PaymeAdminPanel";
 import UzumSandboxOrdersPanel from "@/components/admin/payments/UzumSandboxOrdersPanel";
+import PaynetAdminPanel from "@/components/admin/payments/PaynetAdminPanel";
 
 
 type Provider = "click" | "payme" | "uzum";
@@ -99,7 +100,7 @@ export default function PaymentSandboxPage() {
             <CreditCard className="h-6 w-6" /> Payment Sandbox
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Click / Payme / Uzum Bank uchun sinov muhitida invoice yarating va checkout URL'ni tekshiring.
+            Click / Payme / Uzum Bank / Paynet uchun sinov, diagnostika va webhook tekshiruvlari.
           </p>
         </div>
         <div className="flex items-center gap-3 border rounded-lg p-3 bg-card">
@@ -121,6 +122,8 @@ export default function PaymentSandboxPage() {
       <PaymeAdminPanel />
 
       <UzumSandboxOrdersPanel />
+
+      <PaynetAdminPanel />
 
       <Card>
 
@@ -206,6 +209,10 @@ export default function PaymentSandboxPage() {
               </div>
             );
           })}
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">Paynet UWS</Badge>
+            <code className="text-[11px] break-all">{`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/paynet-webhook`}</code>
+          </div>
           <p className="text-muted-foreground pt-2">
             Bu URL'larni tegishli provider merchant panelida callback sifatida ro'yxatdan o'tkazing.
           </p>
