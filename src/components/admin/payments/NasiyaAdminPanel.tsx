@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Check, CheckCircle2, Copy, ExternalLink, FileCheck2, FilePlus2, History, Loader2, RefreshCw, SearchCheck, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Copy, ExternalLink, FileCheck2, FilePlus2, History, Loader2, RefreshCw, SearchCheck, Trash2, XCircle } from "lucide-react";
 import { nasiyaPriceForPeriod, type NasiyaPeriodMonths } from "@/lib/nasiyaPricing";
 import {
   clearNasiyaHistory,
@@ -46,7 +46,8 @@ export default function NasiyaAdminPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(() => loadNasiyaHistory()[0]?.id ?? null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [autoconfirm, setAutoconfirm] = useState<boolean>(() => loadNasiyaAutoconfirm());
-  const [contractActionBusy, setContractActionBusy] = useState<"check_status" | "confirm" | null>(null);
+  const [contractActionBusy, setContractActionBusy] = useState<"check_status" | "confirm" | "cancel" | null>(null);
+  const [pendingCancelId, setPendingCancelId] = useState<NasiyaId | null>(null);
   const awaitingWebviewContractRef = useRef<NasiyaId | null>(null);
   const handledReturnRef = useRef(false);
 
@@ -72,11 +73,12 @@ export default function NasiyaAdminPanel() {
   }, []);
 
   const runContractAction = useCallback(async (
-    action: "check_status" | "confirm",
+    action: "check_status" | "confirm" | "cancel",
     contractId: NasiyaId,
     opts?: { autoconfirm?: boolean },
   ) => {
     setContractActionBusy(action);
+    if (action === "cancel") setPendingCancelId(null);
     try {
       const body = action === "check_status"
         ? { action, contract_id: contractId, autoconfirm: opts?.autoconfirm ?? false }
@@ -84,19 +86,21 @@ export default function NasiyaAdminPanel() {
       const { data, error } = await supabase.functions.invoke("uzum-nasiya-admin", { body });
       if (error) {
         const detail = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
-        setResult({ ok: false, stage: action === "confirm" ? "confirm" : "status", error: detail?.error ?? "Shartnoma amalini bajarib bo‘lmadi.", provider_detail: detail?.provider_detail ?? null });
+        const stage = action === "confirm" ? "confirm" : action === "cancel" ? "cancel" : "status";
+        setResult({ ok: false, stage, error: detail?.error ?? "Shartnoma amalini bajarib bo‘lmadi.", provider_detail: detail?.provider_detail ?? null });
         return;
       }
       setResult(data);
-      if (data?.stage === "status" || data?.stage === "confirmed") {
+      if (data?.stage === "status" || data?.stage === "confirmed" || data?.stage === "cancelled") {
         patchContractInHistory(contractId, {
           contract_status: typeof data.contract_status === "number" ? data.contract_status : null,
-          is_signed: data.is_signed === true,
+          ...(typeof data.is_signed === "boolean" ? { is_signed: data.is_signed } : {}),
           ...(typeof data.client_act_pdf === "string" ? { client_act_pdf: data.client_act_pdf } : {}),
         });
       }
     } catch {
-      setResult({ ok: false, stage: action === "confirm" ? "confirm" : "status", error: "Bank bilan aloqa uzildi. Qayta urinib ko‘ring." });
+      const stage = action === "confirm" ? "confirm" : action === "cancel" ? "cancel" : "status";
+      setResult({ ok: false, stage, error: "Bank bilan aloqa uzildi. Qayta urinib ko‘ring." });
     } finally {
       setContractActionBusy(null);
     }
@@ -266,6 +270,11 @@ export default function NasiyaAdminPanel() {
             ID {result.contract_id} · Status 1
           </p>
         )}
+        {result.stage === "cancelled" && (
+          <p className="font-medium text-destructive">
+            Shartnoma muvaffaqiyatli bekor qilindi (contracts/cancel): ID {result.contract_id} · Status 5
+          </p>
+        )}
         {result.client_act_pdf && (
           <Button variant="outline" size="sm" asChild>
             <a href={result.client_act_pdf} target="_blank" rel="noopener noreferrer">
@@ -326,12 +335,23 @@ export default function NasiyaAdminPanel() {
               <Button
                 type="button"
                 size="sm"
-                disabled={!config?.configured || activeContract.contract_id == null || contractActionBusy !== null || activeContract.contract_status === 1}
+                disabled={!config?.configured || activeContract.contract_id == null || contractActionBusy !== null || activeContract.contract_status === 1 || activeContract.contract_status === 5 || activeContract.contract_status === 9}
                 onClick={() => activeContract.contract_id != null && void runContractAction("confirm", activeContract.contract_id)}
                 data-testid="nasiya-confirm-btn"
               >
                 {contractActionBusy === "confirm" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
                 {activeContract.contract_status === 1 ? "Tasdiqlangan" : "Shartnomani tasdiqlash (Confirm)"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={!config?.configured || activeContract.contract_id == null || contractActionBusy !== null || !activeStatusMeta.canCancel}
+                onClick={() => activeContract.contract_id != null && setPendingCancelId(activeContract.contract_id)}
+                data-testid="nasiya-cancel-btn"
+              >
+                {contractActionBusy === "cancel" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <XCircle className="mr-2 h-4 w-4" />}
+                {activeContract.contract_status === 5 ? "Bekor qilingan" : "Bekor qilish (Cancel)"}
               </Button>
               {activeContract.client_act_pdf && (
                 <Button type="button" size="sm" variant="outline" asChild>
@@ -341,6 +361,28 @@ export default function NasiyaAdminPanel() {
                 </Button>
               )}
             </div>
+            {pendingCancelId != null && String(pendingCancelId) === String(activeContract.contract_id) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5 text-xs" data-testid="nasiya-cancel-confirm-bar">
+                <span className="font-medium text-destructive">
+                  ID {activeContract.contract_id} shartnomasini bank orqali bekor qilishni tasdiqlaysizmi?
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    disabled={contractActionBusy !== null}
+                    onClick={() => activeContract.contract_id != null && void runContractAction("cancel", activeContract.contract_id)}
+                    data-testid="nasiya-cancel-confirm-btn"
+                  >
+                    Ha, bekor qilish
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setPendingCancelId(null)}>
+                    Bekor qilmaslik
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-center justify-between gap-2 rounded-md border bg-background p-3">
@@ -416,7 +458,7 @@ export default function NasiyaAdminPanel() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setSelectedId(item.id)}
+                  onClick={() => { setSelectedId(item.id); setPendingCancelId(null); }}
                   className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${active ? "border-primary bg-primary/5 font-medium" : "border-border hover:bg-muted/50"}`}
                 >
                   <span className="font-mono">contract: {item.contract_id ?? "—"} · order: {item.order_id ?? "—"}</span>

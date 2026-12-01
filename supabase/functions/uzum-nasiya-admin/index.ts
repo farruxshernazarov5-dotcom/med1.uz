@@ -41,6 +41,10 @@ const input = z.discriminatedUnion("action", [
     action: z.literal("confirm"),
     contract_id: contractIdSchema,
   }).strict(),
+  z.object({
+    action: z.literal("cancel"),
+    contract_id: contractIdSchema,
+  }).strict(),
 ]);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -141,6 +145,27 @@ Deno.serve(async req => {
       const contractId = parseNasiyaContractId(body.contract_id);
       if (!contractId) return json({ ok: false, stage: "confirm", error: "Shartnoma ID noto‘g‘ri" }, 400);
       return await confirmContract(contractId, false);
+    }
+
+    if (body.action === "cancel") {
+      const contractId = parseNasiyaContractId(body.contract_id);
+      if (!contractId) return json({ ok: false, stage: "cancel", error: "Shartnoma ID noto‘g‘ri" }, 400);
+      const cancelled = await call("/api/v1/contracts/cancel", { contract_id: contractId });
+      if (!cancelled.ok) {
+        return json({
+          ...cancelled,
+          stage: "cancel",
+          contract_id: contractId,
+          error: "Bank shartnomani bekor qilishni rad etdi.",
+        });
+      }
+      return json({
+        ok: true,
+        stage: "cancelled",
+        contract_id: contractId,
+        contract_status: 5,
+        response_code: cancelled.response_code ?? 0,
+      });
     }
 
     const buyer = await call("/api/v1/buyers/check-status", { phone: NASIYA_TEST_PHONE });

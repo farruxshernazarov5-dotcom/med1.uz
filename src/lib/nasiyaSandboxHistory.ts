@@ -27,6 +27,7 @@ export interface NasiyaContractStatusMeta {
   description: string;
   variant: "default" | "secondary" | "destructive" | "outline";
   canConfirm: boolean;
+  canCancel: boolean;
 }
 
 export function getNasiyaContractStatusMeta(status: number | null | undefined): NasiyaContractStatusMeta {
@@ -38,6 +39,7 @@ export function getNasiyaContractStatusMeta(status: number | null | undefined): 
         description: "Shartnoma yaratilgan, mijoz hali WebView’da OTP bilan imzolamagan.",
         variant: "outline",
         canConfirm: false,
+        canCancel: true,
       };
     case 2:
       return {
@@ -46,6 +48,7 @@ export function getNasiyaContractStatusMeta(status: number | null | undefined): 
         description: "Mijoz OTP kiritgan va merchant tasdiqini (Confirm) kutmoqda.",
         variant: "secondary",
         canConfirm: true,
+        canCancel: true,
       };
     case 1:
       return {
@@ -54,6 +57,7 @@ export function getNasiyaContractStatusMeta(status: number | null | undefined): 
         description: "Shartnoma muvaffaqiyatli tasdiqlangan va aktiv holatda.",
         variant: "default",
         canConfirm: false,
+        canCancel: true,
       };
     case 5:
       return {
@@ -62,6 +66,7 @@ export function getNasiyaContractStatusMeta(status: number | null | undefined): 
         description: "Shartnoma bekor qilingan.",
         variant: "destructive",
         canConfirm: false,
+        canCancel: false,
       };
     case 9:
       return {
@@ -70,6 +75,7 @@ export function getNasiyaContractStatusMeta(status: number | null | undefined): 
         description: "Shartnoma yakunlangan yoki yopilgan.",
         variant: "secondary",
         canConfirm: false,
+        canCancel: false,
       };
     default:
       if (typeof status === "number" && Number.isInteger(status)) {
@@ -79,6 +85,7 @@ export function getNasiyaContractStatusMeta(status: number | null | undefined): 
           description: `Bank qaytargan shartnoma holati: ${status}.`,
           variant: "outline",
           canConfirm: false,
+          canCancel: true,
         };
       }
       return {
@@ -87,6 +94,7 @@ export function getNasiyaContractStatusMeta(status: number | null | undefined): 
         description: "Joriy holatni bilish uchun «Holatni tekshirish» tugmasini bosing.",
         variant: "outline",
         canConfirm: false,
+        canCancel: true,
       };
   }
 }

@@ -127,9 +127,12 @@ describe("Nasiya sandbox restrictions", () => {
     expect(extractNasiyaConfirmResult({ client_act_pdf: "https://evil.example/act.pdf" }).client_act_pdf).toBeNull();
   });
   it("maps Uzum Nasiya contract statuses 0, 2 and 1 accurately and persists autoconfirm", () => {
-    expect(getNasiyaContractStatusMeta(0)).toMatchObject({ code: 0, canConfirm: false });
-    expect(getNasiyaContractStatusMeta(2)).toMatchObject({ code: 2, canConfirm: true });
-    expect(getNasiyaContractStatusMeta(1)).toMatchObject({ code: 1, canConfirm: false });
+    expect(getNasiyaContractStatusMeta(0)).toMatchObject({ code: 0, canConfirm: false, canCancel: true });
+    expect(getNasiyaContractStatusMeta(2)).toMatchObject({ code: 2, canConfirm: true, canCancel: true });
+    expect(getNasiyaContractStatusMeta(1)).toMatchObject({ code: 1, canConfirm: false, canCancel: true });
+    expect(getNasiyaContractStatusMeta(5)).toMatchObject({ code: 5, canConfirm: false, canCancel: false });
+    expect(getNasiyaContractStatusMeta(9)).toMatchObject({ code: 9, canConfirm: false, canCancel: false });
+    expect(getNasiyaContractStatusMeta(null)).toMatchObject({ code: null, canConfirm: false, canCancel: true });
     const store = new Map<string, string>();
     const mockStorage = {
       getItem: (k: string) => store.get(k) ?? null,
