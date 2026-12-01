@@ -1,0 +1,74 @@
+import { useEffect, useState } from "react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ExternalLink, FilePlus2, Loader2, RefreshCw } from "lucide-react";
+
+interface NasiyaResult {
+  ok?: boolean; error?: string; warning?: string; stage?: string;
+  configured?: boolean; phone?: string; server?: string;
+  eligible?: boolean; buyer_status?: number; has_limit?: boolean;
+  http_status?: number; response_code?: number; contract_id?: number;
+  order_id?: number; total?: number; webview_url?: string;
+}
+
+export default function NasiyaAdminPanel() {
+  const [config, setConfig] = useState<NasiyaResult | null>(null);
+  const [result, setResult] = useState<NasiyaResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [amount, setAmount] = useState("1000000");
+  const [category, setCategory] = useState("");
+  const [unitId, setUnitId] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const send = async (action: "config" | "check" | "create") => {
+    setBusy(true);
+    if (action === "create") setSubmitted(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("uzum-nasiya-admin", { body: action === "create" ? { action, amount: Number(amount), category: Number(category), unit_id: Number(unitId), request_id: crypto.randomUUID() } : { action } });
+      if (error) {
+        const detail = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+        setResult({ ok: false, error: detail?.error ?? "Nasiya sinovi bajarilmadi. Ulanish va admin ruxsatini tekshiring." });
+        return;
+      }
+      if (action === "config") setConfig(data);
+      else { setResult(data); if (action === "create" && data?.stage !== "created" && data?.stage !== "unknown" && data?.stage !== "create") setSubmitted(false); }
+    } catch { setResult({ ok: false, error: "Aloqa uzildi. Qayta yaratishdan oldin bankdagi shartnomani tekshiring." }); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => { void send("config"); }, []);
+  const valid = Number.isSafeInteger(Number(amount)) && Number(amount) > 0 && Number(amount) <= 100000000 && Number.isSafeInteger(Number(category)) && Number(category) > 0 && Number.isSafeInteger(Number(unitId)) && Number(unitId) > 0;
+  return <Card data-testid="nasiya-admin-panel">
+    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+      <CardTitle className="text-base">Uzum Nasiya · test shartnomasi</CardTitle>
+      <Badge variant="secondary">SANDBOX · 3 oy</Badge>
+    </CardHeader>
+    <CardContent className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <Badge variant={config?.configured ? "default" : "outline"}>{config?.configured ? "Token sozlangan" : "Token tekshirilmoqda"}</Badge>
+        <span>{config?.phone}</span>
+        <span className="break-all text-xs text-muted-foreground">{config?.server}</span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div><Label htmlFor="nasiya-amount">Asosiy narx (so‘m)</Label><Input id="nasiya-amount" type="number" min="1" max="100000000" value={amount} onChange={e => setAmount(e.target.value)} disabled={submitted} /></div>
+        <div><Label htmlFor="nasiya-category">Bank kategoriya ID</Label><Input id="nasiya-category" type="number" min="1" value={category} onChange={e => setCategory(e.target.value)} disabled={submitted} /></div>
+        <div><Label htmlFor="nasiya-unit">Bank o‘lchov birligi ID</Label><Input id="nasiya-unit" type="number" min="1" value={unitId} onChange={e => setUnitId(e.target.value)} disabled={submitted} /></div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => void send("check")} disabled={busy || !config?.configured}><RefreshCw className="mr-2 h-4 w-4" />Test hisobini tekshirish</Button>
+        <Button onClick={() => void send("create")} disabled={busy || !config?.configured || !valid || submitted}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FilePlus2 className="mr-2 h-4 w-4" />}Test shartnomasi yaratish</Button>
+      </div>
+      {result && <div className="space-y-2 border-t pt-3 text-sm" role="status">
+        {result.error && <p className="text-destructive">{result.error}</p>}
+        {result.warning && <p className="text-destructive">{result.warning}</p>}
+        {result.http_status != null && <p>Bank javobi: HTTP {result.http_status}{result.response_code != null ? ` · kod ${result.response_code}` : ""}</p>}
+        {result.buyer_status != null && <p>Hisob holati: {result.buyer_status} · {result.has_limit ? "Limit mavjud" : "Limit mavjud emas"}</p>}
+        {result.stage === "created" && <p>Test shartnomasi yaratildi: {result.contract_id ?? "ID olinmadi"} · {result.total?.toLocaleString("uz-UZ")} so‘m</p>}
+        {result.webview_url && <Button variant="outline" asChild><a href={result.webview_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish</a></Button>}
+      </div>}
+    </CardContent>
+  </Card>;
+}

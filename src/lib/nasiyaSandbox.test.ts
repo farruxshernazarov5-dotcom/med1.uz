@@ -1,0 +1,26 @@
+import { describe, it, expect } from "vitest";
+import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, nasiyaWebview, sandboxProduct, sandboxTariff } from "../../supabase/functions/_shared/nasiya-sandbox";
+
+describe("Nasiya sandbox restrictions", () => {
+  it("uses only the supplied test server", () => expect(NASIYA_SANDBOX_URL).toBe("https://merchants-api.unfintech.uz"));
+  it("uses only the supplied test buyer", () => expect(NASIYA_TEST_PHONE).toBe(998909781663));
+  it("requires verified, unblocked buyers with limits", () => {
+    const buyer = { status: 4, has_limit: true, is_in_black_list: false, buyer_id: 123 };
+    expect(eligibleNasiyaBuyer(buyer)).toBe(true);
+    for (const status of [0, 1, 2, 5, 8, 9, 10, 11, 12, 13, 14, 403]) expect(eligibleNasiyaBuyer({ ...buyer, status })).toBe(false);
+    expect(eligibleNasiyaBuyer({ ...buyer, has_limit: false })).toBe(false);
+    expect(eligibleNasiyaBuyer({ ...buyer, is_in_black_list: true })).toBe(false);
+  });
+  it("selects only an available three-month tariff totaling 1,130,000 for 1,000,000", () => {
+    const tariff = { tariff: "3 Test", period_months: 3, is_available: true, total: 1130000, origin: 1000000 };
+    expect(sandboxTariff([tariff], 1000000)?.tariff).toBe("3 Test");
+    expect(sandboxTariff([{ ...tariff, total: 1120000 }], 1000000)).toBeNull();
+    expect(sandboxTariff([{ ...tariff, period_months: 12 }], 1000000)).toBeNull();
+    expect(sandboxTariff([{ ...tariff, is_available: false }], 1000000)).toBeNull();
+  });
+  it("sends base price, not a second markup", () => expect(sandboxProduct(1000000, 12, 1).price).toBe(1000000));
+  it("rejects external or insecure WebView destinations", () => {
+    expect(nasiyaWebview("https://auth.unfintech.uz/sign")).toBe("https://auth.unfintech.uz/sign");
+    for (const url of ["http://auth.unfintech.uz", "https://unfintech.uz.evil.test", "javascript:alert(1)", "https://user:pass@auth.unfintech.uz"]) expect(nasiyaWebview(url)).toBeNull();
+  });
+});

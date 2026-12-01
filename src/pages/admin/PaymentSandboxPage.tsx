@@ -12,6 +12,7 @@ import ClickTestPanel from "@/components/admin/payments/ClickTestPanel";
 import PaymeAdminPanel from "@/components/admin/payments/PaymeAdminPanel";
 import UzumSandboxOrdersPanel from "@/components/admin/payments/UzumSandboxOrdersPanel";
 import PaynetAdminPanel from "@/components/admin/payments/PaynetAdminPanel";
+import NasiyaAdminPanel from "@/components/admin/payments/NasiyaAdminPanel";
 
 
 type Provider = "click" | "payme" | "uzum";
@@ -55,7 +56,9 @@ export default function PaymentSandboxPage() {
     setLoading(provider);
     setLastResult(null);
     try {
-      const fnName = PROVIDERS.find((p) => p.id === provider)!.invoiceFn;
+      const cfg = PROVIDERS.find((p) => p.id === provider);
+      if (!cfg) throw new Error("To‘lov usuli topilmadi");
+      const fnName = cfg.invoiceFn;
       const { data, error } = await supabase.functions.invoke(fnName, {
         body: {
           amount: Number(amount),
@@ -124,6 +127,8 @@ export default function PaymentSandboxPage() {
       <UzumSandboxOrdersPanel />
 
       <PaynetAdminPanel />
+
+      <NasiyaAdminPanel />
 
       <Card>
 

@@ -1,3 +1,8 @@
+## 2026-12-01 — Uzum Nasiya sandbox shartnomasi
+- [ ] Mavjud UZUM_NASIYA_API_TOKEN faqat serverda, admin ruxsati va berilgan test server/telefon bilan ulash
+- [ ] Admin to‘lov sinovlariga tekshirish va uch oylik test shartnomasi tugmasi, bank WebView havolasi
+- [ ] Testlar, deploy va hisobga kirgan brauzer sinovi; bank rad javobi bo‘lsa aniq cheklovni qayd etish
+
 ## 2026-11-30 — Mammografiya jonli tekshiruv
 - [ ] Ochiq shaxssiz haqiqiy mammogramma bilan hisobda jonli AI tahlili va natijani tekshirish
 - [ ] Sakkiz tasvir bosqichi, qatlamlar, zoom/chizg‘ich va mobil ko‘rinishni yakuniy tekshirish
