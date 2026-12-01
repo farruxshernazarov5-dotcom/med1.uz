@@ -103,6 +103,74 @@ export function parseNasiyaId(value: unknown): string | number | null {
   return null;
 }
 
+export function parseNasiyaContractId(value: unknown): number | null {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (/^\d+$/.test(trimmed)) {
+      const num = Number(trimmed);
+      if (Number.isSafeInteger(num) && num > 0) return num;
+    }
+  }
+  return null;
+}
+
+export function extractNasiyaContractStatus(data: unknown): {
+  contract_status: number | null;
+  is_signed: boolean;
+  updated_at: string | null;
+  type: string | null;
+} {
+  const obj = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  const rawStatus = obj?.contract_status;
+  const parsedStatus =
+    typeof rawStatus === "number" && Number.isInteger(rawStatus)
+      ? rawStatus
+      : typeof rawStatus === "string" && /^-?\d+$/.test(rawStatus.trim())
+        ? Number(rawStatus.trim())
+        : null;
+  return {
+    contract_status: parsedStatus,
+    is_signed: obj?.is_signed === true,
+    updated_at: typeof obj?.updated_at === "string" && obj.updated_at ? obj.updated_at : null,
+    type: typeof obj?.type === "string" && obj.type ? obj.type : null,
+  };
+}
+
+export function extractNasiyaConfirmResult(data: unknown): { client_act_pdf: string | null } {
+  const obj = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  return { client_act_pdf: nasiyaWebview(obj?.client_act_pdf) };
+}
+
+export function nasiyaSandboxCallbackUrl(returnUrl: unknown, requestId: string): string {
+  let base = "https://admin.med1.uz/admin/payment-sandbox";
+  if (typeof returnUrl === "string") {
+    try {
+      const parsed = new URL(returnUrl);
+      const exactHosts = ["admin.med1.uz", "med1.uz", "www.med1.uz", "med1-uz.lovable.app"];
+      const allowedHost =
+        exactHosts.includes(parsed.hostname) ||
+        parsed.hostname.endsWith(".lovable.app") ||
+        parsed.hostname.endsWith(".lovableproject.com");
+      if (
+        parsed.protocol === "https:" &&
+        !parsed.username &&
+        !parsed.password &&
+        allowedHost &&
+        parsed.pathname === "/admin/payment-sandbox"
+      ) {
+        base = `${parsed.origin}${parsed.pathname}`;
+      }
+    } catch {
+      // keep default sandbox callback
+    }
+  }
+  const url = new URL(base);
+  url.searchParams.set("nasiya_return", "1");
+  url.searchParams.set("nasiya_request_id", requestId);
+  return url.href;
+}
+
 export function extractNasiyaOrderIds(data: unknown): {
   contract_id: string | number | null;
   order_id: string | number | null;

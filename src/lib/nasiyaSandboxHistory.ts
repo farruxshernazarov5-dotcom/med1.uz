@@ -11,10 +11,112 @@ export interface NasiyaHistoryItem {
   sent_price: number | null;
   total: number | null;
   webview_url: string | null;
+  contract_status?: number | null;
+  is_signed?: boolean;
+  client_act_pdf?: string | null;
+  status_checked_at?: string | null;
 }
 
 export const NASIYA_HISTORY_STORAGE_KEY = "med1_uzum_nasiya_sandbox_history";
+export const NASIYA_AUTOCONFIRM_STORAGE_KEY = "med1_uzum_nasiya_sandbox_autoconfirm";
 const MAX_HISTORY_ITEMS = 20;
+
+export interface NasiyaContractStatusMeta {
+  code: number | null;
+  label: string;
+  description: string;
+  variant: "default" | "secondary" | "destructive" | "outline";
+  canConfirm: boolean;
+}
+
+export function getNasiyaContractStatusMeta(status: number | null | undefined): NasiyaContractStatusMeta {
+  switch (status) {
+    case 0:
+      return {
+        code: 0,
+        label: "Status 0 · Yangi",
+        description: "Shartnoma yaratilgan, mijoz hali WebView’da OTP bilan imzolamagan.",
+        variant: "outline",
+        canConfirm: false,
+      };
+    case 2:
+      return {
+        code: 2,
+        label: "Status 2 · Tasdiqlash kutilmoqda",
+        description: "Mijoz OTP kiritgan va merchant tasdiqini (Confirm) kutmoqda.",
+        variant: "secondary",
+        canConfirm: true,
+      };
+    case 1:
+      return {
+        code: 1,
+        label: "Status 1 · Tasdiqlangan",
+        description: "Shartnoma muvaffaqiyatli tasdiqlangan va aktiv holatda.",
+        variant: "default",
+        canConfirm: false,
+      };
+    case 5:
+      return {
+        code: 5,
+        label: "Status 5 · Bekor qilingan",
+        description: "Shartnoma bekor qilingan.",
+        variant: "destructive",
+        canConfirm: false,
+      };
+    case 9:
+      return {
+        code: 9,
+        label: "Status 9 · Yopilgan",
+        description: "Shartnoma yakunlangan yoki yopilgan.",
+        variant: "secondary",
+        canConfirm: false,
+      };
+    default:
+      if (typeof status === "number" && Number.isInteger(status)) {
+        return {
+          code: status,
+          label: `Status ${status}`,
+          description: `Bank qaytargan shartnoma holati: ${status}.`,
+          variant: "outline",
+          canConfirm: false,
+        };
+      }
+      return {
+        code: null,
+        label: "Holat tekshirilmagan",
+        description: "Joriy holatni bilish uchun «Holatni tekshirish» tugmasini bosing.",
+        variant: "outline",
+        canConfirm: false,
+      };
+  }
+}
+
+export function loadNasiyaAutoconfirm(
+  storage: Pick<Storage, "getItem"> | null = typeof window !== "undefined" ? window.localStorage : null,
+): boolean {
+  if (!storage) return true;
+  try {
+    const raw = storage.getItem(NASIYA_AUTOCONFIRM_STORAGE_KEY);
+    if (raw === null) return true;
+    return raw === "1";
+  } catch {
+    return true;
+  }
+}
+
+export function saveNasiyaAutoconfirm(
+  enabled: boolean,
+  storage: Pick<Storage, "setItem"> | null = typeof window !== "undefined" ? window.localStorage : null,
+): boolean {
+  if (storage) {
+    try {
+      storage.setItem(NASIYA_AUTOCONFIRM_STORAGE_KEY, enabled ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return enabled;
+}
 
 const toId = (v: unknown): NasiyaId | null => {
   if (typeof v === "number" && Number.isFinite(v)) return v;
@@ -47,6 +149,10 @@ export function loadNasiyaHistory(
         sent_price: toNum(item.sent_price),
         total: toNum(item.total),
         webview_url: typeof item.webview_url === "string" && item.webview_url ? item.webview_url : null,
+        ...(toNum(item.contract_status) !== null ? { contract_status: toNum(item.contract_status) } : {}),
+        ...(typeof item.is_signed === "boolean" ? { is_signed: item.is_signed } : {}),
+        ...(typeof item.client_act_pdf === "string" && item.client_act_pdf ? { client_act_pdf: item.client_act_pdf } : {}),
+        ...(typeof item.status_checked_at === "string" && item.status_checked_at ? { status_checked_at: item.status_checked_at } : {}),
       }))
       .slice(0, MAX_HISTORY_ITEMS);
   } catch {

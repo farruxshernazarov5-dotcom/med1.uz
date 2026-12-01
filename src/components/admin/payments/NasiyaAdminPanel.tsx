@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -6,12 +6,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Check, Copy, ExternalLink, FilePlus2, History, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Copy, ExternalLink, FileCheck2, FilePlus2, History, Loader2, RefreshCw, SearchCheck, Trash2 } from "lucide-react";
 import { nasiyaPriceForPeriod, type NasiyaPeriodMonths } from "@/lib/nasiyaPricing";
 import {
   clearNasiyaHistory,
   formatNasiyaTelegramReply,
+  getNasiyaContractStatusMeta,
+  loadNasiyaAutoconfirm,
   loadNasiyaHistory,
+  saveNasiyaAutoconfirm,
   saveNasiyaHistory,
   type NasiyaHistoryItem,
   type NasiyaId,
@@ -24,6 +27,8 @@ interface NasiyaResult {
   http_status?: number; response_code?: number; provider_detail?: string | null;
   contract_id?: NasiyaId | null; ext_order_id?: NasiyaId | null; order_id?: NasiyaId | null;
   tariff?: string; requested_period?: number; period_months?: number; sent_price?: number; total?: number; webview_url?: string | null;
+  contract_status?: number | null; is_signed?: boolean; client_act_pdf?: string | null;
+  autoconfirm_triggered?: boolean; already_confirmed?: boolean;
 }
 
 const PERIODS: NasiyaPeriodMonths[] = [3, 6, 12];
@@ -40,6 +45,10 @@ export default function NasiyaAdminPanel() {
   const [history, setHistory] = useState<NasiyaHistoryItem[]>(() => loadNasiyaHistory());
   const [selectedId, setSelectedId] = useState<string | null>(() => loadNasiyaHistory()[0]?.id ?? null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [autoconfirm, setAutoconfirm] = useState<boolean>(() => loadNasiyaAutoconfirm());
+  const [contractActionBusy, setContractActionBusy] = useState<"check_status" | "confirm" | null>(null);
+  const awaitingWebviewContractRef = useRef<NasiyaId | null>(null);
+  const handledReturnRef = useRef(false);
 
   const copyText = async (key: string, text: string) => {
     try {
@@ -51,11 +60,58 @@ export default function NasiyaAdminPanel() {
     }
   };
 
+  const patchContractInHistory = useCallback((contractId: NasiyaId, patch: Partial<NasiyaHistoryItem>) => {
+    setHistory(prev => {
+      const next = prev.map(item =>
+        item.contract_id != null && String(item.contract_id) === String(contractId)
+          ? { ...item, ...patch, status_checked_at: new Date().toISOString() }
+          : item,
+      );
+      return saveNasiyaHistory(next);
+    });
+  }, []);
+
+  const runContractAction = useCallback(async (
+    action: "check_status" | "confirm",
+    contractId: NasiyaId,
+    opts?: { autoconfirm?: boolean },
+  ) => {
+    setContractActionBusy(action);
+    try {
+      const body = action === "check_status"
+        ? { action, contract_id: contractId, autoconfirm: opts?.autoconfirm ?? false }
+        : { action, contract_id: contractId };
+      const { data, error } = await supabase.functions.invoke("uzum-nasiya-admin", { body });
+      if (error) {
+        const detail = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+        setResult({ ok: false, stage: action === "confirm" ? "confirm" : "status", error: detail?.error ?? "Shartnoma amalini bajarib bo‘lmadi.", provider_detail: detail?.provider_detail ?? null });
+        return;
+      }
+      setResult(data);
+      if (data?.stage === "status" || data?.stage === "confirmed") {
+        patchContractInHistory(contractId, {
+          contract_status: typeof data.contract_status === "number" ? data.contract_status : null,
+          is_signed: data.is_signed === true,
+          ...(typeof data.client_act_pdf === "string" ? { client_act_pdf: data.client_act_pdf } : {}),
+        });
+      }
+    } catch {
+      setResult({ ok: false, stage: action === "confirm" ? "confirm" : "status", error: "Bank bilan aloqa uzildi. Qayta urinib ko‘ring." });
+    } finally {
+      setContractActionBusy(null);
+    }
+  }, [patchContractInHistory]);
+
   const send = async (action: "config" | "check" | "create") => {
     setBusy(true);
     if (action === "create") setSubmitted(true);
     try {
-      const { data, error } = await supabase.functions.invoke("uzum-nasiya-admin", { body: action === "create" ? { action, amount: Number(amount), period_months: periodMonths, category: Number(category), unit_id: Number(unitId), request_id: crypto.randomUUID() } : { action } });
+      const returnUrl = typeof window !== "undefined" ? `${window.location.origin}/admin/payment-sandbox` : undefined;
+      const { data, error } = await supabase.functions.invoke("uzum-nasiya-admin", {
+        body: action === "create"
+          ? { action, amount: Number(amount), period_months: periodMonths, category: Number(category), unit_id: Number(unitId), request_id: crypto.randomUUID(), ...(returnUrl ? { return_url: returnUrl } : {}) }
+          : { action },
+      });
       if (error) {
         const detail = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
         setResult({ ok: false, error: detail?.error ?? "Nasiya sinovi bajarilmadi. Ulanish va admin ruxsatini tekshiring.", provider_detail: detail?.provider_detail ?? null });
@@ -77,6 +133,8 @@ export default function NasiyaAdminPanel() {
             sent_price: typeof data.sent_price === "number" ? data.sent_price : null,
             total: typeof data.total === "number" ? data.total : null,
             webview_url: typeof data.webview_url === "string" ? data.webview_url : null,
+            contract_status: 0,
+            is_signed: false,
           };
           setHistory(prev => saveNasiyaHistory([entry, ...prev.filter(i => i.id !== entry.id)]));
           setSelectedId(entry.id);
@@ -89,11 +147,48 @@ export default function NasiyaAdminPanel() {
     finally { setBusy(false); }
   };
   useEffect(() => { void send("config"); }, []);
+
+  useEffect(() => {
+    if (!config?.configured || handledReturnRef.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("nasiya_return") !== "1") return;
+    handledReturnRef.current = true;
+    const reqId = params.get("nasiya_request_id");
+    const target = (reqId ? history.find(item => item.id === reqId) : null) ?? history[0] ?? null;
+    if (target) setSelectedId(target.id);
+    params.delete("nasiya_return");
+    params.delete("nasiya_request_id");
+    const cleanQuery = params.toString();
+    const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", cleanUrl);
+    if (target?.contract_id != null && target.contract_status !== 1) {
+      void runContractAction("check_status", target.contract_id, { autoconfirm });
+    }
+  }, [config?.configured, history, autoconfirm, runContractAction]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onReturn = () => {
+      if (document.visibilityState === "hidden") return;
+      const pendingContractId = awaitingWebviewContractRef.current;
+      if (pendingContractId == null || !config?.configured || contractActionBusy) return;
+      awaitingWebviewContractRef.current = null;
+      void runContractAction("check_status", pendingContractId, { autoconfirm });
+    };
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [config?.configured, contractActionBusy, autoconfirm, runContractAction]);
+
   const parsedAmount = Number(amount);
   const validAmount = Number.isSafeInteger(parsedAmount) && parsedAmount > 0 && parsedAmount <= 100000000;
   const valid = validAmount && Number.isSafeInteger(Number(category)) && Number(category) > 0 && Number.isSafeInteger(Number(unitId)) && Number(unitId) > 0;
   const sentPreview = validAmount ? nasiyaPriceForPeriod(parsedAmount, periodMonths) : null;
   const activeContract = history.find(item => item.id === selectedId) ?? history[0] ?? null;
+  const activeStatusMeta = getNasiyaContractStatusMeta(activeContract?.contract_status);
   const telegramReply = activeContract ? formatNasiyaTelegramReply(activeContract) : "";
   return <Card data-testid="nasiya-admin-panel">
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -159,16 +254,92 @@ export default function NasiyaAdminPanel() {
         {result.stage === "created" && result.requested_period && result.period_months && result.requested_period !== result.period_months && (
           <p className="text-xs text-muted-foreground">Bankda {result.requested_period} oylik tarif mavjud bo‘lmagani uchun {result.period_months} oylik tarif tanlandi.</p>
         )}
-        {result.webview_url && <Button variant="outline" asChild><a href={result.webview_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish</a></Button>}
+        {result.stage === "status" && (
+          <p>
+            Shartnoma holati (ID {result.contract_id}): <span className="font-medium">{getNasiyaContractStatusMeta(result.contract_status).label}</span>
+            {result.is_signed ? " · mijoz imzolagan" : " · imzolanmagan"}
+          </p>
+        )}
+        {result.stage === "confirmed" && (
+          <p className="font-medium text-emerald-700 dark:text-emerald-400">
+            {result.autoconfirm_triggered ? "Avtomatik tasdiqlandi (Autoconfirm): " : "Shartnoma muvaffaqiyatli tasdiqlangan: "}
+            ID {result.contract_id} · Status 1
+          </p>
+        )}
+        {result.client_act_pdf && (
+          <Button variant="outline" size="sm" asChild>
+            <a href={result.client_act_pdf} target="_blank" rel="noopener noreferrer">
+              <FileCheck2 className="mr-2 h-4 w-4" />Imzolangan akt (PDF)
+            </a>
+          </Button>
+        )}
+        {result.webview_url && (
+          <Button variant="outline" asChild>
+            <a
+              href={result.webview_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => { if (result.contract_id != null) awaitingWebviewContractRef.current = result.contract_id; }}
+            >
+              <ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish
+            </a>
+          </Button>
+        )}
       </div>}
       {activeContract && (
         <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4" data-testid="nasiya-contract-summary">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-semibold">Uzum Nasiya test shartnomasi ma’lumotlari</div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Badge variant={activeStatusMeta.variant} data-testid="nasiya-contract-status-badge">{activeStatusMeta.label}</Badge>
               {activeContract.tariff && <Badge variant="secondary">{activeContract.tariff}</Badge>}
               {activeContract.period_months != null && <span>{activeContract.period_months} oy</span>}
               {activeContract.total != null && <span>{activeContract.total.toLocaleString("uz-UZ")} so‘m</span>}
+            </div>
+          </div>
+          <div className="space-y-2 rounded-md border bg-background p-3" data-testid="nasiya-contract-actions">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">{activeStatusMeta.description}</p>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={autoconfirm}
+                  onChange={e => setAutoconfirm(saveNasiyaAutoconfirm(e.target.checked))}
+                  data-testid="nasiya-autoconfirm-toggle"
+                />
+                WebView’dan qaytganda avtomatik tasdiqlash (Autoconfirm)
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!config?.configured || activeContract.contract_id == null || contractActionBusy !== null}
+                onClick={() => activeContract.contract_id != null && void runContractAction("check_status", activeContract.contract_id, { autoconfirm })}
+                data-testid="nasiya-check-status-btn"
+              >
+                {contractActionBusy === "check_status" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <SearchCheck className="mr-2 h-4 w-4" />}
+                Holatni tekshirish
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={!config?.configured || activeContract.contract_id == null || contractActionBusy !== null || activeContract.contract_status === 1}
+                onClick={() => activeContract.contract_id != null && void runContractAction("confirm", activeContract.contract_id)}
+                data-testid="nasiya-confirm-btn"
+              >
+                {contractActionBusy === "confirm" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                {activeContract.contract_status === 1 ? "Tasdiqlangan" : "Shartnomani tasdiqlash (Confirm)"}
+              </Button>
+              {activeContract.client_act_pdf && (
+                <Button type="button" size="sm" variant="outline" asChild>
+                  <a href={activeContract.client_act_pdf} target="_blank" rel="noopener noreferrer">
+                    <FileCheck2 className="mr-2 h-4 w-4" />Akt PDF
+                  </a>
+                </Button>
+              )}
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -215,7 +386,16 @@ export default function NasiyaAdminPanel() {
             <p className="break-words rounded bg-muted/50 p-2.5 font-mono text-xs select-all" data-testid="nasiya-telegram-reply">{telegramReply}</p>
           </div>
           {activeContract.webview_url && result?.stage !== "created" && (
-            <Button variant="outline" size="sm" asChild><a href={activeContract.webview_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish</a></Button>
+            <Button variant="outline" size="sm" asChild>
+              <a
+                href={activeContract.webview_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => { if (activeContract.contract_id != null) awaitingWebviewContractRef.current = activeContract.contract_id; }}
+              >
+                <ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish
+              </a>
+            </Button>
           )}
         </div>
       )}
@@ -241,6 +421,7 @@ export default function NasiyaAdminPanel() {
                 >
                   <span className="font-mono">contract: {item.contract_id ?? "—"} · order: {item.order_id ?? "—"}</span>
                   <span className="text-muted-foreground">
+                    {item.contract_status != null ? `Status ${item.contract_status} · ` : ""}
                     {item.period_months ? `${item.period_months} oy` : ""}{item.total != null ? ` · ${item.total.toLocaleString("uz-UZ")} so‘m` : ""}{item.created_at ? ` · ${new Date(item.created_at).toLocaleString("uz-UZ")}` : ""}
                   </span>
                 </button>

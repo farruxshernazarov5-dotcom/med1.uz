@@ -1,6 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, extractNasiyaOrderIds, extractProviderError, nasiyaWebview, parseNasiyaId, sandboxExtOrderId, sandboxProduct, sandboxTariff } from "../../supabase/functions/_shared/nasiya-sandbox";
-import { clearNasiyaHistory, formatNasiyaTelegramReply, loadNasiyaHistory, saveNasiyaHistory, type NasiyaHistoryItem } from "./nasiyaSandboxHistory";
+import {
+  NASIYA_SANDBOX_URL,
+  NASIYA_TEST_PHONE,
+  eligibleNasiyaBuyer,
+  extractNasiyaConfirmResult,
+  extractNasiyaContractStatus,
+  extractNasiyaOrderIds,
+  extractProviderError,
+  nasiyaSandboxCallbackUrl,
+  nasiyaWebview,
+  parseNasiyaContractId,
+  parseNasiyaId,
+  sandboxExtOrderId,
+  sandboxProduct,
+  sandboxTariff,
+} from "../../supabase/functions/_shared/nasiya-sandbox";
+import {
+  clearNasiyaHistory,
+  formatNasiyaTelegramReply,
+  getNasiyaContractStatusMeta,
+  loadNasiyaAutoconfirm,
+  loadNasiyaHistory,
+  saveNasiyaAutoconfirm,
+  saveNasiyaHistory,
+  type NasiyaHistoryItem,
+} from "./nasiyaSandboxHistory";
 
 describe("Nasiya sandbox restrictions", () => {
   it("uses only the supplied test server", () => expect(NASIYA_SANDBOX_URL).toBe("https://merchants-api.unfintech.uz"));
@@ -85,5 +109,42 @@ describe("Nasiya sandbox restrictions", () => {
     expect(reply).toContain("срок: 3 мес.");
     clearNasiyaHistory(mockStorage);
     expect(loadNasiyaHistory(mockStorage)).toEqual([]);
+  });
+  it("parses contract_id, check-status responses and confirm act PDF URLs", () => {
+    expect(parseNasiyaContractId(990017957)).toBe(990017957);
+    expect(parseNasiyaContractId(" 990017957 ")).toBe(990017957);
+    expect(parseNasiyaContractId("abc")).toBeNull();
+    expect(parseNasiyaContractId(0)).toBeNull();
+    expect(extractNasiyaContractStatus({ contract_status: 2, status: 50, is_signed: true, type: "mfo", updated_at: "2026-12-01T09:00:00Z" })).toEqual({
+      contract_status: 2,
+      is_signed: true,
+      updated_at: "2026-12-01T09:00:00Z",
+      type: "mfo",
+    });
+    expect(extractNasiyaContractStatus({ contract_status: "1", is_signed: true }).contract_status).toBe(1);
+    expect(extractNasiyaConfirmResult({ client_act_pdf: "https://ari.paymart.uz/storage/contract/968.pdf" }).client_act_pdf)
+      .toBe("https://ari.paymart.uz/storage/contract/968.pdf");
+    expect(extractNasiyaConfirmResult({ client_act_pdf: "https://evil.example/act.pdf" }).client_act_pdf).toBeNull();
+  });
+  it("maps Uzum Nasiya contract statuses 0, 2 and 1 accurately and persists autoconfirm", () => {
+    expect(getNasiyaContractStatusMeta(0)).toMatchObject({ code: 0, canConfirm: false });
+    expect(getNasiyaContractStatusMeta(2)).toMatchObject({ code: 2, canConfirm: true });
+    expect(getNasiyaContractStatusMeta(1)).toMatchObject({ code: 1, canConfirm: false });
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    };
+    expect(loadNasiyaAutoconfirm(mockStorage)).toBe(true);
+    saveNasiyaAutoconfirm(false, mockStorage);
+    expect(loadNasiyaAutoconfirm(mockStorage)).toBe(false);
+    saveNasiyaAutoconfirm(true, mockStorage);
+    expect(loadNasiyaAutoconfirm(mockStorage)).toBe(true);
+  });
+  it("builds safe callback URL with nasiya_return params and rejects untrusted return_url", () => {
+    expect(nasiyaSandboxCallbackUrl("https://admin.med1.uz/admin/payment-sandbox", "req-123"))
+      .toBe("https://admin.med1.uz/admin/payment-sandbox?nasiya_return=1&nasiya_request_id=req-123");
+    expect(nasiyaSandboxCallbackUrl("https://evil.example/admin/payment-sandbox", "req-123"))
+      .toBe("https://admin.med1.uz/admin/payment-sandbox?nasiya_return=1&nasiya_request_id=req-123");
   });
 });

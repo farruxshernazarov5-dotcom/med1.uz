@@ -1,8 +1,24 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
-import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, extractNasiyaOrderIds, extractProviderError, nasiyaWebview, sandboxExtOrderId, sandboxProduct, sandboxTariff } from "../_shared/nasiya-sandbox.ts";
+import {
+  NASIYA_SANDBOX_URL,
+  NASIYA_TEST_PHONE,
+  eligibleNasiyaBuyer,
+  extractNasiyaConfirmResult,
+  extractNasiyaContractStatus,
+  extractNasiyaOrderIds,
+  extractProviderError,
+  nasiyaSandboxCallbackUrl,
+  nasiyaWebview,
+  parseNasiyaContractId,
+  sandboxExtOrderId,
+  sandboxProduct,
+  sandboxTariff,
+} from "../_shared/nasiya-sandbox.ts";
 import { nasiyaPriceForPeriod, type NasiyaPeriodMonths } from "../_shared/nasiya-pricing.ts";
+
+const contractIdSchema = z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]);
 
 const input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("config") }).strict(),
@@ -14,6 +30,16 @@ const input = z.discriminatedUnion("action", [
     category: z.number().int().positive(),
     unit_id: z.number().int().positive(),
     request_id: z.string().uuid(),
+    return_url: z.string().url().optional(),
+  }).strict(),
+  z.object({
+    action: z.literal("check_status"),
+    contract_id: contractIdSchema,
+    autoconfirm: z.boolean().optional(),
+  }).strict(),
+  z.object({
+    action: z.literal("confirm"),
+    contract_id: contractIdSchema,
   }).strict(),
 ]);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -51,8 +77,72 @@ Deno.serve(async req => {
           provider_detail: extractProviderError(data),
         };
       }
-      return { ok: true as const, data: data.data };
+      return { ok: true as const, data: data.data, response_code: typeof data?.response_code === "number" ? data.response_code : null };
     };
+
+    const confirmContract = async (contractId: number, autoconfirmTriggered: boolean) => {
+      const confirmed = await call("/api/v1/contracts/confirm", { contract_id: contractId });
+      if (!confirmed.ok) {
+        if (confirmed.response_code === 4010) {
+          return json({
+            ok: true,
+            stage: "confirmed",
+            autoconfirm_triggered: autoconfirmTriggered,
+            already_confirmed: true,
+            contract_id: contractId,
+            contract_status: 1,
+            is_signed: true,
+            client_act_pdf: null,
+            response_code: 4010,
+            warning: "Shartnoma allaqachon tasdiqlangan.",
+          });
+        }
+        const errorMsg =
+          confirmed.response_code === 4009
+            ? "Shartnoma hali tasdiqlash holatida emas (mijoz WebView’da OTP kiritib imzolashi kerak)."
+            : "Bank shartnomani tasdiqlashni rad etdi.";
+        return json({ ...confirmed, stage: "confirm", autoconfirm_triggered: autoconfirmTriggered, contract_id: contractId, error: errorMsg });
+      }
+      const { client_act_pdf } = extractNasiyaConfirmResult(confirmed.data);
+      return json({
+        ok: true,
+        stage: "confirmed",
+        autoconfirm_triggered: autoconfirmTriggered,
+        contract_id: contractId,
+        contract_status: 1,
+        is_signed: true,
+        client_act_pdf,
+        response_code: confirmed.response_code ?? 0,
+      });
+    };
+
+    if (body.action === "check_status") {
+      const contractId = parseNasiyaContractId(body.contract_id);
+      if (!contractId) return json({ ok: false, stage: "status", error: "Shartnoma ID noto‘g‘ri" }, 400);
+      const statusRes = await call("/api/v1/contracts/check-status", { contract_id: contractId });
+      if (!statusRes.ok) return json({ ...statusRes, stage: "status", contract_id: contractId, error: "Shartnoma holatini tekshirib bo‘lmadi." });
+      const info = extractNasiyaContractStatus(statusRes.data);
+      if (body.autoconfirm === true && info.contract_status === 2) {
+        return await confirmContract(contractId, true);
+      }
+      return json({
+        ok: true,
+        stage: "status",
+        autoconfirm_triggered: false,
+        contract_id: contractId,
+        contract_status: info.contract_status,
+        is_signed: info.is_signed,
+        updated_at: info.updated_at,
+        type: info.type,
+      });
+    }
+
+    if (body.action === "confirm") {
+      const contractId = parseNasiyaContractId(body.contract_id);
+      if (!contractId) return json({ ok: false, stage: "confirm", error: "Shartnoma ID noto‘g‘ri" }, 400);
+      return await confirmContract(contractId, false);
+    }
+
     const buyer = await call("/api/v1/buyers/check-status", { phone: NASIYA_TEST_PHONE });
     if (!buyer.ok) return json({ ok: false, stage: "buyer", ...buyer, error: "Bank test hisobini tekshirishni rad etdi. Token ruxsatini va test muhitini bank bilan tekshiring." });
     const detail = buyer.data && typeof buyer.data === "object" ? buyer.data : {};
@@ -77,7 +167,8 @@ Deno.serve(async req => {
       tariff = fallbackTariff;
     }
     const extOrderId = sandboxExtOrderId(body.request_id);
-    const created = await call("/api/v1/orders", { user_id: detail.buyer_id, period: tariff.tariff, products: [product], callback: "https://admin.med1.uz/admin/payment-sandbox", ext_order_id: extOrderId });
+    const callbackUrl = nasiyaSandboxCallbackUrl(body.return_url, body.request_id);
+    const created = await call("/api/v1/orders", { user_id: detail.buyer_id, period: tariff.tariff, products: [product], callback: callbackUrl, ext_order_id: extOrderId });
     if (!created.ok) return json({ ...created, stage: "create", error: "Bank test shartnomasini yaratishni rad etdi. Qayta yuborishdan oldin bankdagi buyurtmani tekshiring." });
     const contract = created.data?.paymart_client;
     const { contract_id, order_id } = extractNasiyaOrderIds(created.data);
