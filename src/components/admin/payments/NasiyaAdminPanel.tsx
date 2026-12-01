@@ -21,8 +21,8 @@ export default function NasiyaAdminPanel() {
   const [result, setResult] = useState<NasiyaResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [amount, setAmount] = useState("1000000");
-  const [category, setCategory] = useState("");
-  const [unitId, setUnitId] = useState("");
+  const [category, setCategory] = useState("1");
+  const [unitId, setUnitId] = useState("1");
   const [submitted, setSubmitted] = useState(false);
   const send = async (action: "config" | "check" | "create") => {
     setBusy(true);
@@ -54,8 +54,16 @@ export default function NasiyaAdminPanel() {
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div><Label htmlFor="nasiya-amount">Asosiy narx (so‘m)</Label><Input id="nasiya-amount" type="number" min="1" max="100000000" value={amount} onChange={e => setAmount(e.target.value)} disabled={submitted} /></div>
-        <div><Label htmlFor="nasiya-category">Bank kategoriya ID</Label><Input id="nasiya-category" type="number" min="1" value={category} onChange={e => setCategory(e.target.value)} disabled={submitted} /></div>
-        <div><Label htmlFor="nasiya-unit">Bank o‘lchov birligi ID</Label><Input id="nasiya-unit" type="number" min="1" value={unitId} onChange={e => setUnitId(e.target.value)} disabled={submitted} /></div>
+        <div>
+          <Label htmlFor="nasiya-category">Bank kategoriya ID</Label>
+          <Input id="nasiya-category" type="number" min="1" value={category} onChange={e => setCategory(e.target.value)} disabled={submitted} />
+          <p className="mt-1 text-xs text-muted-foreground">Tovar/xizmat toifasi kodi (standart: 1 — sinov qiymati, bank boshqa ID bersa o‘zgartiring).</p>
+        </div>
+        <div>
+          <Label htmlFor="nasiya-unit">Bank o‘lchov birligi ID</Label>
+          <Input id="nasiya-unit" type="number" min="1" value={unitId} onChange={e => setUnitId(e.target.value)} disabled={submitted} />
+          <p className="mt-1 text-xs text-muted-foreground">O‘lchov birligi kodi, masalan dona/xizmat (standart: 1 — sinov qiymati).</p>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => void send("check")} disabled={busy || !config?.configured}><RefreshCw className="mr-2 h-4 w-4" />Test hisobini tekshirish</Button>
