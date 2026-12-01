@@ -6,6 +6,14 @@ export function nasiyaThreeMonthQuote(baseAmount: number) {
     installments: [monthly, monthly, total - monthly * 2] };
 }
 export function selectNasiyaTariff(tariffs: { period_months: number; is_available: boolean; tariff: string; total: number; origin: number }[], baseAmount: number) {
-  const quote = nasiyaThreeMonthQuote(baseAmount);
-  return tariffs.find(t => t.period_months === 3 && t.is_available && Number(t.total) === quote.total && Number(t.origin) === baseAmount) ?? null;
+  nasiyaThreeMonthQuote(baseAmount);
+  const available = tariffs.filter(
+    t => t.is_available === true && typeof t.tariff === "string" && t.tariff.length > 0 && Number.isFinite(Number(t.total)) && Number(t.total) > 0,
+  );
+  if (available.length === 0) return null;
+  const threeMonth = available.filter(t => Number(t.period_months) === 3);
+  if (threeMonth.length > 0) {
+    return threeMonth.find(t => Number(t.origin) === baseAmount) ?? threeMonth[0] ?? null;
+  }
+  return available.find(t => Number(t.origin) === baseAmount) ?? available[0] ?? null;
 }

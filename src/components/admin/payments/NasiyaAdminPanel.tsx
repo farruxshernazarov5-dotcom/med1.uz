@@ -13,7 +13,7 @@ interface NasiyaResult {
   configured?: boolean; phone?: string; server?: string;
   eligible?: boolean; buyer_status?: number; has_limit?: boolean;
   http_status?: number; response_code?: number; contract_id?: number;
-  order_id?: number; total?: number; webview_url?: string;
+  order_id?: number; tariff?: string; period_months?: number; total?: number; webview_url?: string;
 }
 
 export default function NasiyaAdminPanel() {
@@ -74,7 +74,14 @@ export default function NasiyaAdminPanel() {
         {result.warning && <p className="text-destructive">{result.warning}</p>}
         {result.http_status != null && <p>Bank javobi: HTTP {result.http_status}{result.response_code != null ? ` · kod ${result.response_code}` : ""}</p>}
         {result.buyer_status != null && <p>Hisob holati: {result.buyer_status} · {result.has_limit ? "Limit mavjud" : "Limit mavjud emas"}</p>}
-        {result.stage === "created" && <p>Test shartnomasi yaratildi: {result.contract_id ?? "ID olinmadi"} · {result.total?.toLocaleString("uz-UZ")} so‘m</p>}
+        {result.stage === "created" && (
+          <p>
+            Test shartnomasi yaratildi: ID {result.contract_id ?? "olinmadi"}
+            {result.tariff ? ` · tarif ${result.tariff}` : ""}
+            {result.period_months ? ` (${result.period_months} oy)` : ""}
+            {result.total != null ? ` · bank hisoblagan summa: ${result.total.toLocaleString("uz-UZ")} so‘m` : ""}
+          </p>
+        )}
         {result.webview_url && <Button variant="outline" asChild><a href={result.webview_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish</a></Button>}
       </div>}
     </CardContent>

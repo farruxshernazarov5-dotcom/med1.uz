@@ -11,11 +11,12 @@ describe("Nasiya sandbox restrictions", () => {
     expect(eligibleNasiyaBuyer({ ...buyer, has_limit: false })).toBe(false);
     expect(eligibleNasiyaBuyer({ ...buyer, is_in_black_list: true })).toBe(false);
   });
-  it("selects only an available three-month tariff totaling 1,130,000 for 1,000,000", () => {
+  it("accepts an available three-month tariff with bank-calculated total and falls back to available tariff", () => {
     const tariff = { tariff: "3 Test", period_months: 3, is_available: true, total: 1130000, origin: 1000000 };
     expect(sandboxTariff([tariff], 1000000)?.tariff).toBe("3 Test");
-    expect(sandboxTariff([{ ...tariff, total: 1120000 }], 1000000)).toBeNull();
-    expect(sandboxTariff([{ ...tariff, period_months: 12 }], 1000000)).toBeNull();
+    expect(sandboxTariff([{ ...tariff, total: 1120000 }], 1000000)?.total).toBe(1120000);
+    expect(sandboxTariff([{ ...tariff, total: 1000000 }], 1000000)?.total).toBe(1000000);
+    expect(sandboxTariff([{ ...tariff, period_months: 12, total: 1350000 }], 1000000)?.tariff).toBe("3 Test");
     expect(sandboxTariff([{ ...tariff, is_available: false }], 1000000)).toBeNull();
   });
   it("sends base price, not a second markup", () => expect(sandboxProduct(1000000, 12, 1).price).toBe(1000000));

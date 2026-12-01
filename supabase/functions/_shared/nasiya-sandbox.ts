@@ -19,7 +19,16 @@ export function eligibleNasiyaBuyer(data: Record<string, unknown>): boolean {
 
 export function sandboxTariff(data: unknown, amount: number) {
   if (!Array.isArray(data)) return null;
-  const valid = data.filter(t => t && typeof t.tariff === "string" && t.tariff.length > 0 && Number.isFinite(t.total) && Number.isFinite(t.origin));
+  const valid = data
+    .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === "object" && typeof (t as Record<string, unknown>).tariff === "string" && String((t as Record<string, unknown>).tariff).length > 0))
+    .map(t => ({
+      period_months: Number(t.period_months),
+      is_available: t.is_available === true,
+      tariff: String(t.tariff),
+      total: Number(t.total),
+      origin: t.origin != null ? Number(t.origin) : amount,
+    }))
+    .filter(t => Number.isFinite(t.total) && t.total > 0);
   return selectNasiyaTariff(valid, amount);
 }
 

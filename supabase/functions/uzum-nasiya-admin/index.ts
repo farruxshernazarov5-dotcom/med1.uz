@@ -49,12 +49,12 @@ Deno.serve(async req => {
     const calculated = await call("/api/v1/orders/calculate", { user_id: detail.buyer_id, products: [{ product_id: product.product_id, price: product.price, amount: 1 }] });
     if (!calculated.ok) return json({ ...calculated, stage: "calculate", error: "Bank uch oylik hisob-kitobni qabul qilmadi." });
     const tariff = sandboxTariff(calculated.data, body.amount);
-    if (!tariff) return json({ ok: false, stage: "calculate", error: "Bankda kelishilgan yakuniy narxga mos uch oylik tarif mavjud emas. Boshqa tarif bilan shartnoma yaratilmaydi." });
+    if (!tariff) return json({ ok: false, stage: "calculate", error: "Bankda mavjud bo‘lib-to‘lash tarifi topilmadi." });
     const created = await call("/api/v1/orders", { user_id: detail.buyer_id, period: tariff.tariff, products: [product], callback: "https://admin.med1.uz/admin/payment-sandbox", ext_order_id: `MEDALL-SANDBOX-${body.request_id}` });
     if (!created.ok) return json({ ...created, stage: "create", error: "Bank test shartnomasini yaratishni rad etdi. Qayta yuborishdan oldin bankdagi buyurtmani tekshiring." });
     const contract = created.data?.paymart_client;
-    const webview = nasiyaWebview(created.data?.webview_path);
-    return json({ ok: true, stage: "created", environment: "sandbox", request_id: body.request_id, order_id: typeof contract?.order === "number" ? contract.order : null, contract_id: typeof contract?.contract_id === "number" ? contract.contract_id : null, total: tariff.total, webview_url: webview, warning: webview ? null : "Shartnoma yaratildi, lekin bankning tasdiqlash havolasi olinmadi. Qayta yaratmang; bankdagi shartnomani tekshiring." });
+    const webview = nasiyaWebview(created.data?.webview_path ?? created.data?.webview ?? contract?.webview_path);
+    return json({ ok: true, stage: "created", environment: "sandbox", request_id: body.request_id, order_id: typeof contract?.order === "number" ? contract.order : null, contract_id: typeof contract?.contract_id === "number" ? contract.contract_id : null, tariff: tariff.tariff, period_months: tariff.period_months, total: Number(tariff.total), webview_url: webview, warning: webview ? null : "Shartnoma yaratildi, lekin bankning tasdiqlash havolasi olinmadi. Qayta yaratmang; bankdagi shartnomani tekshiring." });
   } catch {
     return json({ ok: false, stage: "unknown", error: "Bank bilan aloqa yakunlanmadi. Shartnoma yaratilgan bo‘lishi mumkin; qayta yuborishdan oldin bankdagi buyurtmani tekshiring." });
   }

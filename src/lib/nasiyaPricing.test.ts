@@ -8,12 +8,20 @@ it("preserves the total across all three rounded payments", () => {
   const q = nasiyaThreeMonthQuote(15001);
   expect(q.installments.reduce((a,b) => a+b,0)).toBe(16951);
 });
-it("never substitutes a different term or extra provider markup", () => {
-  expect(selectNasiyaTariff([
-    { period_months: 6, is_available: true, tariff: "six", origin: 1000000, total: 1130000 },
-    { period_months: 3, is_available: true, tariff: "extra", origin: 1000000, total: 1260000 },
-  ], 1000000)).toBeNull();
+it("prefers an available three-month tariff with bank-calculated total", () => {
+  const picked = selectNasiyaTariff([
+    { period_months: 6, is_available: true, tariff: "six", origin: 1000000, total: 1200000 },
+    { period_months: 3, is_available: true, tariff: "bank-3m", origin: 1000000, total: 1120000 },
+  ], 1000000);
+  expect(picked?.tariff).toBe("bank-3m");
+  expect(picked?.total).toBe(1120000);
 });
-it("accepts only the provider's available matching three-month tariff", () => {
-  expect(selectNasiyaTariff([{ period_months: 3, is_available: true, tariff: "contract-three", origin: 1000000, total: 1130000 }], 1000000)?.tariff).toBe("contract-three");
+it("falls back to another available tariff if no three-month tariff is available and rejects unavailable ones", () => {
+  expect(selectNasiyaTariff([
+    { period_months: 3, is_available: false, tariff: "off-3m", origin: 1000000, total: 1130000 },
+    { period_months: 6, is_available: true, tariff: "six", origin: 1000000, total: 1240000 },
+  ], 1000000)?.tariff).toBe("six");
+  expect(selectNasiyaTariff([
+    { period_months: 3, is_available: false, tariff: "off-3m", origin: 1000000, total: 1130000 },
+  ], 1000000)).toBeNull();
 });
