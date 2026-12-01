@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, extractProviderError, nasiyaWebview, sandboxProduct, sandboxTariff } from "../../supabase/functions/_shared/nasiya-sandbox";
+import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, extractProviderError, nasiyaWebview, sandboxExtOrderId, sandboxProduct, sandboxTariff } from "../../supabase/functions/_shared/nasiya-sandbox";
 
 describe("Nasiya sandbox restrictions", () => {
   it("uses only the supplied test server", () => expect(NASIYA_SANDBOX_URL).toBe("https://merchants-api.unfintech.uz"));
@@ -20,6 +20,13 @@ describe("Nasiya sandbox restrictions", () => {
     expect(sandboxTariff([{ ...tariff, is_available: false }], 1000000, 3)).toBeNull();
   });
   it("sends base price, not a second markup", () => expect(sandboxProduct(1000000, 12, 1).price).toBe(1000000));
+  it("converts request UUID into a positive 32-bit integer ext_order_id", () => {
+    const id = sandboxExtOrderId("550e8400-e29b-41d4-a716-446655440000");
+    expect(Number.isSafeInteger(id)).toBe(true);
+    expect(id).toBeGreaterThanOrEqual(100_000_000);
+    expect(id).toBeLessThanOrEqual(2_147_483_647);
+    expect(sandboxExtOrderId("550e8400-e29b-41d4-a716-446655440000")).toBe(id);
+  });
   it("extracts validation error details from HTTP 422 provider responses", () => {
     expect(extractProviderError({ message: "Validation failed", errors: { category: ["Invalid category"], unit_id: ["Required"] } }))
       .toBe("Validation failed | category: Invalid category | unit_id: Required");

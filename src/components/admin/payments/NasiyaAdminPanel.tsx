@@ -13,8 +13,8 @@ interface NasiyaResult {
   ok?: boolean; error?: string; warning?: string; stage?: string;
   configured?: boolean; phone?: string; server?: string;
   eligible?: boolean; buyer_status?: number; has_limit?: boolean;
-  http_status?: number; response_code?: number; provider_detail?: string | null; contract_id?: number;
-  order_id?: number; tariff?: string; period_months?: number; sent_price?: number; total?: number; webview_url?: string;
+  http_status?: number; response_code?: number; provider_detail?: string | null; contract_id?: number; ext_order_id?: number;
+  order_id?: number; tariff?: string; requested_period?: number; period_months?: number; sent_price?: number; total?: number; webview_url?: string;
 }
 
 const PERIODS: NasiyaPeriodMonths[] = [3, 6, 12];
@@ -96,6 +96,9 @@ export default function NasiyaAdminPanel() {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => void send("check")} disabled={busy || !config?.configured}><RefreshCw className="mr-2 h-4 w-4" />Test hisobini tekshirish</Button>
         <Button onClick={() => void send("create")} disabled={busy || !config?.configured || !valid || submitted}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FilePlus2 className="mr-2 h-4 w-4" />}Test shartnomasi yaratish</Button>
+        {submitted && !busy && (
+          <Button type="button" variant="outline" onClick={() => { setSubmitted(false); setResult(null); }}>Yangi sinov</Button>
+        )}
       </div>
       {result && <div className="space-y-2 border-t pt-3 text-sm" role="status">
         {result.error && <p className="text-destructive">{result.error}</p>}
@@ -108,8 +111,12 @@ export default function NasiyaAdminPanel() {
             Test shartnomasi yaratildi: ID {result.contract_id ?? "olinmadi"}
             {result.tariff ? ` · tarif ${result.tariff}` : ""}
             {result.period_months ? ` (${result.period_months} oy)` : ""}
+            {result.sent_price != null ? ` · yuborilgan narx: ${result.sent_price.toLocaleString("uz-UZ")} so‘m` : ""}
             {result.total != null ? ` · bank hisoblagan summa: ${result.total.toLocaleString("uz-UZ")} so‘m` : ""}
           </p>
+        )}
+        {result.stage === "created" && result.requested_period && result.period_months && result.requested_period !== result.period_months && (
+          <p className="text-xs text-muted-foreground">Bankda {result.requested_period} oylik tarif mavjud bo‘lmagani uchun {result.period_months} oylik tarif tanlandi.</p>
         )}
         {result.webview_url && <Button variant="outline" asChild><a href={result.webview_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish</a></Button>}
       </div>}

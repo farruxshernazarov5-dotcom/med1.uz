@@ -86,3 +86,10 @@ export function sandboxProduct(amount: number, category: number, unitId: number)
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 100_000_000 || !Number.isSafeInteger(category) || category <= 0 || !Number.isSafeInteger(unitId) || unitId <= 0) throw new Error("Noto‘g‘ri sinov parametrlari");
   return { product_id: 1, name: "MED ALL sandbox test", price: amount, amount: 1, category, unit_id: unitId };
 }
+
+export function sandboxExtOrderId(requestId: string): number {
+  const hex = requestId.replace(/-/g, "").slice(0, 8);
+  const parsed = Number.parseInt(hex, 16);
+  const raw = Number.isFinite(parsed) ? parsed : Date.now();
+  return (Math.abs(raw) % 1_900_000_000) + 100_000_000;
+}
