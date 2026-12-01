@@ -1,12 +1,20 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
-import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, nasiyaWebview, sandboxProduct, sandboxTariff } from "../_shared/nasiya-sandbox.ts";
+import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, extractProviderError, nasiyaWebview, sandboxProduct, sandboxTariff } from "../_shared/nasiya-sandbox.ts";
+import { nasiyaPriceForPeriod, type NasiyaPeriodMonths } from "../_shared/nasiya-pricing.ts";
 
 const input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("config") }).strict(),
   z.object({ action: z.literal("check") }).strict(),
-  z.object({ action: z.literal("create"), amount: z.number().int().positive().max(100_000_000), category: z.number().int().positive(), unit_id: z.number().int().positive(), request_id: z.string().uuid() }).strict(),
+  z.object({
+    action: z.literal("create"),
+    amount: z.number().int().positive().max(100_000_000),
+    period_months: z.union([z.literal(3), z.literal(6), z.literal(12)]).default(3),
+    category: z.number().int().positive(),
+    unit_id: z.number().int().positive(),
+    request_id: z.string().uuid(),
+  }).strict(),
 ]);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -35,8 +43,14 @@ Deno.serve(async req => {
     const call = async (path: string, payload: unknown) => {
       const res = await fetch(`${NASIYA_SANDBOX_URL}${path}`, { method: "POST", redirect: "error", signal: AbortSignal.timeout(25000), headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => null);
-      // Never forward arbitrary provider errors/payloads: they may echo credentials.
-      if (!res.ok || !data || data.status !== "success") return { ok: false as const, http_status: res.status, response_code: typeof data?.response_code === "number" ? data.response_code : null };
+      if (!res.ok || !data || data.status !== "success") {
+        return {
+          ok: false as const,
+          http_status: res.status,
+          response_code: typeof data?.response_code === "number" ? data.response_code : null,
+          provider_detail: extractProviderError(data),
+        };
+      }
       return { ok: true as const, data: data.data };
     };
     const buyer = await call("/api/v1/buyers/check-status", { phone: NASIYA_TEST_PHONE });
@@ -45,16 +59,28 @@ Deno.serve(async req => {
     const buyerStatus = { ok: true, stage: "buyer", eligible: eligibleNasiyaBuyer(detail), buyer_status: typeof detail.status === "number" ? detail.status : null, has_limit: detail.has_limit === true, webview_url: nasiyaWebview(detail.webview) };
     if (body.action === "check") return json(buyerStatus);
     if (!buyerStatus.eligible) return json({ ...buyerStatus, ok: false, error: "Test hisobida shartnoma uchun tasdiq yoki limit yetishmaydi." });
-    const product = sandboxProduct(body.amount, body.category, body.unit_id);
+    const requestedPeriod: NasiyaPeriodMonths = body.period_months;
+    let productPrice = nasiyaPriceForPeriod(body.amount, requestedPeriod);
+    let product = sandboxProduct(productPrice, body.category, body.unit_id);
     const calculated = await call("/api/v1/orders/calculate", { user_id: detail.buyer_id, products: [{ product_id: product.product_id, price: product.price, amount: 1 }] });
-    if (!calculated.ok) return json({ ...calculated, stage: "calculate", error: "Bank uch oylik hisob-kitobni qabul qilmadi." });
-    const tariff = sandboxTariff(calculated.data, body.amount);
+    if (!calculated.ok) return json({ ...calculated, stage: "calculate", error: "Bank bo‘lib-to‘lash hisob-kitobini qabul qilmadi." });
+    let tariff = sandboxTariff(calculated.data, productPrice, requestedPeriod);
     if (!tariff) return json({ ok: false, stage: "calculate", error: "Bankda mavjud bo‘lib-to‘lash tarifi topilmadi." });
+    if (requestedPeriod === 3 && Number(tariff.period_months) !== 3) {
+      const fallbackPeriod: NasiyaPeriodMonths = Number(tariff.period_months) === 12 ? 12 : 6;
+      productPrice = nasiyaPriceForPeriod(body.amount, fallbackPeriod);
+      product = sandboxProduct(productPrice, body.category, body.unit_id);
+      const recalculated = await call("/api/v1/orders/calculate", { user_id: detail.buyer_id, products: [{ product_id: product.product_id, price: product.price, amount: 1 }] });
+      if (!recalculated.ok) return json({ ...recalculated, stage: "calculate", error: "Bank muqobil muddat hisob-kitobini qabul qilmadi." });
+      const fallbackTariff = sandboxTariff(recalculated.data, productPrice, fallbackPeriod);
+      if (!fallbackTariff) return json({ ok: false, stage: "calculate", error: "Bankda mavjud bo‘lib-to‘lash tarifi topilmadi." });
+      tariff = fallbackTariff;
+    }
     const created = await call("/api/v1/orders", { user_id: detail.buyer_id, period: tariff.tariff, products: [product], callback: "https://admin.med1.uz/admin/payment-sandbox", ext_order_id: `MEDALL-SANDBOX-${body.request_id}` });
     if (!created.ok) return json({ ...created, stage: "create", error: "Bank test shartnomasini yaratishni rad etdi. Qayta yuborishdan oldin bankdagi buyurtmani tekshiring." });
     const contract = created.data?.paymart_client;
     const webview = nasiyaWebview(created.data?.webview_path ?? created.data?.webview ?? contract?.webview_path);
-    return json({ ok: true, stage: "created", environment: "sandbox", request_id: body.request_id, order_id: typeof contract?.order === "number" ? contract.order : null, contract_id: typeof contract?.contract_id === "number" ? contract.contract_id : null, tariff: tariff.tariff, period_months: tariff.period_months, total: Number(tariff.total), webview_url: webview, warning: webview ? null : "Shartnoma yaratildi, lekin bankning tasdiqlash havolasi olinmadi. Qayta yaratmang; bankdagi shartnomani tekshiring." });
+    return json({ ok: true, stage: "created", environment: "sandbox", request_id: body.request_id, order_id: typeof contract?.order === "number" ? contract.order : null, contract_id: typeof contract?.contract_id === "number" ? contract.contract_id : null, tariff: tariff.tariff, period_months: tariff.period_months, sent_price: productPrice, total: Number(tariff.total), webview_url: webview, warning: webview ? null : "Shartnoma yaratildi, lekin bankning tasdiqlash havolasi olinmadi. Qayta yaratmang; bankdagi shartnomani tekshiring." });
   } catch {
     return json({ ok: false, stage: "unknown", error: "Bank bilan aloqa yakunlanmadi. Shartnoma yaratilgan bo‘lishi mumkin; qayta yuborishdan oldin bankdagi buyurtmani tekshiring." });
   }

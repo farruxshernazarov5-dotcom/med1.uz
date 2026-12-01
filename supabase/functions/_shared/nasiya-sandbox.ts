@@ -1,4 +1,4 @@
-import { selectNasiyaTariff } from "./nasiya-pricing.ts";
+import { selectNasiyaTariff, type NasiyaPeriodMonths } from "./nasiya-pricing.ts";
 
 export const NASIYA_SANDBOX_URL = "https://merchants-api.unfintech.uz";
 export const NASIYA_TEST_PHONE = 998909781663;
@@ -17,7 +17,57 @@ export function eligibleNasiyaBuyer(data: Record<string, unknown>): boolean {
   return data.status === 4 && data.has_limit === true && data.is_in_black_list === false && data.has_overdue_contracts !== true && Number.isSafeInteger(data.buyer_id) && Number(data.buyer_id) > 0;
 }
 
-export function sandboxTariff(data: unknown, amount: number) {
+export function extractProviderError(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const obj = data as Record<string, unknown>;
+  const parts: string[] = [];
+  const push = (value: unknown) => {
+    if (typeof value === "string" && value.trim()) parts.push(value.trim());
+  };
+  push(obj.message);
+  if (typeof obj.error === "string") {
+    push(obj.error);
+  } else if (Array.isArray(obj.error)) {
+    for (const item of obj.error) {
+      if (typeof item === "string") push(item);
+      else if (item && typeof item === "object") {
+        const rec = item as Record<string, unknown>;
+        push(rec.text ?? rec.message ?? rec.error);
+      }
+    }
+  } else if (obj.error && typeof obj.error === "object") {
+    const rec = obj.error as Record<string, unknown>;
+    push(rec.text ?? rec.message);
+  }
+  if (obj.errors && typeof obj.errors === "object" && !Array.isArray(obj.errors)) {
+    for (const [field, val] of Object.entries(obj.errors as Record<string, unknown>)) {
+      if (Array.isArray(val)) {
+        const msgs = val.filter((v): v is string => typeof v === "string" && v.trim().length > 0).map(v => v.trim());
+        if (msgs.length > 0) parts.push(`${field}: ${msgs.join(", ")}`);
+      } else if (typeof val === "string" && val.trim()) {
+        parts.push(`${field}: ${val.trim()}`);
+      }
+    }
+  } else if (Array.isArray(obj.errors)) {
+    for (const item of obj.errors) {
+      if (typeof item === "string") push(item);
+      else if (item && typeof item === "object") {
+        const rec = item as Record<string, unknown>;
+        push(rec.text ?? rec.message ?? rec.error);
+      }
+    }
+  }
+  if (obj.response && typeof obj.response === "object") {
+    const resp = obj.response as Record<string, unknown>;
+    push(resp.message ?? resp.text);
+  }
+  const unique = Array.from(new Set(parts));
+  if (unique.length === 0) return null;
+  const joined = unique.join(" | ").replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
+  return joined.length > 500 ? `${joined.slice(0, 497)}...` : joined;
+}
+
+export function sandboxTariff(data: unknown, amount: number, preferredMonths: NasiyaPeriodMonths = 3) {
   if (!Array.isArray(data)) return null;
   const valid = data
     .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === "object" && typeof (t as Record<string, unknown>).tariff === "string" && String((t as Record<string, unknown>).tariff).length > 0))
@@ -29,7 +79,7 @@ export function sandboxTariff(data: unknown, amount: number) {
       origin: t.origin != null ? Number(t.origin) : amount,
     }))
     .filter(t => Number.isFinite(t.total) && t.total > 0);
-  return selectNasiyaTariff(valid, amount);
+  return selectNasiyaTariff(valid, amount, preferredMonths);
 }
 
 export function sandboxProduct(amount: number, category: number, unitId: number) {

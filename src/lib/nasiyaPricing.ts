@@ -1,1 +1,2 @@
-export { nasiyaThreeMonthQuote, selectNasiyaTariff } from "../../supabase/functions/_shared/nasiya-pricing";
+export { nasiyaThreeMonthQuote, nasiyaPriceForPeriod, selectNasiyaTariff } from "../../supabase/functions/_shared/nasiya-pricing";
+export type { NasiyaPeriodMonths } from "../../supabase/functions/_shared/nasiya-pricing";
