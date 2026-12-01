@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, extractProviderError, nasiyaWebview, sandboxExtOrderId, sandboxProduct, sandboxTariff } from "../../supabase/functions/_shared/nasiya-sandbox";
+import { NASIYA_SANDBOX_URL, NASIYA_TEST_PHONE, eligibleNasiyaBuyer, extractNasiyaOrderIds, extractProviderError, nasiyaWebview, parseNasiyaId, sandboxExtOrderId, sandboxProduct, sandboxTariff } from "../../supabase/functions/_shared/nasiya-sandbox";
+import { clearNasiyaHistory, formatNasiyaTelegramReply, loadNasiyaHistory, saveNasiyaHistory, type NasiyaHistoryItem } from "./nasiyaSandboxHistory";
 
 describe("Nasiya sandbox restrictions", () => {
   it("uses only the supplied test server", () => expect(NASIYA_SANDBOX_URL).toBe("https://merchants-api.unfintech.uz"));
@@ -37,5 +38,52 @@ describe("Nasiya sandbox restrictions", () => {
   it("rejects external or insecure WebView destinations", () => {
     expect(nasiyaWebview("https://auth.unfintech.uz/sign")).toBe("https://auth.unfintech.uz/sign");
     for (const url of ["http://auth.unfintech.uz", "https://unfintech.uz.evil.test", "javascript:alert(1)", "https://user:pass@auth.unfintech.uz"]) expect(nasiyaWebview(url)).toBeNull();
+  });
+  it("reads contract_id and order_id whether returned as number or string", () => {
+    expect(parseNasiyaId(990017957)).toBe(990017957);
+    expect(parseNasiyaId(" 990017957 ")).toBe("990017957");
+    expect(parseNasiyaId("ORD-42")).toBe("ORD-42");
+    expect(parseNasiyaId("")).toBeNull();
+    expect(parseNasiyaId(Number.NaN)).toBeNull();
+    expect(extractNasiyaOrderIds({ paymart_client: { contract_id: 990017957, order: 55123 } })).toEqual({
+      contract_id: 990017957,
+      order_id: 55123,
+    });
+    expect(extractNasiyaOrderIds({ paymart_client: { contract_id: "990017958", order: "55124" } })).toEqual({
+      contract_id: "990017958",
+      order_id: "55124",
+    });
+    expect(extractNasiyaOrderIds({ contract_id: "C-100", order_id: "O-200" })).toEqual({
+      contract_id: "C-100",
+      order_id: "O-200",
+    });
+  });
+  it("persists sandbox contract history in storage and formats Russian Telegram reply", () => {
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+    };
+    const item: NasiyaHistoryItem = {
+      id: "req-1",
+      created_at: "2026-12-01T07:36:00.000Z",
+      contract_id: "990017957",
+      order_id: 441122,
+      ext_order_id: 123456789,
+      tariff: "003",
+      period_months: 3,
+      sent_price: 1120000,
+      total: 1120000,
+      webview_url: "https://auth.unfintech.uz/sign",
+    };
+    saveNasiyaHistory([item], mockStorage);
+    expect(loadNasiyaHistory(mockStorage)).toEqual([item]);
+    const reply = formatNasiyaTelegramReply(item);
+    expect(reply).toContain("Добрый день! Тестовый contract_id: 990017957, order_id: 441122");
+    expect(reply).toContain("тариф: 003");
+    expect(reply).toContain("срок: 3 мес.");
+    clearNasiyaHistory(mockStorage);
+    expect(loadNasiyaHistory(mockStorage)).toEqual([]);
   });
 });

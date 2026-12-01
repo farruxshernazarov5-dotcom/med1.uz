@@ -93,3 +93,35 @@ export function sandboxExtOrderId(requestId: string): number {
   const raw = Number.isFinite(parsed) ? parsed : Date.now();
   return (Math.abs(raw) % 1_900_000_000) + 100_000_000;
 }
+
+export function parseNasiyaId(value: unknown): string | number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  return null;
+}
+
+export function extractNasiyaOrderIds(data: unknown): {
+  contract_id: string | number | null;
+  order_id: string | number | null;
+} {
+  const root = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  const client = root?.paymart_client && typeof root.paymart_client === "object"
+    ? (root.paymart_client as Record<string, unknown>)
+    : null;
+  const nestedContract = client?.contract && typeof client.contract === "object"
+    ? (client.contract as Record<string, unknown>)
+    : null;
+  const contract_id =
+    parseNasiyaId(client?.contract_id) ??
+    parseNasiyaId(root?.contract_id) ??
+    parseNasiyaId(nestedContract?.id);
+  const order_id =
+    parseNasiyaId(client?.order) ??
+    parseNasiyaId(client?.order_id) ??
+    parseNasiyaId(root?.order_id) ??
+    parseNasiyaId(root?.order);
+  return { contract_id, order_id };
+}

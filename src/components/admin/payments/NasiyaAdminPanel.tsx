@@ -6,15 +6,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ExternalLink, FilePlus2, Loader2, RefreshCw } from "lucide-react";
+import { Check, Copy, ExternalLink, FilePlus2, History, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { nasiyaPriceForPeriod, type NasiyaPeriodMonths } from "@/lib/nasiyaPricing";
+import {
+  clearNasiyaHistory,
+  formatNasiyaTelegramReply,
+  loadNasiyaHistory,
+  saveNasiyaHistory,
+  type NasiyaHistoryItem,
+  type NasiyaId,
+} from "@/lib/nasiyaSandboxHistory";
 
 interface NasiyaResult {
   ok?: boolean; error?: string; warning?: string; stage?: string;
   configured?: boolean; phone?: string; server?: string;
   eligible?: boolean; buyer_status?: number; has_limit?: boolean;
-  http_status?: number; response_code?: number; provider_detail?: string | null; contract_id?: number; ext_order_id?: number;
-  order_id?: number; tariff?: string; requested_period?: number; period_months?: number; sent_price?: number; total?: number; webview_url?: string;
+  http_status?: number; response_code?: number; provider_detail?: string | null;
+  contract_id?: NasiyaId | null; ext_order_id?: NasiyaId | null; order_id?: NasiyaId | null;
+  tariff?: string; requested_period?: number; period_months?: number; sent_price?: number; total?: number; webview_url?: string | null;
 }
 
 const PERIODS: NasiyaPeriodMonths[] = [3, 6, 12];
@@ -28,6 +37,20 @@ export default function NasiyaAdminPanel() {
   const [category, setCategory] = useState("1");
   const [unitId, setUnitId] = useState("1");
   const [submitted, setSubmitted] = useState(false);
+  const [history, setHistory] = useState<NasiyaHistoryItem[]>(() => loadNasiyaHistory());
+  const [selectedId, setSelectedId] = useState<string | null>(() => loadNasiyaHistory()[0]?.id ?? null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyText = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(cur => (cur === key ? null : cur)), 2000);
+    } catch {
+      // clipboard unavailable
+    }
+  };
+
   const send = async (action: "config" | "check" | "create") => {
     setBusy(true);
     if (action === "create") setSubmitted(true);
@@ -42,6 +65,22 @@ export default function NasiyaAdminPanel() {
       if (action === "config") setConfig(data);
       else {
         setResult(data);
+        if (action === "create" && data?.stage === "created") {
+          const entry: NasiyaHistoryItem = {
+            id: typeof data.request_id === "string" && data.request_id ? data.request_id : crypto.randomUUID(),
+            created_at: new Date().toISOString(),
+            contract_id: data.contract_id ?? null,
+            order_id: data.order_id ?? null,
+            ext_order_id: data.ext_order_id ?? null,
+            tariff: typeof data.tariff === "string" ? data.tariff : null,
+            period_months: typeof data.period_months === "number" ? data.period_months : null,
+            sent_price: typeof data.sent_price === "number" ? data.sent_price : null,
+            total: typeof data.total === "number" ? data.total : null,
+            webview_url: typeof data.webview_url === "string" ? data.webview_url : null,
+          };
+          setHistory(prev => saveNasiyaHistory([entry, ...prev.filter(i => i.id !== entry.id)]));
+          setSelectedId(entry.id);
+        }
         if (action === "create" && (data?.http_status === 422 || (data?.stage !== "created" && data?.stage !== "unknown" && data?.stage !== "create"))) {
           setSubmitted(false);
         }
@@ -54,6 +93,8 @@ export default function NasiyaAdminPanel() {
   const validAmount = Number.isSafeInteger(parsedAmount) && parsedAmount > 0 && parsedAmount <= 100000000;
   const valid = validAmount && Number.isSafeInteger(Number(category)) && Number(category) > 0 && Number.isSafeInteger(Number(unitId)) && Number(unitId) > 0;
   const sentPreview = validAmount ? nasiyaPriceForPeriod(parsedAmount, periodMonths) : null;
+  const activeContract = history.find(item => item.id === selectedId) ?? history[0] ?? null;
+  const telegramReply = activeContract ? formatNasiyaTelegramReply(activeContract) : "";
   return <Card data-testid="nasiya-admin-panel">
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
       <CardTitle className="text-base">Uzum Nasiya · test shartnomasi</CardTitle>
@@ -120,6 +161,94 @@ export default function NasiyaAdminPanel() {
         )}
         {result.webview_url && <Button variant="outline" asChild><a href={result.webview_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish</a></Button>}
       </div>}
+      {activeContract && (
+        <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4" data-testid="nasiya-contract-summary">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm font-semibold">Uzum Nasiya test shartnomasi ma’lumotlari</div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {activeContract.tariff && <Badge variant="secondary">{activeContract.tariff}</Badge>}
+              {activeContract.period_months != null && <span>{activeContract.period_months} oy</span>}
+              {activeContract.total != null && <span>{activeContract.total.toLocaleString("uz-UZ")} so‘m</span>}
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-2 rounded-md border bg-background p-3">
+              <div className="min-w-0">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">contract_id</div>
+                <div className="truncate font-mono text-2xl font-bold select-all" data-testid="nasiya-contract-id">
+                  {activeContract.contract_id ?? "—"}
+                </div>
+              </div>
+              {activeContract.contract_id != null && (
+                <Button type="button" size="sm" variant="outline" onClick={() => void copyText("contract_id", String(activeContract.contract_id))}>
+                  {copiedKey === "contract_id" ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />}
+                  {copiedKey === "contract_id" ? "Nusxalandi" : "Nusxalash"}
+                </Button>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-md border bg-background p-3">
+              <div className="min-w-0">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">order_id</div>
+                <div className="truncate font-mono text-2xl font-bold select-all" data-testid="nasiya-order-id">
+                  {activeContract.order_id ?? "—"}
+                </div>
+                {activeContract.ext_order_id != null && (
+                  <div className="text-xs text-muted-foreground">ext_order_id: {activeContract.ext_order_id}</div>
+                )}
+              </div>
+              {activeContract.order_id != null && (
+                <Button type="button" size="sm" variant="outline" onClick={() => void copyText("order_id", String(activeContract.order_id))}>
+                  {copiedKey === "order_id" ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />}
+                  {copiedKey === "order_id" ? "Nusxalandi" : "Nusxalash"}
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="space-y-1.5 rounded-md border bg-background p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Telegram uchun tayyor ruscha javob (Max)</span>
+              <Button type="button" size="sm" variant="secondary" onClick={() => void copyText("telegram_reply", telegramReply)} data-testid="nasiya-copy-reply">
+                {copiedKey === "telegram_reply" ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />}
+                {copiedKey === "telegram_reply" ? "Nusxalandi" : "Javobni nusxalash"}
+              </Button>
+            </div>
+            <p className="break-words rounded bg-muted/50 p-2.5 font-mono text-xs select-all" data-testid="nasiya-telegram-reply">{telegramReply}</p>
+          </div>
+          {activeContract.webview_url && result?.stage !== "created" && (
+            <Button variant="outline" size="sm" asChild><a href={activeContract.webview_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Bank tasdiqlash oynasini ochish</a></Button>
+          )}
+        </div>
+      )}
+      {history.length > 0 && (
+        <div className="space-y-2 border-t pt-3" data-testid="nasiya-history-list">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <History className="h-3.5 w-3.5" />Oxirgi test shartnomalari tarixi ({history.length})
+            </div>
+            <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" onClick={() => { clearNasiyaHistory(); setHistory([]); setSelectedId(null); }}>
+              <Trash2 className="mr-1 h-3.5 w-3.5" />Tozalash
+            </Button>
+          </div>
+          <div className="max-h-48 space-y-1.5 overflow-y-auto">
+            {history.map(item => {
+              const active = item.id === activeContract?.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedId(item.id)}
+                  className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${active ? "border-primary bg-primary/5 font-medium" : "border-border hover:bg-muted/50"}`}
+                >
+                  <span className="font-mono">contract: {item.contract_id ?? "—"} · order: {item.order_id ?? "—"}</span>
+                  <span className="text-muted-foreground">
+                    {item.period_months ? `${item.period_months} oy` : ""}{item.total != null ? ` · ${item.total.toLocaleString("uz-UZ")} so‘m` : ""}{item.created_at ? ` · ${new Date(item.created_at).toLocaleString("uz-UZ")}` : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </CardContent>
   </Card>;
 }
