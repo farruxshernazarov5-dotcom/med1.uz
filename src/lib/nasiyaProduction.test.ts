@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NASIYA_PRODUCTION_URL, resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya } from '../../supabase/functions/_shared/nasiya-production';
+import { NASIYA_PRODUCTION_URL, resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya, canRenewNasiya, nasiyaCancellationOrderId } from '../../supabase/functions/_shared/nasiya-production';
 import { nasiyaThreeMonthQuote, nasiyaPriceForPeriod } from './nasiyaPricing';
 describe('Production Nasiya rules',()=>{
  it('uses the bank production server',()=>{expect(NASIYA_PRODUCTION_URL).toBe('https://merchants-api.uzumnasiya.uz');});
@@ -27,4 +27,15 @@ describe('Production Nasiya rules',()=>{
   expect(productionNasiyaTariff([{tariff:'three',period_months:3,is_available:true,origin:1120000,total:1120000}],1000000,3)).toBeNull();
  });
  it('confirms only after the bank reports status 2',()=>{expect(canConfirmNasiya(2)).toBe(true);for(const s of [null,0,1,5,9])expect(canConfirmNasiya(s)).toBe(false);});
+ it('replaces only unsigned pending contracts, never signed or completed debts',()=>{
+  expect(canRenewNasiya(0,false,'pending')).toBe(true);
+  expect(canRenewNasiya(0,true,'pending')).toBe(false);
+  for(const status of [null,1,2,3,4,5,9])expect(canRenewNasiya(status,false,'pending')).toBe(false);
+  for(const status of ['paid','completed','cancelled','refunded'])expect(canRenewNasiya(0,false,status)).toBe(false);
+ });
+ it('uses the bank order ID for cancellation and rejects missing/unsafe IDs',()=>{
+  expect(nasiyaCancellationOrderId('68221101')).toBe(68221101);
+  expect(nasiyaCancellationOrderId(68221101)).toBe(68221101);
+  for(const value of [null,undefined,'',0,-1,'68221101junk',Number.MAX_SAFE_INTEGER+1])expect(nasiyaCancellationOrderId(value)).toBeNull();
+ });
 });

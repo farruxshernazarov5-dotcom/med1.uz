@@ -15,7 +15,7 @@ interface Props {
  onPaid?: () => void;
 }
 type Quote = {quote_id:string;total:number;period_months:number};
-type Contract = {paymentId:string;checkoutUrl:string|null;status:number|null;total:number;months:number};
+type Contract = {paymentId:string;checkoutUrl:string|null;status:number|null;total:number;months:number;canRenew?:boolean};
 export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCode,returnUrl,org,onPaid}:Props) {
  const {requestLegal,legalModal}=usePaymentLegalGate(purpose);
  const phoneId=useId();
@@ -28,6 +28,8 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
  const [registration,setRegistration]=useState<string|null>(null);
  const [ambiguous,setAmbiguous]=useState(false);
  const [quoteRetry,setQuoteRetry]=useState(0);
+ const [renewConfirm,setRenewConfirm]=useState(false);
+ const starting=useRef(false);
  const normalizedPhone=phone.replace(/[\s()-]/g,'');
  const checking=useRef(false);
  const notified=useRef(false);
@@ -55,8 +57,12 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
    if(!active||!recent)return;
    if(recent.state!=='created'){setAmbiguous(true);setError('Avval yuborilgan buyurtma tekshiruvda. Qayta shartnoma yaratmang; administratorga murojaat qiling.');return;}
    const q=recent.quote as Record<string,unknown>;
-   if(recent.payment_id)setContract({paymentId:recent.payment_id,checkoutUrl:recent.webview_url,status:recent.contract_status,total:Number(q.total),months:Number(q.period_months)});
-  })().finally(()=>{if(active)setRestoring(false);});
+   if(recent.payment_id){
+    // Never reopen a restored signing link without first reading the bank's current status.
+    const fresh=await invoke({action:'resume',payment_id:recent.payment_id});
+    if(active)setContract({paymentId:recent.payment_id,checkoutUrl:fresh.checkout_url,status:fresh.contract_status,total:Number(q.total),months:Number(q.period_months),canRenew:fresh.can_renew});
+   }
+  })().catch(e=>{if(active){setAmbiguous(true);setError(e instanceof Error?e.message:'Mavjud shartnoma tekshirilmagan. Qayta yaratmang.');}}).finally(()=>{if(active)setRestoring(false);});
   return()=>{active=false;};
  },[amount,purpose,referenceId]);
  const check=async()=>{
@@ -64,7 +70,7 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
   checking.current=true;setBusy(true);
   try{
    const data=await invoke({action:'check',payment_id:contract.paymentId});
-   setContract(prev=>prev?{...prev,status:data.contract_status}:prev);setError(null);
+   setContract(prev=>prev?{...prev,status:data.contract_status,checkoutUrl:data.checkout_url,canRenew:data.can_renew}:prev);setError(null);
    if(data.payment?.status==='completed'&&!notified.current){notified.current=true;onPaid?.();}
   }catch(e){setError(e instanceof Error?e.message:'Bank holati olinmadi');}
   finally{checking.current=false;setBusy(false);}
@@ -92,13 +98,34 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
   return()=>{active=false;window.clearTimeout(timer);};
  },[restoring,contract,ambiguous,normalizedPhone,months,amount,purpose,referenceId,packageCode,returnUrl,org?.id,org?.type,org?.name,quoteRetry,invoke]);
  const start=async()=>{
-  if(!quote||busy||ambiguous||!(await requestLegal()))return;
+  if(!quote||busy||ambiguous||starting.current)return;
+  starting.current=true;
+  if(!(await requestLegal())){starting.current=false;return;}
   setBusy(true);setError(null);setAmbiguous(true);
   try{
    const data=await invoke({action:'start',quote_id:quote.quote_id});
    setContract({paymentId:data.payment.id,checkoutUrl:data.checkout_url,status:0,total:data.total,months:data.period_months});
    await openCheckout(data.checkout_url);
-  }catch(e){setError(e instanceof Error?e.message:'Bank javobi olinmadi');}finally{setBusy(false);}
+  }catch(e){setError(e instanceof Error?e.message:'Bank javobi olinmadi');}finally{starting.current=false;setBusy(false);}
+ };
+ const openSigning=async()=>{
+  if(!contract||busy||checking.current)return;
+  checking.current=true;setBusy(true);setError(null);
+  try{
+   const fresh=await invoke({action:'resume',payment_id:contract.paymentId});
+   setContract(prev=>prev?{...prev,status:fresh.contract_status,checkoutUrl:fresh.checkout_url,canRenew:fresh.can_renew}:prev);
+   if(fresh.checkout_url)await openCheckout(fresh.checkout_url);
+  }catch(e){setError(e instanceof Error?e.message:'Bank oynasi ochilmadi');}
+  finally{checking.current=false;setBusy(false);}
+ };
+ const renew=async()=>{
+  if(!contract||busy||checking.current)return;
+  checking.current=true;setBusy(true);setError(null);
+  try{
+   await invoke({action:'renew',payment_id:contract.paymentId});
+   setContract(null);setQuote(null);setAmbiguous(false);setRenewConfirm(false);notified.current=false;setQuoteRetry(n=>n+1);
+  }catch(e){setError(e instanceof Error?e.message:'Eski shartnoma bekor qilinmadi');}
+  finally{checking.current=false;setBusy(false);}
  };
  const preview=Number.isSafeInteger(amount)&&amount>0&&amount<=100_000_000?nasiyaPriceForPeriod(amount,months):0;
  const money=(n:number)=>`${n.toLocaleString('uz-UZ')} so‘m`;
@@ -121,8 +148,15 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
    <p className="font-semibold text-foreground">{money(contract.total)} · {contract.months} oy</p>
    <p className="text-sm text-foreground">{getNasiyaContractStatusMeta(contract.status).label}</p>
    <p className="text-xs text-muted-foreground">{getNasiyaContractStatusMeta(contract.status).description}</p>
-   {contract.checkoutUrl&&contract.status!==1&&contract.status!==5&&<Button variant="outline" className="w-full gap-2" onClick={()=>void openCheckout(contract.checkoutUrl??'')}><ExternalLink className="h-4 w-4"/>Bank tasdiqlash oynasini ochish</Button>}
+   {contract.checkoutUrl&&contract.status===0&&<Button disabled={busy} variant="outline" className="w-full gap-2" onClick={()=>void openSigning()}><ExternalLink className="h-4 w-4"/>Bank tasdiqlash oynasini ochish</Button>}
    <Button variant="outline" className="w-full gap-2" disabled={busy} onClick={()=>void check()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<RefreshCw className="h-4 w-4"/>}Holatni tekshirish</Button>
+   {(contract.canRenew||contract.status===5)&&<>
+    <p className="text-xs text-muted-foreground">Bankda «Faollashtirish muddati tugagan» chiqsa, SMSni qayta so‘rash eski shartnoma muddatini uzaytirmaydi.</p>
+    {!renewConfirm?<Button disabled={busy} variant="outline" className="w-full gap-2" onClick={()=>setRenewConfirm(true)}><RefreshCw className="h-4 w-4"/>Shartnomani yangilash</Button>:<div className="space-y-2">
+     <p className="text-sm text-foreground">Eski imzolanmagan shartnoma bankda bekor qilinadi. Keyin yangi hisob-kitob va rozilik bilan davom etasiz.</p>
+     <div className="grid grid-cols-2 gap-2"><Button disabled={busy} variant="outline" onClick={()=>setRenewConfirm(false)}>Ortga</Button><Button disabled={busy} variant="destructive" onClick={()=>void renew()}>Bekor qilib davom etish</Button></div>
+    </div>}
+   </>}
   </>}
   {error&&<p role="alert" className="text-sm text-destructive break-words">{error}</p>}
   {registration&&<Button variant="outline" onClick={()=>void openCheckout(registration)} className="w-full gap-2"><ExternalLink className="h-4 w-4"/>Bankda ro‘yxatdan o‘tish</Button>}

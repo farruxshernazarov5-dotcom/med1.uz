@@ -22,3 +22,12 @@ export function productionNasiyaTariff(data: unknown, base: number, months: Nasi
   return { ...tariff, price };
 }
 export function canConfirmNasiya(status: number | null) { return status === 2; }
+
+// Never replace a signed debt or infer cancellation from the age of a link.
+export function canRenewNasiya(status: number | null, isSigned: boolean, paymentStatus: string) {
+  return status === 0 && !isSigned && paymentStatus === 'pending';
+}
+export function nasiyaCancellationOrderId(value: unknown): number | null {
+  const number = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  return typeof number === 'number' && Number.isSafeInteger(number) && number > 0 ? number : null;
+}

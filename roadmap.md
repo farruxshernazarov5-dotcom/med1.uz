@@ -1,3 +1,7 @@
+## 2026-12-02 — Nasiya faollashtirish muddati xatosi
+- [x] Bankdagi 07:35:51 UTC shartnoma 13:55 UTC da ham status 0/imzosiz; eski havolani ochishdan oldin jonli tekshirish, order ID bilan aniq tasdiqli bekor qilish → status 5 → yangi quote/rozilik; 31 test, deploy, build va hisobda 390px tasdiq/ortga tekshirildi
+- [ ] Haqiqiy mijoz bank OTP oynasida yakuniy tasdiqlashi — production shartnoma bekor qilinmadi/yangi qarz yaratilmagan, OTP faqat mijoz tomonidan kiritiladi
+
 ## 2026-12-02 — Uzum Nasiya production
 - [x] Production server va foydalanuvchi tasdiqlagan token; sandbox uchun alohida token, owner-scoped xavfsiz checkout
 - [x] Umumiy, qabul/saqlangan bron, AI/Med Coin, avans, QR/tezkor va reklama to‘lovlarida 3/6/12 oy; 3 oy ×1.13, foiz ommaga chiqmaydi, jadval bankdan
