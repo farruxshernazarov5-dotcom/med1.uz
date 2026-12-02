@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import { usePaymentLegalGate } from '@/hooks/usePaymentLegalGate';
 import { openCheckout } from '@/lib/nativeApp';
-import { nasiyaPriceForPeriod, type NasiyaPeriodMonths } from '@/lib/nasiyaPricing';
+import { nasiyaMonthlyAverage, nasiyaPriceForPeriod, type NasiyaPeriodMonths } from '@/lib/nasiyaPricing';
 import { getNasiyaContractStatusMeta } from '@/lib/nasiyaSandboxHistory';
 
 interface Props {
@@ -27,9 +27,11 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
  const [busy,setBusy]=useState(false), [error,setError]=useState<string|null>(null);
  const [registration,setRegistration]=useState<string|null>(null);
  const [ambiguous,setAmbiguous]=useState(false);
+ const [quoteRetry,setQuoteRetry]=useState(0);
+ const normalizedPhone=phone.replace(/[\s()-]/g,'');
  const checking=useRef(false);
  const notified=useRef(false);
- const invoke=async(body:Record<string,unknown>)=>{
+ const invoke=useCallback(async(body:Record<string,unknown>)=>{
   const {data,error:failure}=await supabase.functions.invoke('uzum-nasiya',{body});
   if(failure){
    const response='context' in failure ? failure.context as Response : null;
@@ -39,7 +41,7 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
   }
   if(!data?.ok) throw new Error(data?.error??'Bank javobi olinmadi');
   return data;
- };
+ },[]);
  useEffect(()=>{
   let active=true;setRestoring(true);setQuote(null);setContract(null);setAmbiguous(false);
   void (async()=>{
@@ -75,13 +77,20 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
   window.addEventListener('focus',run);window.addEventListener('med1:checkout-closed',run);
   return()=>{clearInterval(timer);window.removeEventListener('focus',run);window.removeEventListener('med1:checkout-closed',run);};
  },[contract?.paymentId,contract?.status]);
- const calculate=async()=>{
-  setBusy(true);setError(null);setQuote(null);setRegistration(null);
-  try{
-   const data=await invoke({action:'quote',amount,purpose,reference_id:referenceId,package_code:packageCode,return_url:returnUrl,phone:phone.replace(/[\s()-]/g,''),period_months:months,org_id:org?.id||undefined,org_type:org?.type,org_name:org?.name});
-   setQuote(data);
-  }catch(e){setError(e instanceof Error?e.message:'Hisob-kitob olinmadi');}finally{setBusy(false);}
- };
+ useEffect(()=>{
+  if(restoring||contract||ambiguous)return;
+  let active=true;
+  setQuote(null);setRegistration(null);setError(null);
+  if(!/^\+?998\d{9}$/.test(normalizedPhone)||!Number.isSafeInteger(amount)||amount<=0||amount>100_000_000){setBusy(false);return;}
+  setBusy(true);
+  const timer=window.setTimeout(()=>{
+   void invoke({action:'quote',amount,purpose,reference_id:referenceId,package_code:packageCode,return_url:returnUrl,phone:normalizedPhone,period_months:months,org_id:org?.id||undefined,org_type:org?.type,org_name:org?.name})
+    .then(data=>{if(active)setQuote(data);})
+    .catch(e=>{if(active)setError(e instanceof Error?e.message:'Hisob-kitob olinmadi');})
+    .finally(()=>{if(active)setBusy(false);});
+  },500);
+  return()=>{active=false;window.clearTimeout(timer);};
+ },[restoring,contract,ambiguous,normalizedPhone,months,amount,purpose,referenceId,packageCode,returnUrl,org?.id,org?.type,org?.name,quoteRetry,invoke]);
  const start=async()=>{
   if(!quote||busy||ambiguous||!(await requestLegal()))return;
   setBusy(true);setError(null);setAmbiguous(true);
@@ -100,9 +109,13 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
    <div role="group" aria-label="Nasiya muddati" className="grid grid-cols-3 gap-2">{([3,6,12] as const).map(n=><Button key={n} variant={months===n?'default':'outline'} disabled={restoring||busy||ambiguous} onClick={()=>{setMonths(n);setQuote(null);setError(null);}}>{n} oy</Button>)}</div>
    <Label htmlFor={phoneId}>Bank hisobingizdagi telefon</Label>
    <Input id={phoneId} type="tel" autoComplete="tel" value={phone} disabled={restoring||busy||ambiguous} placeholder="+998" onChange={e=>{setPhone(e.target.value);setQuote(null);}}/>
-   <div className="flex justify-between gap-3 text-sm"><span>{quote?'Bank hisoblagan jami':months===3?'Nasiya narxi':'Xizmat narxi'}</span><strong className="text-primary text-right">{money(quote?.total??preview)}</strong></div>
+   <div aria-live="polite" className="space-y-2">
+    <div className="flex justify-between gap-3 text-sm"><span>{quote?'Bank hisoblagan jami':months===3?'Nasiya narxi':'Xizmat narxi'}</span><strong className="text-primary text-right">{money(quote?.total??preview)}</strong></div>
+    {busy&&!quote&&<p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin"/>Bank tarifi hisoblanmoqda…</p>}
+    {quote&&<div className="flex justify-between gap-3 text-sm"><span>Oylik to‘lov (o‘rtacha) · {quote.period_months} oy</span><strong className="text-primary text-right">{money(nasiyaMonthlyAverage(quote.total,quote.period_months as NasiyaPeriodMonths))}</strong></div>}
+   </div>
    <p className="text-xs text-muted-foreground">Yakuniy summa, to‘lov sanalari va oylik grafik Uzum Nasiya oynasida ko‘rsatiladi.</p>
-   {!quote?<Button className="w-full gap-2" variant="outline" disabled={restoring||busy||ambiguous||!/^\+?998\d{9}$/.test(phone.replace(/[\s()-]/g,''))} onClick={()=>void calculate()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<RefreshCw className="h-4 w-4"/>}Bank hisob-kitobini olish</Button>:<Button className="w-full gap-2" disabled={restoring||busy||ambiguous} onClick={()=>void start()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<ExternalLink className="h-4 w-4"/>}Shartnomani imzolash · {quote.period_months} oy</Button>}
+   {!quote?<Button className="w-full gap-2" variant="outline" disabled={restoring||busy||ambiguous||!/^\+?998\d{9}$/.test(normalizedPhone)} onClick={()=>setQuoteRetry(n=>n+1)}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<RefreshCw className="h-4 w-4"/>}Qayta hisoblash</Button>:<Button className="w-full gap-2" disabled={restoring||busy||ambiguous} onClick={()=>void start()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<ExternalLink className="h-4 w-4"/>}Shartnomani imzolash · {quote.period_months} oy</Button>}
   </>}
   {contract&&<>
    <p className="font-semibold text-foreground">{money(contract.total)} · {contract.months} oy</p>

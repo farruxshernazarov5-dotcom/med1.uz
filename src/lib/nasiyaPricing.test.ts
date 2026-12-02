@@ -1,5 +1,14 @@
 import { expect, it } from "vitest";
-import { nasiyaPriceForPeriod, nasiyaThreeMonthQuote, selectNasiyaTariff } from "./nasiyaPricing";
+import { nasiyaMonthlyAverage, nasiyaPriceForPeriod, nasiyaThreeMonthQuote, selectNasiyaTariff } from "./nasiyaPricing";
+it("shows six-month monthly payments from the bank total, not the service price", () => {
+  expect(nasiyaMonthlyAverage(1_290_000, 6)).toBe(215_000);
+});
+it("shows twelve-month monthly payments from the bank total", () => {
+  expect(nasiyaMonthlyAverage(1_200_000, 12)).toBe(100_000);
+});
+it("does not display an invalid bank monthly amount", () => {
+  expect(() => nasiyaMonthlyAverage(NaN, 6)).toThrow();
+});
 it("adds exactly 13% for the three-month plan", () => {
   expect(nasiyaThreeMonthQuote(1_000_000)).toEqual({ months: 3, markupPercent: 13, baseAmount: 1_000_000,
     total: 1_130_000, markup: 130_000, installments: [376666, 376666, 376668] });
