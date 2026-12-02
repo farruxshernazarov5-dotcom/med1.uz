@@ -1,3 +1,4 @@
+import NasiyaPaymentPanel from "@/components/payments/NasiyaPaymentPanel";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Loader2, XCircle, Clock, ArrowRight, Download, Home, LayoutDashboard, Receipt, Sparkles, RefreshCw } from "lucide-react";
@@ -46,6 +47,7 @@ const PaymentSuccessPage = () => {
   const provider = (params.get("provider") || "click").toLowerCase();
   const providerLabel = (value: string) => {
     const p = value.toLowerCase();
+    if (p === "uzum_nasiya") return "Uzum Nasiya";
     if (p === "uzum") return "Uzum Bank";
     if (p === "payme") return "Payme";
     if (p === "click") return "Click";
@@ -67,6 +69,7 @@ const PaymentSuccessPage = () => {
     let timer: number | undefined;
 
     const fetchOnce = async () => {
+      if (provider === "uzum_nasiya") await supabase.functions.invoke("uzum-nasiya", { body: { action: "check", payment_id: paymentId } });
       const { data, error } = await supabase
         .from("platform_payments")
         .select("id, amount, currency, status, purpose, reference_id, provider, paid_at, created_at, metadata, fulfilled_at")
@@ -117,6 +120,7 @@ const PaymentSuccessPage = () => {
   const handleRetryPayment = async () => {
     if (!payment) return;
     const prov = payment.provider.toLowerCase();
+    if (prov === "uzum_nasiya") { setPolls(p => p + 1); return; }
     const fnName =
       prov === "uzum"
         ? "uzum-create-invoice"
@@ -300,6 +304,7 @@ const PaymentSuccessPage = () => {
                 }
               />
               <Row label="Provider" value={<span>{providerLabel(payment.provider)}</span>} />
+              {payment.provider === "uzum_nasiya" && <Row label="Nasiya jami" value={`${Number(payment.metadata?.nasiya_total || payment.amount).toLocaleString("uz-UZ")} so‘m · ${payment.metadata?.nasiya_period} oy`} />}
               <Row
                 label="Holat"
                 value={
@@ -330,6 +335,8 @@ const PaymentSuccessPage = () => {
               )}
             </div>
           )}
+
+          {payment?.provider === "uzum_nasiya" && status === "pending" && <NasiyaPaymentPanel amount={Number(payment.amount)} purpose={payment.purpose} referenceId={payment.reference_id ?? undefined} packageCode={payment.metadata?.package_code} onPaid={() => setPolls(p => p + 1)} />}
 
           {/* Keyingi qadamlar */}
           {status === "paid" && (

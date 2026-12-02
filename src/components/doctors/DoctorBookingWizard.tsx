@@ -14,10 +14,9 @@ import { Link } from "react-router-dom";
 import { isNativeApp, openCheckout, publicOrigin } from "@/lib/nativeApp";
 import CalendarEventButton from "./CalendarEventButton";
 import { appointmentCalendarEvent } from "@/lib/calendarEvent";
-import { nasiyaThreeMonthQuote } from "@/lib/nasiyaPricing";
 import { getClickMiniAppState, installClickMiniApp } from "@/lib/clickMiniApp";
 import { formatUzs } from "@/data/doctorServiceTemplates";
-import NasiyaSummary from "@/components/payments/NasiyaSummary";
+import NasiyaPaymentPanel from "@/components/payments/NasiyaPaymentPanel";
 import { formatUzumPaymentError } from "@/lib/paymentStatus";
 import DoctorDatePicker from "./DoctorDatePicker";
 import { fetchDoctorCalendar, type DayAvailability } from "@/lib/doctorAvailability";
@@ -54,7 +53,7 @@ const PAY_METHODS = [
   { id: "payme", label: "Payme", icon: CreditCard, hint: "Onlayn to'lov havolasi yuboriladi" },
   { id: "uzum", label: "Uzum Bank", icon: CreditCard, hint: "Uzum Bank orqali tezkor onlayn to'lov" },
   { id: "paynet", label: "Paynet (naqd / bankomat / ilova)", icon: Banknote, hint: "Bankomat, infokiosk yoki Paynet ilovasida telefon raqami orqali" },
-  { id: "uzum_nasiya", label: "Uzum Nasiya · 3 oy", icon: CreditCard, hint: "Uch oylik muddatli to‘lov" },
+  { id: "uzum_nasiya", label: "Uzum Nasiya", icon: CreditCard, hint: "3, 6 yoki 12 oy · bank jadvali bo‘yicha" },
 ];
 
 export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doctorName, doctorSlug, services, initialService, initialDate = "", initialTime = "" }: Props) {
@@ -248,7 +247,7 @@ export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doct
     setStep(5);
     toast({ title: "Qabul bron qilindi", description: `Kod: ${appointment.booking_code}` });
 
-    if (pay !== "cash" && pay !== "paynet") await startOnlinePayment(appointment);
+    if (pay !== "cash" && pay !== "paynet" && pay !== "uzum_nasiya") await startOnlinePayment(appointment);
   };
 
 
@@ -338,13 +337,15 @@ export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doct
           </div>
         )}
 
+        {step === 5 && booking && pay === "uzum_nasiya" && <NasiyaPaymentPanel amount={Number(booking.price)} purpose="doctor_appointment" referenceId={booking.id} onPaid={() => { setPayState("paid"); setBooking((b: any) => b ? { ...b, payment_status: "paid", status: "confirmed" } : b); }} />}
+
         {step === 4 && service && (
           <div className="space-y-3">
             <div className="p-3 rounded-lg bg-muted/40 text-sm space-y-2 [&>div]:grid [&>div]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] [&>div]:gap-3 [&>div>span:last-child]:break-words [&>div>span:last-child]:text-right">
               <div className="flex justify-between"><span className="text-muted-foreground">Xizmat</span><span className="font-medium">{service.name}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Sana</span><span className="font-medium">{date} {time}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Bemor</span><span className="font-medium">{name}</span></div>
-              <div className="flex justify-between border-t pt-1 mt-1"><span className="text-muted-foreground">{pay === "uzum_nasiya" ? "Nasiya jami" : "Jami"}</span><span className="font-bold text-primary">{formatUzs(pay === "uzum_nasiya" ? nasiyaThreeMonthQuote(service.price).total : service.price)}</span></div>
+              <div className="flex justify-between border-t pt-1 mt-1"><span className="text-muted-foreground">{pay === "uzum_nasiya" ? "Xizmat narxi" : "Jami"}</span><span className="font-bold text-primary">{formatUzs(service.price)}</span></div>
             </div>
             <div className="space-y-2">
               {PAY_METHODS.map((m) => (
@@ -358,7 +359,7 @@ export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doct
                 </Button>
               ))}
             </div>
-            {pay === "uzum_nasiya" && <NasiyaSummary amount={service.price} />}
+            {pay === "uzum_nasiya" && <p className="text-xs text-muted-foreground">Bron saqlangach muddat va bankning yakuniy summasi tanlanadi.</p>}
             {pay === "paynet" && (
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 p-3 text-xs space-y-1">
                 <p className="font-semibold text-emerald-900 dark:text-emerald-200">Paynet bankomat (naqd pul) yoki ilova orqali to'lash</p>
@@ -388,7 +389,7 @@ export default function DoctorBookingWizard({ open, onOpenChange, doctorId, doct
                 <p>Paynet bankomati (naqd pul), shoxobcha yoki ilovasida <b>MED ALL (10424)</b> xizmatini tanlab, <b className="font-mono">{phone}</b> raqamiga <b>{formatUzs(booking.price)}</b> to'lang.</p>
               </div>
             )}
-            {pay !== "cash" && pay !== "paynet" && (
+            {pay !== "cash" && pay !== "paynet" && pay !== "uzum_nasiya" && (
               <div className={`p-3 rounded-xl border text-sm ${
                 payState === "paid" ? "bg-medical-green/10 border-medical-green/20"
                 : payState === "failed" ? "bg-destructive/10 border-destructive/20"

@@ -67,7 +67,7 @@ Deno.serve(async req => {
     const parsed = input.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: "Sinov parametrlari noto‘g‘ri" }, 400);
     const body = parsed.data;
-    const token = Deno.env.get("UZUM_NASIYA_API_TOKEN");
+    const token = Deno.env.get("UZUM_NASIYA_SANDBOX_API_TOKEN");
     if (body.action === "config") return json({ configured: Boolean(token), environment: "sandbox", server: NASIYA_SANDBOX_URL, phone: `+${NASIYA_TEST_PHONE}` });
     if (!token) return json({ error: "Nasiya tokeni sozlanmagan" }, 503);
     const call = async (path: string, payload: unknown) => {
@@ -169,7 +169,7 @@ Deno.serve(async req => {
     }
 
     const buyer = await call("/api/v1/buyers/check-status", { phone: NASIYA_TEST_PHONE });
-    if (!buyer.ok) return json({ ok: false, stage: "buyer", ...buyer, error: "Bank test hisobini tekshirishni rad etdi. Token ruxsatini va test muhitini bank bilan tekshiring." });
+    if (!buyer.ok) return json({ ...buyer, stage: "buyer", error: "Bank test hisobini tekshirishni rad etdi. Token ruxsatini va test muhitini bank bilan tekshiring." });
     const detail = buyer.data && typeof buyer.data === "object" ? buyer.data : {};
     const buyerStatus = { ok: true, stage: "buyer", eligible: eligibleNasiyaBuyer(detail), buyer_status: typeof detail.status === "number" ? detail.status : null, has_limit: detail.has_limit === true, webview_url: nasiyaWebview(detail.webview) };
     if (body.action === "check") return json(buyerStatus);

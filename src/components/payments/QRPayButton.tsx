@@ -1,3 +1,4 @@
+import NasiyaPaymentPanel from "./NasiyaPaymentPanel";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { publicOrigin } from "@/lib/nativeApp";
 import { useCallback, useEffect, useState } from "react";
@@ -227,6 +228,8 @@ const QRPayButton = ({
               </>
             )}
           </div>
+
+          {finalAmount > 0 && <details className="mt-4 w-full"><summary className="cursor-pointer text-sm font-semibold text-primary">Uzum Nasiya orqali to‘lash</summary><NasiyaPaymentPanel amount={finalAmount} purpose={purpose} referenceId={referenceId} returnUrl={returnUrl} /></details>}
 
           <div className="mt-4 w-full space-y-2">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">

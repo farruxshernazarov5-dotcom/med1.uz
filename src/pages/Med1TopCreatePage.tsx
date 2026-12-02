@@ -57,7 +57,7 @@ const Med1TopCreatePage = () => {
   const [busy, setBusy] = useState(false);
   const [advice, setAdvice] = useState<string>("");
   const [adviceBusy, setAdviceBusy] = useState(false);
-  const [provider, setProvider] = useState<"click" | "payme" | "uzum">("click");
+  const [provider, setProvider] = useState<"click" | "payme" | "uzum" | "uzum_nasiya">("click");
 
   useEffect(() => {
     fetchAuctionState().then(setAuction).catch(() => setAuction([]));
@@ -180,6 +180,8 @@ const Med1TopCreatePage = () => {
       void supabase.functions.invoke("med1-ad-review", {
         body: { action: "moderate", campaign_id: campaign.id, lang },
       });
+
+      if (provider === "uzum_nasiya") { navigate("/med1-top/my"); return; }
 
       const { data: pay, error: payErr } = await supabase.functions.invoke(
         provider === "payme" ? "payme-create-invoice" : provider === "uzum" ? "uzum-create-invoice" : "click-create-invoice",
@@ -370,7 +372,7 @@ const Med1TopCreatePage = () => {
 
         <div className="mb-3">
           <p className="text-sm font-semibold mb-2">To'lov tizimini tanlang</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant={provider === "click" ? "default" : "outline"} onClick={() => setProvider("click")}>
               Click
             </Button>
@@ -385,6 +387,7 @@ const Med1TopCreatePage = () => {
             >
               Uzum Bank
             </Button>
+            <Button type="button" variant={provider === "uzum_nasiya" ? "default" : "outline"} onClick={() => setProvider("uzum_nasiya")}>Uzum Nasiya</Button>
           </div>
         </div>
 
@@ -395,7 +398,7 @@ const Med1TopCreatePage = () => {
           className={provider === "uzum" ? "w-full bg-[#7000FF] hover:bg-[#5B00D6] text-white" : "w-full"}
         >
           {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Wallet className="w-4 h-4 mr-2" />}
-          {provider === "payme" ? "Payme" : provider === "uzum" ? "Uzum Bank" : "Click"} bilan to'lovga o'tish — {formatSum(bid)} <ArrowRight className="w-4 h-4 ml-1" />
+          {provider === "uzum_nasiya" ? "Uzum Nasiya" : provider === "payme" ? "Payme" : provider === "uzum" ? "Uzum Bank" : "Click"} bilan to'lovga o'tish — {formatSum(bid)} <ArrowRight className="w-4 h-4 ml-1" />
         </Button>
         <p className="text-xs text-muted-foreground mt-3 text-center">
           CREATE → PAYMENT → CONFIRMATION → MODERATION → PUBLISH

@@ -1,3 +1,4 @@
+import NasiyaPayButton from "./NasiyaPayButton";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { openCheckout, publicOrigin } from "@/lib/nativeApp";
 import { useState } from "react";
@@ -86,6 +87,7 @@ const ClickPayButton = ({
         <span className="ml-1 font-bold">{amount.toLocaleString("uz-UZ")} so'm</span>
       )}
     </Button>
+    <NasiyaPayButton amount={amount} purpose={purpose} referenceId={referenceId} returnUrl={returnUrl} disabled={disabled || loading} />
     </>
   );
 };

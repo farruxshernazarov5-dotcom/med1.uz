@@ -1,3 +1,4 @@
+import NasiyaPaymentPanel from "@/components/payments/NasiyaPaymentPanel";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { openCheckout, publicOrigin } from "@/lib/nativeApp";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -179,6 +180,8 @@ const Med1TopMyAdsPage = () => {
                     <div className="rounded-lg bg-muted/40 p-2"><span className="text-xs text-muted-foreground block">CTR</span>{ctr}%</div>
                     <div className="rounded-lg bg-muted/40 p-2"><span className="text-xs text-muted-foreground block">To'langan</span>{formatSum(ad.paid_amount)}</div>
                   </div>
+
+                  {ad.status === "pending_payment" && <details className="mt-3"><summary className="cursor-pointer font-semibold text-sm text-primary">Uzum Nasiya orqali to‘lash</summary><NasiyaPaymentPanel amount={Number(ad.bid_amount)} purpose="med1_ad" referenceId={ad.id} onPaid={() => void load()} /></details>}
 
                   <div className="flex flex-wrap gap-2 mt-3">
                     {ad.status === "pending_payment" ? (

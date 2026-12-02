@@ -1,6 +1,6 @@
 # Uzum Nasiya sandbox
 
-The admin-only `uzum-nasiya-admin` function reads the existing `UZUM_NASIYA_API_TOKEN` from server secrets. Never copy it into browser code, logs, payload dumps or screenshots. It is separate from Uzum Bank Merchant credentials.
+The admin-only `uzum-nasiya-admin` function reads the separate `UZUM_NASIYA_SANDBOX_API_TOKEN` from server secrets. Never copy it into browser code, logs, payload dumps or screenshots. It is separate from Uzum Bank Merchant credentials.
 
 The endpoint is pinned to `https://merchants-api.unfintech.uz` and the buyer to the provider-supplied test number. Production checkout remains unchanged and must not become available simply because a sandbox token exists.
 

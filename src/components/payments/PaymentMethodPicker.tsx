@@ -1,3 +1,4 @@
+import NasiyaPaymentPanel from "./NasiyaPaymentPanel";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { openCheckout, publicOrigin } from "@/lib/nativeApp";
 import { useEffect, useState } from "react";
@@ -10,7 +11,7 @@ import PaymentSafetyNotice from "@/components/legal/PaymentSafetyNotice";
 import { formatUzumPaymentError, getPaymentStatusMeta, normalizePaymentStatus, type CanonicalPaymentStatus } from "@/lib/paymentStatus";
 import { downloadPaymentReceipt } from "@/utils/downloadPaymentReceipt";
 
-export type PaymentMethod = "click" | "payme" | "uzum" | "paynet" | "cash" | "bank";
+export type PaymentMethod = "click" | "payme" | "uzum" | "uzum_nasiya" | "paynet" | "cash" | "bank";
 
 interface PaymentMethodPickerProps {
   amount: number;
@@ -277,11 +278,12 @@ const PaymentMethodPicker = ({
     { id: "click", label: "Click", desc: "Online to'lov • bir necha soniyada", icon: CreditCard, color: "text-[#00B4E5] bg-[#00B4E5]/10" },
     { id: "payme", label: "Payme", desc: "Payme orqali xavfsiz online to'lov", icon: Wallet, color: "text-[#33CCCC] bg-[#33CCCC]/10" },
     { id: "uzum", label: "Uzum Bank", desc: "Uzum Bank ilovasi orqali tezkor online to'lov", icon: Wallet, color: "text-[#7000FF] bg-[#7000FF]/10", badge: "UZUM" },
+    { id: "uzum_nasiya", label: "Uzum Nasiya", desc: "3, 6 yoki 12 oy · bank jadvali bo‘yicha", icon: CreditCard, color: "text-primary bg-primary/10" },
     { id: "paynet", label: "Paynet", desc: "Naqd pul, Paynet bankomat, infokiosk va ilova orqali", icon: Banknote, color: "text-[#16A34A] bg-[#16A34A]/10", badge: "NAQD / ATM" },
     { id: "cash", label: "Naqd", desc: "Kassa yoki administrator orqali", icon: Banknote, color: "text-green-600 bg-green-500/10" },
     { id: "bank", label: "Bank o'tkazma", desc: "Yuridik shaxslar uchun", icon: Building2, color: "text-blue-600 bg-blue-500/10" },
   ];
-  const methods = allMethods.filter(m => allowed.includes(m.id));
+  const methods = allMethods.filter(m => allowed.includes(m.id) || (m.id === "uzum_nasiya" && allowed.some(id => ["click", "payme", "uzum"].includes(id))));
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -338,6 +340,8 @@ const PaymentMethodPicker = ({
         </div>
       </div>
 
+      {method === "uzum_nasiya" && <NasiyaPaymentPanel amount={amount} purpose={purpose} referenceId={referenceId} packageCode={packageCode} returnUrl={returnUrl} org={org} />}
+
       {method === "bank" && (
         <div className="bg-muted/50 rounded-xl border border-border p-4 space-y-2 text-sm">
           <p className="font-semibold text-foreground mb-2">🏦 Bank rekvizitlari</p>
@@ -353,7 +357,7 @@ const PaymentMethodPicker = ({
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-medium text-foreground text-xs truncate">{r.val}</span>
                 {r.val && r.val !== "—" && (
-                  <button onClick={() => copy(r.val!, r.key)} className="text-primary hover:opacity-70">
+                  <button onClick={() => copy(r.val || "", r.key)} className="text-primary hover:opacity-70">
                     {copiedField === r.key ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 )}
@@ -502,7 +506,7 @@ const PaymentMethodPicker = ({
         );
       })()}
 
-      <Button
+      {method !== "uzum_nasiya" && <Button
         onClick={handleConfirm}
         disabled={loading}
         size="lg"
@@ -534,7 +538,7 @@ const PaymentMethodPicker = ({
         {amount > 0 && (
           <span className="ml-auto font-bold">{amount.toLocaleString("uz-UZ")} so'm</span>
         )}
-      </Button>
+      </Button>}
 
       {(method === "click" || method === "payme" || method === "uzum") && (
         <Button

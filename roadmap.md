@@ -1,3 +1,12 @@
+## 2026-12-02 — Uzum Nasiya production
+- [x] Production server va foydalanuvchi tasdiqlagan token; sandbox uchun alohida token, owner-scoped xavfsiz checkout
+- [x] Umumiy, qabul/saqlangan bron, AI/Med Coin, avans, QR/tezkor va reklama to‘lovlarida 3/6/12 oy; 3 oy ×1.13, foiz ommaga chiqmaydi, jadval bankdan
+- [x] Bank check-status → status 2 confirm → qayta bank statusi; service-only atomar settlement, bir faol buyurtma, paket/qabul/invoys/reklama/avans uchun mavjud bajarish
+- [x] 34 test, Deno check, deploy va hisobda desktop/390px muddat/narx/eligibility rad javobi, overflow yo‘q, build OK
+- [ ] Haqiqiy mijozning bankda imzolash → confirm → xizmat/PDF o‘qish: production qarz yaratilmadi, mijoz bankda OTP va yakuniy shartlarni tasdiqlashi kerak
+- [ ] Yopiq ilovada bank shartnomalarini avtomatik solishtirish: hozir qaytish/holat tugmasi bilan tekshiriladi, background reconciliation yo‘q
+- [ ] Sandbox sinovlarini qayta yoqish: alohida UZUM_NASIYA_SANDBOX_API_TOKEN kerak, production token test serverga yuborilmaydi
+
 ## 2026-12-01 — Uzum Nasiya sandbox shartnomasi
 - [x] Mavjud UZUM_NASIYA_API_TOKEN faqat serverda, admin ruxsati va berilgan test server/telefon bilan ulash
 - [x] Admin to‘lov sinovlariga tekshirish va uch oylik test shartnomasi tugmasi, bank WebView havolasi

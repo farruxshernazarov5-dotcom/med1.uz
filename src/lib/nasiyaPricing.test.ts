@@ -1,17 +1,17 @@
 import { expect, it } from "vitest";
 import { nasiyaPriceForPeriod, nasiyaThreeMonthQuote, selectNasiyaTariff } from "./nasiyaPricing";
-it("adds exactly 12% for the three-month plan", () => {
-  expect(nasiyaThreeMonthQuote(1_000_000)).toEqual({ months: 3, markupPercent: 12, baseAmount: 1_000_000,
-    total: 1_120_000, markup: 120_000, installments: [373333, 373333, 373334] });
+it("adds exactly 13% for the three-month plan", () => {
+  expect(nasiyaThreeMonthQuote(1_000_000)).toEqual({ months: 3, markupPercent: 13, baseAmount: 1_000_000,
+    total: 1_130_000, markup: 130_000, installments: [376666, 376666, 376668] });
 });
-it("applies +12% only to 3-month contracts and keeps base price for 6 and 12 months", () => {
-  expect(nasiyaPriceForPeriod(1_000_000, 3)).toBe(1_120_000);
+it("applies +13% only to 3-month contracts and keeps base price for 6 and 12 months", () => {
+  expect(nasiyaPriceForPeriod(1_000_000, 3)).toBe(1_130_000);
   expect(nasiyaPriceForPeriod(1_000_000, 6)).toBe(1_000_000);
   expect(nasiyaPriceForPeriod(1_000_000, 12)).toBe(1_000_000);
 });
 it("preserves the total across all three rounded payments", () => {
   const q = nasiyaThreeMonthQuote(15001);
-  expect(q.installments.reduce((a,b) => a+b,0)).toBe(16801);
+  expect(q.installments.reduce((a,b) => a+b,0)).toBe(16951);
 });
 it("prefers the requested term and falls back to 6 or 12 months when 3-month is unavailable", () => {
   const picked = selectNasiyaTariff([

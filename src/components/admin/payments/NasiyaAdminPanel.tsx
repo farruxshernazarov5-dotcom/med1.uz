@@ -216,7 +216,7 @@ export default function NasiyaAdminPanel() {
         </div>
         <p className="text-xs text-muted-foreground">
           {periodMonths === 3
-            ? `3 oylikda +12% ustama qo‘shiladi${sentPreview ? ` (${parsedAmount.toLocaleString("uz-UZ")} → ${sentPreview.toLocaleString("uz-UZ")} so‘m)` : ""}. 3 oy mavjud bo‘lmasa 6/12 oylik tarif tanlanadi.`
+            ? `3 oylik yakuniy narx hisoblanadi${sentPreview ? ` (${parsedAmount.toLocaleString("uz-UZ")} → ${sentPreview.toLocaleString("uz-UZ")} so‘m)` : ""}. 3 oy mavjud bo‘lmasa 6/12 oylik tarif tanlanadi.`
             : `${periodMonths} oylikda qo‘shimcha ustama qo‘shilmaydi — bankning o‘z tarifi qo‘llanadi.`}
         </p>
       </div>

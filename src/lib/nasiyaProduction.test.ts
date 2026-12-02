@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { NASIYA_PRODUCTION_URL, productionNasiyaTariff, canConfirmNasiya } from '../../supabase/functions/_shared/nasiya-production';
+import { nasiyaThreeMonthQuote, nasiyaPriceForPeriod } from './nasiyaPricing';
+describe('Production Nasiya rules',()=>{
+ it('uses the bank production server',()=>{expect(NASIYA_PRODUCTION_URL).toBe('https://merchants-api.uzumnasiya.uz');});
+ it('adds 13% to a 1,000,000 sum service only for three months',()=>{
+  expect(nasiyaPriceForPeriod(1_000_000,3)).toBe(1_130_000);
+  expect(nasiyaPriceForPeriod(1_000_000,6)).toBe(1_000_000);
+  expect(nasiyaPriceForPeriod(1_000_000,12)).toBe(1_000_000);
+ });
+ it('leaves 1,017,000 after the agreed ten percent merchant deduction',()=>{expect(nasiyaThreeMonthQuote(1_000_000).total*90/100).toBe(1_017_000);});
+ it('uses the bank total for six and twelve months, without adding another surcharge',()=>{
+  const bank=[{tariff:'six',period_months:6,is_available:true,origin:1000000,total:1290000},{tariff:'twelve',period_months:12,is_available:true,origin:1000000,total:1200000}];
+  expect(productionNasiyaTariff(bank,1000000,6)).toMatchObject({price:1000000,total:1290000});
+  expect(productionNasiyaTariff(bank,1000000,12)).toMatchObject({price:1000000,total:1200000});
+ });
+ it('does not silently finance a different term when three months is unavailable',()=>{expect(productionNasiyaTariff([{tariff:'six',period_months:6,is_available:true,origin:1130000,total:1400000}],1000000,3)).toBeNull();});
+ it('rejects unavailable or undersized three-month quotes',()=>{
+  expect(productionNasiyaTariff([{tariff:'three',period_months:3,is_available:false,origin:1130000,total:1130000}],1000000,3)).toBeNull();
+  expect(productionNasiyaTariff([{tariff:'three',period_months:3,is_available:true,origin:1120000,total:1120000}],1000000,3)).toBeNull();
+ });
+ it('confirms only after the bank reports status 2',()=>{expect(canConfirmNasiya(2)).toBe(true);for(const s of [null,0,1,5,9])expect(canConfirmNasiya(s)).toBe(false);});
+});

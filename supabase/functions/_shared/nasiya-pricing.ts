@@ -2,9 +2,9 @@ export type NasiyaPeriodMonths = 3 | 6 | 12;
 
 export function nasiyaThreeMonthQuote(baseAmount: number) {
   if (!Number.isSafeInteger(baseAmount) || baseAmount <= 0 || baseAmount > 100_000_000) throw new Error("Noto‘g‘ri xizmat narxi");
-  const total = Math.round(baseAmount * 112 / 100);
+  const total = Math.round(baseAmount * 113 / 100);
   const monthly = Math.floor(total / 3);
-  return { months: 3 as const, markupPercent: 12, baseAmount, total, markup: total - baseAmount,
+  return { months: 3 as const, markupPercent: 13, baseAmount, total, markup: total - baseAmount,
     installments: [monthly, monthly, total - monthly * 2] };
 }
 

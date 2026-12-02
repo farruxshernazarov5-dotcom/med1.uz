@@ -197,7 +197,9 @@ async function renderA4(doc: jsPDF, data: PaymentReceiptData) {
   doc.setFont("helvetica", "bold");
   // Provider matnini sig'dirish uchun avtomatik shrift
   const providerText =
-    data.provider.toLowerCase() === "uzum"
+    data.provider.toLowerCase() === "uzum_nasiya"
+      ? "UZUM NASIYA"
+      : data.provider.toLowerCase() === "uzum"
       ? "UZUM BANK"
       : data.provider.toLowerCase() === "paynet"
         ? "PAYNET"
@@ -422,7 +424,7 @@ async function drawThermalContent(doc: jsPDF, data: PaymentReceiptData, logoData
   doc.text(fmtMoney(data.amount, data.currency), W / 2, y, { align: "center" }); y += 5;
   doc.setTextColor(...COLORS.accent); doc.setFontSize(9);
   doc.text(
-    data.provider.toLowerCase() === "uzum" ? "UZUM BANK" : data.provider.toLowerCase() === "paynet" ? "PAYNET" : data.provider.toUpperCase(),
+    data.provider.toLowerCase() === "uzum_nasiya" ? "UZUM NASIYA" : data.provider.toLowerCase() === "uzum" ? "UZUM BANK" : data.provider.toLowerCase() === "paynet" ? "PAYNET" : data.provider.toUpperCase(),
     W / 2,
     y,
     { align: "center" },

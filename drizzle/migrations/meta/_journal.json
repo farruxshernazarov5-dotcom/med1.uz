@@ -316,6 +316,20 @@
       "when": 1796042585474,
       "tag": "0044_paynet_uws_integration",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796193492943,
+      "tag": "0045_uzum_nasiya_production_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796193753506,
+      "tag": "0046_nasiya_unique_active_and_invoice_settlement",
+      "breakpoints": true
     }
   ]
 }

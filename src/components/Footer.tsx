@@ -116,7 +116,7 @@ const Footer = () => {
         <div className="border-t border-primary-foreground/10 mt-12 pt-6">
           <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-xs">
             <span className="text-primary-foreground/70">Qabul qilinadigan to‘lov tizimlari:</span>
-            {["Click", "Payme", "Uzum Bank", "UZCARD", "HUMO"].map((name) => (
+            {["Click", "Payme", "Uzum Bank", "Uzum Nasiya", "UZCARD", "HUMO"].map((name) => (
               <span key={name} className="rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-2.5 py-0.5 font-medium text-primary-foreground">
                 {name}
               </span>
