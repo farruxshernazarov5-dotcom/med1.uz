@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { NASIYA_PRODUCTION_URL, productionNasiyaTariff, canConfirmNasiya } from '../../supabase/functions/_shared/nasiya-production';
+import { NASIYA_PRODUCTION_URL, resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya } from '../../supabase/functions/_shared/nasiya-production';
 import { nasiyaThreeMonthQuote, nasiyaPriceForPeriod } from './nasiyaPricing';
 describe('Production Nasiya rules',()=>{
  it('uses the bank production server',()=>{expect(NASIYA_PRODUCTION_URL).toBe('https://merchants-api.uzumnasiya.uz');});
+ it('accepts only uzumnasiya.uz production URLs and rejects sandbox or untrusted hosts',()=>{
+  expect(resolveNasiyaProductionUrl(undefined)).toBe('https://merchants-api.uzumnasiya.uz');
+  expect(resolveNasiyaProductionUrl('https://merchants-api.uzumnasiya.uz/')).toBe('https://merchants-api.uzumnasiya.uz');
+  expect(resolveNasiyaProductionUrl('https://merchants-api.unfintech.uz')).toBeNull();
+  expect(resolveNasiyaProductionUrl('http://merchants-api.uzumnasiya.uz')).toBeNull();
+  expect(resolveNasiyaProductionUrl('https://uzumnasiya.uz.evil.test')).toBeNull();
+ });
  it('adds 13% to a 1,000,000 sum service only for three months',()=>{
   expect(nasiyaPriceForPeriod(1_000_000,3)).toBe(1_130_000);
   expect(nasiyaPriceForPeriod(1_000_000,6)).toBe(1_000_000);

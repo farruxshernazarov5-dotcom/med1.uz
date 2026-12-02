@@ -4,7 +4,7 @@ import { z } from 'npm:zod@3';
 import { safeReturnUrl, resolvePackagePrice } from '../_shared/payment-guard.ts';
 import { requireSubscriptionContract } from '../_shared/subscription-contract.ts';
 import { eligibleNasiyaBuyer, extractNasiyaOrderIds, extractNasiyaContractStatus, nasiyaWebview, parseNasiyaContractId } from '../_shared/nasiya-sandbox.ts';
-import { NASIYA_PRODUCTION_URL, productionNasiyaTariff, canConfirmNasiya } from '../_shared/nasiya-production.ts';
+import { resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya } from '../_shared/nasiya-production.ts';
 import { nasiyaPriceForPeriod } from '../_shared/nasiya-pricing.ts';
 const purchase = z.object({
  amount: z.number().int().positive().max(100_000_000), purpose: z.string().min(1).max(180),
@@ -33,11 +33,12 @@ Deno.serve(async req=>{
   const parsed=input.safeParse(await req.json().catch(()=>null));
   if(!parsed.success) return json({error:'To‘lov parametrlari noto‘g‘ri'},400);
   const body=parsed.data, token=Deno.env.get('UZUM_NASIYA_API_TOKEN');
-  if(body.action==='availability') return json({configured:Boolean(token),environment:'production',periods:[3,6,12]});
-  if(!token) return json({error:'Uzum Nasiya haqiqiy tokeni kiritilmagan'},503);
+  const prodUrl=resolveNasiyaProductionUrl(Deno.env.get('UZUM_NASIYA_API_URL'));
+  if(body.action==='availability') return json({configured:Boolean(token&&prodUrl),environment:'production',periods:[3,6,12]});
+  if(!token||!prodUrl) return json({error:'Uzum Nasiya haqiqiy sozlamalari kiritilmagan'},503);
   const admin=createClient(url,key);
   const call=async(path:string,payload:unknown)=>{
-   const response=await fetch(NASIYA_PRODUCTION_URL+path,{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
+   const response=await fetch(prodUrl+path,{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>null);
    return {ok:response.ok&&result?.status==='success',data:result?.data,code:Number(result?.response_code),http:response.status};
   };

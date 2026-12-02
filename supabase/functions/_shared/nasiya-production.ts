@@ -1,6 +1,19 @@
 import { nasiyaPriceForPeriod, type NasiyaPeriodMonths } from './nasiya-pricing.ts';
 import { sandboxTariff } from './nasiya-sandbox.ts';
 export const NASIYA_PRODUCTION_URL = 'https://merchants-api.uzumnasiya.uz';
+export function resolveNasiyaProductionUrl(configured?: string | null): string | null {
+  const raw = typeof configured === 'string' && configured.trim() ? configured.trim() : NASIYA_PRODUCTION_URL;
+  try {
+    const url = new URL(raw);
+    const isProdHost = url.hostname === 'uzumnasiya.uz' || url.hostname.endsWith('.uzumnasiya.uz');
+    if (url.protocol !== 'https:' || url.username || url.password || !isProdHost || (url.pathname && url.pathname !== '/') || url.search || url.hash) {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 export function productionNasiyaTariff(data: unknown, base: number, months: NasiyaPeriodMonths) {
   const price = nasiyaPriceForPeriod(base, months);
   const tariff = sandboxTariff(data, price, months);
