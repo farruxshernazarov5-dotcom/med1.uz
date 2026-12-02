@@ -21,6 +21,7 @@ import { nativeGoogleSignIn } from "@/lib/nativeGoogle";
 import { canSaveLogin, hasSavedLogin, loadSavedLogin, saveLogin } from "@/lib/nativeCredentials";
 import { Fingerprint } from "lucide-react";
 import { getStoredReferralCode, storeReferralCode, clearReferralCode } from "@/lib/referralCapture";
+import { normalizeOtpCooldownKey, useOtpCooldown } from "@/lib/otpCooldown";
 
 const roles = [
   { value: "patient", label: "Bemor", icon: User, desc: "Qabulga yozilish va salomatlik" },
@@ -156,6 +157,8 @@ const AuthPage = () => {
 
   const otpFn = phoneChannel === "sms" ? "eskiz-otp" : "telegram-otp";
   const channelName = phoneChannel === "sms" ? "SMS" : "Telegram";
+  const loginOtpCooldown = useOtpCooldown(normalizeOtpCooldownKey(`login:${phoneChannel}`, phone));
+  const regOtpCooldown = useOtpCooldown(normalizeOtpCooldownKey("register:telegram", regPhone));
 
   const handlePhoneSendOtp = async () => {
     const cleanPhone = phone.replace(/\s/g, "");
@@ -163,7 +166,9 @@ const AuthPage = () => {
       toast({ title: "Telefon raqamini to'liq kiriting", variant: "destructive" });
       return;
     }
+    if (!loginOtpCooldown.beginSend()) return;
     setSubmitting(true);
+    let sent = false;
     try {
       const { data, error } = await supabase.functions.invoke(`${otpFn}/send-otp`, {
         body: { phone: cleanPhone },
@@ -176,6 +181,7 @@ const AuthPage = () => {
           variant: "destructive",
         });
       } else if (data?.success) {
+        sent = true;
         setOtpSent(true);
         toast({ title: `${channelName} kod yuborildi`, description: `${cleanPhone} raqamiga ${channelName} orqali kod yuborildi` });
       } else {
@@ -183,8 +189,10 @@ const AuthPage = () => {
       }
     } catch (err: any) {
       toast({ title: "Xatolik", description: err.message, variant: "destructive" });
+    } finally {
+      loginOtpCooldown.finishSend(sent);
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   const handlePhoneVerifyOtp = async () => {
@@ -231,7 +239,9 @@ const AuthPage = () => {
       toast({ title: "Telefon raqamini to'liq kiriting", variant: "destructive" });
       return;
     }
+    if (!regOtpCooldown.beginSend()) return;
     setSubmitting(true);
+    let sent = false;
     try {
       const { data, error } = await supabase.functions.invoke("telegram-otp/send-otp", {
         body: { phone: cleanPhone },
@@ -244,6 +254,7 @@ const AuthPage = () => {
           variant: "destructive",
         });
       } else if (data?.success) {
+        sent = true;
         setRegOtpSent(true);
         toast({ title: "Telegram kod yuborildi", description: `${cleanPhone} raqamiga Telegram orqali kod yuborildi` });
       } else {
@@ -251,8 +262,10 @@ const AuthPage = () => {
       }
     } catch (err: any) {
       toast({ title: "Xatolik", description: err.message, variant: "destructive" });
+    } finally {
+      regOtpCooldown.finishSend(sent);
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   const handlePhoneSignup = async () => {
@@ -669,7 +682,7 @@ const AuthPage = () => {
 
                 <Button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || (!otpSent && loginOtpCooldown.isBlocked)}
                   className="w-full bg-hero-gradient text-primary-foreground border-0 h-11 gap-2"
                   onClick={otpSent ? handlePhoneVerifyOtp : handlePhoneSendOtp}
                 >
@@ -680,7 +693,13 @@ const AuthPage = () => {
                   ) : (
                     <Send className="w-4 h-4" />
                   )}
-                  {submitting ? "Kutilmoqda..." : otpSent ? "Kodni tasdiqlash" : `${channelName} kod yuborish`}
+                  {submitting
+                    ? "Kutilmoqda..."
+                    : otpSent
+                      ? "Kodni tasdiqlash"
+                      : loginOtpCooldown.isCoolingDown
+                        ? `${channelName} kod yuborish (${loginOtpCooldown.remainingSeconds} s)`
+                        : `${channelName} kod yuborish`}
                 </Button>
 
                 {otpSent && (
@@ -696,10 +715,12 @@ const AuthPage = () => {
                     <button
                       type="button"
                       onClick={handlePhoneSendOtp}
-                      disabled={submitting}
-                      className="text-xs text-primary font-semibold hover:underline"
+                      disabled={submitting || loginOtpCooldown.isBlocked}
+                      className="text-xs text-primary font-semibold hover:underline disabled:text-muted-foreground disabled:no-underline disabled:cursor-not-allowed"
                     >
-                      Qayta yuborish
+                      {loginOtpCooldown.isCoolingDown
+                        ? `Qayta yuborish (${loginOtpCooldown.remainingSeconds} s)`
+                        : "Qayta yuborish"}
                     </button>
                   </div>
                 )}
@@ -814,12 +835,18 @@ const AuthPage = () => {
 
                 <Button
                   type="button"
-                  disabled={submitting || !legalAccepted}
+                  disabled={submitting || !legalAccepted || (!regOtpSent && regOtpCooldown.isBlocked)}
                   className="w-full bg-hero-gradient text-primary-foreground border-0 h-11 gap-2"
                   onClick={regOtpSent ? handlePhoneSignup : handleRegPhoneSendOtp}
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : regOtpSent ? <CheckCircle className="w-4 h-4" /> : <Send className="w-4 h-4" />}
-                  {submitting ? "Kutilmoqda..." : regOtpSent ? "Tasdiqlab ro'yxatdan o'tish" : "Telegram kod yuborish"}
+                  {submitting
+                    ? "Kutilmoqda..."
+                    : regOtpSent
+                      ? "Tasdiqlab ro'yxatdan o'tish"
+                      : regOtpCooldown.isCoolingDown
+                        ? `Telegram kod yuborish (${regOtpCooldown.remainingSeconds} s)`
+                        : "Telegram kod yuborish"}
                 </Button>
 
                 {regOtpSent && (
@@ -835,10 +862,12 @@ const AuthPage = () => {
                     <button
                       type="button"
                       onClick={handleRegPhoneSendOtp}
-                      disabled={submitting}
-                      className="text-xs text-primary font-semibold hover:underline"
+                      disabled={submitting || regOtpCooldown.isBlocked}
+                      className="text-xs text-primary font-semibold hover:underline disabled:text-muted-foreground disabled:no-underline disabled:cursor-not-allowed"
                     >
-                      Qayta yuborish
+                      {regOtpCooldown.isCoolingDown
+                        ? `Qayta yuborish (${regOtpCooldown.remainingSeconds} s)`
+                        : "Qayta yuborish"}
                     </button>
                   </div>
                 )}
@@ -1030,7 +1059,7 @@ const AuthPage = () => {
                           type="button"
                           variant="outline"
                           size="sm"
-                          disabled={submitting}
+                          disabled={submitting || (!regOtpSent && regOtpCooldown.isBlocked)}
                           className="w-full gap-1.5 h-8 text-xs"
                           onClick={regOtpSent ? handleRegPhoneVerifyOtp : handleRegPhoneSendOtp}
                         >
@@ -1041,7 +1070,11 @@ const AuthPage = () => {
                           ) : (
                             <Send className="w-3 h-3" />
                           )}
-                          {regOtpSent ? "Kodni tasdiqlash" : "Telegram kod yuborish"}
+                          {regOtpSent
+                            ? "Kodni tasdiqlash"
+                            : regOtpCooldown.isCoolingDown
+                              ? `Telegram kod yuborish (${regOtpCooldown.remainingSeconds} s)`
+                              : "Telegram kod yuborish"}
                         </Button>
 
                         {regOtpSent && (
@@ -1057,10 +1090,12 @@ const AuthPage = () => {
                             <button
                               type="button"
                               onClick={handleRegPhoneSendOtp}
-                              disabled={submitting}
-                              className="text-[10px] text-primary font-semibold hover:underline"
+                              disabled={submitting || regOtpCooldown.isBlocked}
+                              className="text-[10px] text-primary font-semibold hover:underline disabled:text-muted-foreground disabled:no-underline disabled:cursor-not-allowed"
                             >
-                              Qayta yuborish
+                              {regOtpCooldown.isCoolingDown
+                                ? `Qayta yuborish (${regOtpCooldown.remainingSeconds} s)`
+                                : "Qayta yuborish"}
                             </button>
                           </div>
                         )}

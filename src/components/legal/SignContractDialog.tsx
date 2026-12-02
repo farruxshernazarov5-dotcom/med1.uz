@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Mail, Send, ShieldCheck, Eraser, FileSignature, Download, KeyRound, Loader2 } from "lucide-react";
 import { downloadContractPDF } from "@/utils/downloadContractPDF";
 import { createEimzo, type Certificate } from "eimzo-client";
+import { normalizeOtpCooldownKey, useOtpCooldown } from "@/lib/otpCooldown";
 
 interface Props {
   open: boolean;
@@ -40,6 +41,7 @@ export default function SignContractDialog({ open, onOpenChange, contract, onSig
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [selectedCertificate, setSelectedCertificate] = useState("");
   const [eimzoLoading, setEimzoLoading] = useState(false);
+  const otpCooldown = useOtpCooldown(normalizeOtpCooldownKey(`contract:${contract.id}`, channel));
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -156,7 +158,9 @@ export default function SignContractDialog({ open, onOpenChange, contract, onSig
   };
 
   const sendOtp = async () => {
+    if (!otpCooldown.beginSend()) return;
     setSending(true);
+    let sent = false;
     try {
       const { data, error } = await supabase.functions.invoke("contract-signature", {
         body: { action: "send_otp", contract_id: contract.id, channel },
@@ -172,6 +176,7 @@ export default function SignContractDialog({ open, onOpenChange, contract, onSig
         return;
       }
       if ((data as any)?.error) throw new Error((data as any).error);
+      sent = true;
       setTelegramHelp(false);
       setDestMasked((data as any)?.destination_masked || "");
       setStep("sign");
@@ -179,6 +184,7 @@ export default function SignContractDialog({ open, onOpenChange, contract, onSig
     } catch (e: any) {
       toast.error(e?.message || "Xato");
     } finally {
+      otpCooldown.finishSend(sent);
       setSending(false);
     }
   };
@@ -298,8 +304,12 @@ export default function SignContractDialog({ open, onOpenChange, contract, onSig
                   <Send className="w-4 h-4 mr-1" /> Telegram
                 </Button>
               </div>
-              <Button onClick={sendOtp} disabled={sending || blocked}>
-                {sending ? "Yuborilmoqda..." : "Tasdiqlash kodini olish"}
+              <Button onClick={sendOtp} disabled={sending || blocked || otpCooldown.isBlocked}>
+                {sending
+                  ? "Yuborilmoqda..."
+                  : otpCooldown.isCoolingDown
+                    ? `Tasdiqlash kodini olish (${otpCooldown.remainingSeconds} s)`
+                    : "Tasdiqlash kodini olish"}
               </Button>
             </DialogFooter>
             {telegramHelp && (
