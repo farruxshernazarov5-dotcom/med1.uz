@@ -31,3 +31,20 @@ export function nasiyaCancellationOrderId(value: unknown): number | null {
   const number = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
   return typeof number === 'number' && Number.isSafeInteger(number) && number > 0 ? number : null;
 }
+
+export const NASIYA_STALE_ACTIVATION_MS = 10 * 60 * 1000;
+
+// Uzum Nasiya production rejects /contracts/cancel on unsigned draft contracts (status 0)
+// because full cancellation applies only to signed/active contracts.
+export function isUnsignedCancelUnsupported(http: number, providerError: string | null | undefined): boolean {
+  if (http !== 400 && http !== 422) return false;
+  const msg = (providerError ?? '').toLowerCase();
+  return msg.includes('полная отмена невозможна') || msg.includes('невозможна для данного контракта');
+}
+
+export function isNasiyaActivationStale(createdAt: string | null | undefined, nowMs = Date.now()): boolean {
+  if (!createdAt) return false;
+  const ts = Date.parse(createdAt);
+  if (!Number.isFinite(ts)) return false;
+  return nowMs - ts >= NASIYA_STALE_ACTIVATION_MS;
+}

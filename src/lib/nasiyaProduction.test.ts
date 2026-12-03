@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NASIYA_PRODUCTION_URL, resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya, canRenewNasiya, nasiyaCancellationOrderId } from '../../supabase/functions/_shared/nasiya-production';
+import { NASIYA_PRODUCTION_URL, resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya, canRenewNasiya, nasiyaCancellationOrderId, isUnsignedCancelUnsupported, isNasiyaActivationStale } from '../../supabase/functions/_shared/nasiya-production';
 import { nasiyaThreeMonthQuote, nasiyaPriceForPeriod } from './nasiyaPricing';
 describe('Production Nasiya rules',()=>{
  it('uses the bank production server',()=>{expect(NASIYA_PRODUCTION_URL).toBe('https://merchants-api.uzumnasiya.uz');});
@@ -37,5 +37,20 @@ describe('Production Nasiya rules',()=>{
   expect(nasiyaCancellationOrderId('68221101')).toBe(68221101);
   expect(nasiyaCancellationOrderId(68221101)).toBe(68221101);
   for(const value of [null,undefined,'',0,-1,'68221101junk',Number.MAX_SAFE_INTEGER+1])expect(nasiyaCancellationOrderId(value)).toBeNull();
+ });
+ it('recognizes the bank refusal to cancel unsigned draft contracts only on HTTP 400/422',()=>{
+  expect(isUnsignedCancelUnsupported(400,'Полная отмена невозможна для данного контракта')).toBe(true);
+  expect(isUnsignedCancelUnsupported(422,'Полная отмена невозможна')).toBe(true);
+  expect(isUnsignedCancelUnsupported(500,'Полная отмена невозможна для данного контракта')).toBe(false);
+  expect(isUnsignedCancelUnsupported(400,'Неверный токен')).toBe(false);
+  expect(isUnsignedCancelUnsupported(400,null)).toBe(false);
+ });
+ it('flags unsigned contracts older than 10 minutes as stale',()=>{
+  const now=Date.parse('2026-12-03T05:00:00Z');
+  expect(isNasiyaActivationStale('2026-12-03T04:55:00Z',now)).toBe(false);
+  expect(isNasiyaActivationStale('2026-12-03T04:49:00Z',now)).toBe(true);
+  expect(isNasiyaActivationStale('2026-12-02T08:00:25Z',now)).toBe(true);
+  expect(isNasiyaActivationStale(null,now)).toBe(false);
+  expect(isNasiyaActivationStale('invalid-date',now)).toBe(false);
  });
 });

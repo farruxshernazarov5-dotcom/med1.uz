@@ -3,8 +3,8 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { safeReturnUrl, resolvePackagePrice } from '../_shared/payment-guard.ts';
 import { requireSubscriptionContract } from '../_shared/subscription-contract.ts';
-import { eligibleNasiyaBuyer, extractNasiyaOrderIds, extractNasiyaContractStatus, nasiyaWebview, parseNasiyaContractId } from '../_shared/nasiya-sandbox.ts';
-import { resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya, canRenewNasiya, nasiyaCancellationOrderId } from '../_shared/nasiya-production.ts';
+import { eligibleNasiyaBuyer, extractNasiyaOrderIds, extractNasiyaContractStatus, extractProviderError, nasiyaWebview, parseNasiyaContractId } from '../_shared/nasiya-sandbox.ts';
+import { resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya, canRenewNasiya, nasiyaCancellationOrderId, isUnsignedCancelUnsupported } from '../_shared/nasiya-production.ts';
 import { nasiyaPriceForPeriod } from '../_shared/nasiya-pricing.ts';
 const purchase = z.object({
  amount: z.number().int().positive().max(100_000_000), purpose: z.string().min(1).max(180),
@@ -42,7 +42,7 @@ Deno.serve(async req=>{
   const call=async(path:string,payload:unknown)=>{
    const response=await fetch(prodUrl+path,{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>null);
-   return {ok:response.ok&&result?.status==='success',data:result?.data,code:Number(result?.response_code),http:response.status};
+   return {ok:response.ok&&result?.status==='success',data:result?.data,code:Number(result?.response_code),http:response.status,providerError:extractProviderError(result)};
   };
   if(body.action==='quote'){
    const returnUrl=safeReturnUrl(body.return_url);
@@ -124,7 +124,7 @@ Deno.serve(async req=>{
    const webview=nasiyaWebview(created.data?.webview_path??created.data?.webview??created.data?.paymart_client?.webview_path);
    const {error:contractError}=await admin.from('nasiya_checkouts').update({state:contractId?'created':'unknown',contract_id:contractId,bank_order_id:ids.order_id==null?null:String(ids.order_id),webview_url:webview,contract_status:0}).eq('id',q.id);
    if(contractError||!contractId||!webview) return json({error:'Shartnoma yaratildi, ammo tasdiqlash havolasi yoki ID olinmadi. Qayta yaratmang; administratorga murojaat qiling.',payment:{id:payment.id}},502);
-   return json({ok:true,payment,checkout_url:webview,contract_id:contractId,total:quote.total,period_months:quote.period_months});
+   return json({ok:true,payment,checkout_url:webview,contract_id:contractId,total:quote.total,period_months:quote.period_months,can_renew:true,created_at:new Date().toISOString()});
   }
   const {data:q}=await admin.from('nasiya_checkouts').select('*').eq('payment_id',body.payment_id).eq('user_id',user.id).maybeSingle();
   if(!q||!q.contract_id) return json({error:'Shartnoma topilmadi. Administrator bilan tekshiring.'},404);
@@ -136,19 +136,34 @@ Deno.serve(async req=>{
   const canRenew=canRenewNasiya(status,bankStatus.is_signed,existingPayment?.status??'');
   if(body.action==='renew'){
    const orderId=nasiyaCancellationOrderId(q.bank_order_id);
+   const contractId=parseNasiyaContractId(q.contract_id);
    if(status!==5){
-    if(!canRenew||!orderId) return json({error:'Imzolangan yoki holati noma’lum shartnomani almashtirib bo‘lmaydi. Avval holatini tekshiring.'},409);
-    // The bank cancel method takes its internal order ID, not the public contract number.
-    const cancelled=await call('/api/v1/contracts/cancel',{contract_id:orderId});
-    if(!cancelled.ok) return json({error:'Bank eski shartnomani bekor qilishni tasdiqlamadi. Yangi shartnoma yaratilmaydi; holatini tekshiring.'},502);
-    const fresh=await call('/api/v1/contracts/check-status',{contract_id:q.contract_id});
-    if(!fresh.ok||extractNasiyaContractStatus(fresh.data).contract_status!==5) return json({error:'Bekor qilishning yakuniy holati olinmadi. Yangi shartnoma yaratilmaydi; holatini tekshiring.'},502);
+    if(!canRenew||(!contractId&&!orderId)) return json({error:'Imzolangan yoki holati noma’lum shartnomani almashtirib bo‘lmaydi. Avval holatini tekshiring.'},409);
+    // Try public contract_id first, then bank_order_id if distinct (Uzum Nasiya docs differ between contract_id and order_id).
+    const cancelIds=[contractId,orderId].filter((v,i,a):v is number=>v!==null&&a.indexOf(v)===i);
+    let cancelled=await call('/api/v1/contracts/cancel',{contract_id:cancelIds[0]});
+    if(!cancelled.ok&&cancelIds.length>1){
+     cancelled=await call('/api/v1/contracts/cancel',{contract_id:cancelIds[1]});
+    }
+    if(cancelled.ok){
+     const fresh=await call('/api/v1/contracts/check-status',{contract_id:q.contract_id});
+     if(!fresh.ok||extractNasiyaContractStatus(fresh.data).contract_status!==5) return json({error:'Bekor qilishning yakuniy holati olinmadi. Yangi shartnoma yaratilmaydi; holatini tekshiring.'},502);
+    }else if(isUnsignedCancelUnsupported(cancelled.http,cancelled.providerError)){
+     // Bank rejects /contracts/cancel on unsigned status=0 drafts; re-verify it is still unsigned before closing locally.
+     const fresh=await call('/api/v1/contracts/check-status',{contract_id:q.contract_id});
+     const freshStatus=extractNasiyaContractStatus(fresh.data);
+     if(!fresh.ok||freshStatus.contract_status!==0||freshStatus.is_signed){
+      return json({error:'Shartnoma holati o‘zgargan; avval holatini tekshiring.'},409);
+     }
+    }else{
+     return json({error:'Bank eski shartnomani bekor qilishni tasdiqlamadi. Yangi shartnoma yaratilmaydi; holatini tekshiring.',provider_error:cancelled.providerError,http:cancelled.http},502);
+    }
    }
    const {error:settleError}=await admin.rpc('settle_nasiya_checkout',{_id:q.id,_bank_status:5});
    if(settleError) return json({error:'Bekor qilish saqlanmadi. Administrator tekshiruvi kerak.'},500);
    return json({ok:true,contract_status:5,renewed:true});
   }
-  if(body.action==='check'&&canConfirmNasiya(status)){
+  if(body.action==='check'&&q.state!=='cancelled'&&canConfirmNasiya(status)){
    const confirmed=await call('/api/v1/contracts/confirm',{contract_id:q.contract_id});
    if(!confirmed.ok&&confirmed.code!==4010) return json({error:'Bank tasdiqlamadi; holatni keyinroq qayta tekshiring'},502);
    // Read authoritative status after confirmation, never trust a browser callback.
@@ -161,6 +176,6 @@ Deno.serve(async req=>{
    if(settleError) return json({error:'Bank holati olingan, xizmatni yakunlash uchun administrator tekshiruvi kerak'},500);
   }
   const {data:payment}=await admin.from('platform_payments').select('id,status').eq('id',q.payment_id).single();
-  return json({ok:true,contract_status:status,payment,checkout_url:status===0&&!bankStatus.is_signed?q.webview_url:null,can_renew:canRenew,is_signed:bankStatus.is_signed,bank_created_at:checked.data?.created_at??null,total:(q.quote as any).total,period_months:(q.quote as any).period_months});
+  return json({ok:true,contract_status:status,payment,checkout_url:status===0&&!bankStatus.is_signed?q.webview_url:null,can_renew:canRenew,is_signed:bankStatus.is_signed,bank_created_at:checked.data?.created_at??null,created_at:q.created_at,total:(q.quote as any).total,period_months:(q.quote as any).period_months});
  }catch{return json({error:'Uzum Nasiya bilan aloqa yakunlanmadi. Qayta shartnoma yaratishdan oldin mavjud buyurtmani tekshiring.'},502);}
 });

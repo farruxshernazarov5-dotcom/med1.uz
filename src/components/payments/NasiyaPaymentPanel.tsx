@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import { usePaymentLegalGate } from '@/hooks/usePaymentLegalGate';
 import { openCheckout } from '@/lib/nativeApp';
-import { nasiyaMonthlyAverage, nasiyaPriceForPeriod, type NasiyaPeriodMonths } from '@/lib/nasiyaPricing';
+import { isNasiyaActivationStale, nasiyaMonthlyAverage, nasiyaPriceForPeriod, type NasiyaPeriodMonths } from '@/lib/nasiyaPricing';
 import { getNasiyaContractStatusMeta } from '@/lib/nasiyaSandboxHistory';
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
  onPaid?: () => void;
 }
 type Quote = {quote_id:string;total:number;period_months:number};
-type Contract = {paymentId:string;checkoutUrl:string|null;status:number|null;total:number;months:number;canRenew?:boolean};
+type Contract = {paymentId:string;checkoutUrl:string|null;status:number|null;total:number;months:number;canRenew?:boolean;createdAt?:string|null};
 export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCode,returnUrl,org,onPaid}:Props) {
  const {requestLegal,legalModal}=usePaymentLegalGate(purpose);
  const phoneId=useId();
@@ -60,7 +60,7 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
    if(recent.payment_id){
     // Never reopen a restored signing link without first reading the bank's current status.
     const fresh=await invoke({action:'resume',payment_id:recent.payment_id});
-    if(active)setContract({paymentId:recent.payment_id,checkoutUrl:fresh.checkout_url,status:fresh.contract_status,total:Number(q.total),months:Number(q.period_months),canRenew:fresh.can_renew});
+    if(active)setContract({paymentId:recent.payment_id,checkoutUrl:fresh.checkout_url,status:fresh.contract_status,total:Number(q.total),months:Number(q.period_months),canRenew:fresh.can_renew,createdAt:fresh.bank_created_at??fresh.created_at??null});
    }
   })().catch(e=>{if(active){setAmbiguous(true);setError(e instanceof Error?e.message:'Mavjud shartnoma tekshirilmagan. Qayta yaratmang.');}}).finally(()=>{if(active)setRestoring(false);});
   return()=>{active=false;};
@@ -70,7 +70,7 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
   checking.current=true;setBusy(true);
   try{
    const data=await invoke({action:'check',payment_id:contract.paymentId});
-   setContract(prev=>prev?{...prev,status:data.contract_status,checkoutUrl:data.checkout_url,canRenew:data.can_renew}:prev);setError(null);
+   setContract(prev=>prev?{...prev,status:data.contract_status,checkoutUrl:data.checkout_url,canRenew:data.can_renew,createdAt:data.bank_created_at??data.created_at??prev.createdAt}:prev);setError(null);
    if(data.payment?.status==='completed'&&!notified.current){notified.current=true;onPaid?.();}
   }catch(e){setError(e instanceof Error?e.message:'Bank holati olinmadi');}
   finally{checking.current=false;setBusy(false);}
@@ -104,7 +104,7 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
   setBusy(true);setError(null);setAmbiguous(true);
   try{
    const data=await invoke({action:'start',quote_id:quote.quote_id});
-   setContract({paymentId:data.payment.id,checkoutUrl:data.checkout_url,status:0,total:data.total,months:data.period_months});
+   setContract({paymentId:data.payment.id,checkoutUrl:data.checkout_url,status:0,total:data.total,months:data.period_months,canRenew:true,createdAt:data.created_at??new Date().toISOString()});
    await openCheckout(data.checkout_url);
   }catch(e){setError(e instanceof Error?e.message:'Bank javobi olinmadi');}finally{starting.current=false;setBusy(false);}
  };
@@ -113,7 +113,7 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
   checking.current=true;setBusy(true);setError(null);
   try{
    const fresh=await invoke({action:'resume',payment_id:contract.paymentId});
-   setContract(prev=>prev?{...prev,status:fresh.contract_status,checkoutUrl:fresh.checkout_url,canRenew:fresh.can_renew}:prev);
+   setContract(prev=>prev?{...prev,status:fresh.contract_status,checkoutUrl:fresh.checkout_url,canRenew:fresh.can_renew,createdAt:fresh.bank_created_at??fresh.created_at??prev.createdAt}:prev);
    if(fresh.checkout_url)await openCheckout(fresh.checkout_url);
   }catch(e){setError(e instanceof Error?e.message:'Bank oynasi ochilmadi');}
   finally{checking.current=false;setBusy(false);}
@@ -129,6 +129,8 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
  };
  const preview=Number.isSafeInteger(amount)&&amount>0&&amount<=100_000_000?nasiyaPriceForPeriod(amount,months):0;
  const money=(n:number)=>`${n.toLocaleString('uz-UZ')} so‘m`;
+ const staleContract=Boolean(contract&&contract.status===0&&isNasiyaActivationStale(contract.createdAt));
+ const createdLabel=contract?.createdAt&&Number.isFinite(Date.parse(contract.createdAt))?new Date(contract.createdAt).toLocaleString('uz-UZ'):null;
  return <div className="space-y-3 border-y border-border py-4">
   {legalModal}
   <div className="flex items-center gap-2 font-semibold text-foreground"><ShieldCheck className="h-5 w-5 text-primary"/>Uzum Nasiya</div>
@@ -148,15 +150,18 @@ export default function NasiyaPaymentPanel({amount,purpose,referenceId,packageCo
    <p className="font-semibold text-foreground">{money(contract.total)} · {contract.months} oy</p>
    <p className="text-sm text-foreground">{getNasiyaContractStatusMeta(contract.status).label}</p>
    <p className="text-xs text-muted-foreground">{getNasiyaContractStatusMeta(contract.status).description}</p>
-   {contract.checkoutUrl&&contract.status===0&&<Button disabled={busy} variant="outline" className="w-full gap-2" onClick={()=>void openSigning()}><ExternalLink className="h-4 w-4"/>Bank tasdiqlash oynasini ochish</Button>}
-   <Button variant="outline" className="w-full gap-2" disabled={busy} onClick={()=>void check()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<RefreshCw className="h-4 w-4"/>}Holatni tekshirish</Button>
+   {createdLabel&&<p className="text-xs text-muted-foreground">Yaratilgan vaqt: {createdLabel}</p>}
+   {staleContract&&<p role="status" className="text-sm font-medium text-destructive">Bu shartnoma avval yaratilgan — bankda faollashtirish muddati tugagan bo‘lishi mumkin. Yangi shartnoma ochib imzolang.</p>}
+   {!staleContract&&contract.checkoutUrl&&contract.status===0&&<Button disabled={busy} className="w-full gap-2" onClick={()=>void openSigning()}><ExternalLink className="h-4 w-4"/>Bank tasdiqlash oynasini ochish</Button>}
    {(contract.canRenew||contract.status===5)&&<>
-    <p className="text-xs text-muted-foreground">Bankda «Faollashtirish muddati tugagan» chiqsa, SMSni qayta so‘rash eski shartnoma muddatini uzaytirmaydi.</p>
-    {!renewConfirm?<Button disabled={busy} variant="outline" className="w-full gap-2" onClick={()=>setRenewConfirm(true)}><RefreshCw className="h-4 w-4"/>Shartnomani yangilash</Button>:<div className="space-y-2">
-     <p className="text-sm text-foreground">Eski imzolanmagan shartnoma bankda bekor qilinadi. Keyin yangi hisob-kitob va rozilik bilan davom etasiz.</p>
+    {!staleContract&&<p className="text-xs text-muted-foreground">Bankda «Faollashtirish muddati tugagan» chiqsa, SMSni qayta so‘rash eski shartnoma muddatini uzaytirmaydi.</p>}
+    {!renewConfirm?<Button disabled={busy} variant={staleContract?'default':'outline'} className="w-full gap-2" onClick={()=>setRenewConfirm(true)}><RefreshCw className="h-4 w-4"/>{staleContract?'Yangi shartnoma yaratish':'Shartnomani yangilash'}</Button>:<div className="space-y-2">
+     <p className="text-sm text-foreground">Eski imzolanmagan shartnoma yopiladi (eski bank oynasini yoping). Keyin yangi hisob-kitob va rozilik bilan davom etasiz.</p>
      <div className="grid grid-cols-2 gap-2"><Button disabled={busy} variant="outline" onClick={()=>setRenewConfirm(false)}>Ortga</Button><Button disabled={busy} variant="destructive" onClick={()=>void renew()}>Bekor qilib davom etish</Button></div>
     </div>}
    </>}
+   {staleContract&&contract.checkoutUrl&&contract.status===0&&<Button disabled={busy} variant="outline" className="w-full gap-2" onClick={()=>void openSigning()}><ExternalLink className="h-4 w-4"/>Eski bank oynasini ochish</Button>}
+   <Button variant="outline" className="w-full gap-2" disabled={busy} onClick={()=>void check()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<RefreshCw className="h-4 w-4"/>}Holatni tekshirish</Button>
   </>}
   {error&&<p role="alert" className="text-sm text-destructive break-words">{error}</p>}
   {registration&&<Button variant="outline" onClick={()=>void openCheckout(registration)} className="w-full gap-2"><ExternalLink className="h-4 w-4"/>Bankda ro‘yxatdan o‘tish</Button>}
