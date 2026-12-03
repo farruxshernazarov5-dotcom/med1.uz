@@ -1,7 +1,8 @@
 ## 2026-12-03 — Imzolangan Nasiya hujjatlari
-- [ ] Bank tasdiqlagan shartnomani yopiq saqlash va hujjatlar/cheklar bo‘limiga ulash
-- [ ] Bir martalik bildirishnomani mavjud Telegram va push yo‘liga ulash
-- [ ] Testlar, hisobda saqlangan hujjatni ochish va ruxsatlarni tekshirish
+- [x] Bank yaratish/tasdiqlashda hujjat manzilini serverda saqlash; tasdiqlangan shartnoma yopiq arxivda, hujjatlar va to‘lovlarda yuklash/chek
+- [x] Bir martalik xabar mavjud Telegram/push yo‘liga; Telegramsiz push qurilmalari ham qo‘llanadi
+- [x] Yuborilgan №68331379 HTML shartnoma asl nusxasi yopiq arxivda va o‘zgartirilmagan 4 sahifali PDF; hisobda mobil yuklash 200, anonim/boshqa hisob bloklandi, 23 test va build OK
+- [ ] Ushbu shartnoma egasida Telegram/push yetkazilishi — hisobda bot ulanmagan va push qurilma yo‘q
 
 ## 2026-12-02 — Nasiya faollashtirish muddati xatosi
 - [x] Bankdagi 07:35:51 UTC shartnoma 13:55 UTC da ham status 0/imzosiz; eski havolani ochishdan oldin jonli tekshirish, order ID bilan aniq tasdiqli bekor qilish → status 5 → yangi quote/rozilik; 31 test, deploy, build va hisobda 390px tasdiq/ortga tekshirildi

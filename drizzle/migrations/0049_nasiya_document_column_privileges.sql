@@ -1,0 +1,2 @@
+REVOKE ALL ON public.nasiya_contract_documents FROM anon,authenticated;
+GRANT SELECT(checkout_id,user_id,payment_id,contract_id,storage_path,mime_type,created_at,archived_at) ON public.nasiya_contract_documents TO authenticated;

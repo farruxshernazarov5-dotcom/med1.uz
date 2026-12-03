@@ -337,6 +337,20 @@
       "when": 1796274247026,
       "tag": "0047_nasiya_signed_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796274813912,
+      "tag": "0048_notification_push_without_telegram",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796274915806,
+      "tag": "0049_nasiya_document_column_privileges",
+      "breakpoints": true
     }
   ]
 }

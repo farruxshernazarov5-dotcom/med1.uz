@@ -46,7 +46,7 @@ Deno.serve(async req=>{
    const result=await response.json().catch(()=>null);
    return {ok:response.ok&&result?.status==='success',data:result?.data,code:Number(result?.response_code),http:response.status,providerError:extractProviderError(result)};
   };
-  const archiveDocument=async(q:any,source:unknown)=>{
+  const rememberDocumentSource=async(q:any,source:unknown)=>{
    const sourceUrl=nasiyaDocumentUrl(source);
    if(sourceUrl){
     const {error}=await admin.from('nasiya_contract_documents').upsert({checkout_id:q.id,user_id:q.user_id,payment_id:q.payment_id,contract_id:q.contract_id,source_url:sourceUrl},{onConflict:'checkout_id',ignoreDuplicates:true});
@@ -54,6 +54,9 @@ Deno.serve(async req=>{
     const {error:updateError}=await admin.from('nasiya_contract_documents').update({source_url:sourceUrl}).eq('checkout_id',q.id).is('storage_path',null);
     if(updateError) throw new Error('document_source');
    }
+  };
+  const archiveDocument=async(q:any,source:unknown)=>{
+   await rememberDocumentSource(q,source);
    const {data:doc}=await admin.from('nasiya_contract_documents').select('*').eq('checkout_id',q.id).maybeSingle();
    if(doc?.storage_path) return true;
    if(!doc?.source_url) return false;
@@ -145,6 +148,8 @@ Deno.serve(async req=>{
    const webview=nasiyaWebview(created.data?.webview_path??created.data?.webview??created.data?.paymart_client?.webview_path);
    const {error:contractError}=await admin.from('nasiya_checkouts').update({state:contractId?'created':'unknown',contract_id:contractId,bank_order_id:ids.order_id==null?null:String(ids.order_id),webview_url:webview,contract_status:0}).eq('id',q.id);
    if(contractError||!contractId||!webview) return json({error:'Shartnoma yaratildi, ammo tasdiqlash havolasi yoki ID olinmadi. Qayta yaratmang; administratorga murojaat qiling.',payment:{id:payment.id}},502);
+   // Preserve the bank act URL at creation, but do not download/announce unsigned documents.
+   try{await rememberDocumentSource({...q,payment_id:payment.id,contract_id:contractId},created.data?.client_act_pdf);}catch{console.error('Nasiya document source could not be saved',q.id);}
    return json({ok:true,payment,checkout_url:webview,contract_id:contractId,total:quote.total,period_months:quote.period_months,can_renew:true,created_at:new Date().toISOString()});
   }
   const {data:q}=await admin.from('nasiya_checkouts').select('*').eq('payment_id',body.payment_id).eq('user_id',user.id).maybeSingle();
@@ -210,6 +215,8 @@ Deno.serve(async req=>{
    const confirmed=await call('/api/v1/contracts/confirm',{contract_id:q.contract_id});
    if(!confirmed.ok&&confirmed.code!==4010) return json({error:'Bank tasdiqlamadi; holatni keyinroq qayta tekshiring'},502);
    documentSource=confirmed.data?.client_act_pdf??documentSource;
+   // Persist the one-time confirm response before the subsequent status request can fail.
+   try{await rememberDocumentSource(q,documentSource);}catch{console.error('Nasiya confirm document source could not be saved',q.id);}
    // Read authoritative status after confirmation, never trust a browser callback.
    const fresh=await call('/api/v1/contracts/check-status',{contract_id:q.contract_id});
    if(!fresh.ok) return json({error:'Bankning yakuniy holati hali olinmadi'},502);

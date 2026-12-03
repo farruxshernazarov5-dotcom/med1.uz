@@ -53,6 +53,7 @@ const PatientDocuments = () => {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [nasiyaCount, setNasiyaCount] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -118,12 +119,12 @@ const PatientDocuments = () => {
 
   if (loading) return <div className="text-center py-8 text-muted-foreground">Yuklanmoqda...</div>;
 
-  const hasData = appointments.length > 0 || invoices.length > 0;
+  const hasData = appointments.length > 0 || invoices.length > 0 || nasiyaCount > 0;
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="font-heading text-xl font-bold text-foreground">📄 Hujjatlar va to'lovlar</h2>
+        <h2 className="font-heading text-xl font-bold text-foreground">📄 Hujjatlar va cheklar</h2>
         {hasData && (
           <Button variant="outline" size="sm" onClick={downloadCSV}>
             <Download className="w-4 h-4 mr-1" /> Excel
@@ -131,7 +132,7 @@ const PatientDocuments = () => {
         )}
       </div>
 
-      <NasiyaContractDocuments />
+      <NasiyaContractDocuments onCount={setNasiyaCount} />
       {!hasData ? (
         <div className="text-center py-16 bg-card rounded-2xl border border-border">
           <FileText className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
