@@ -330,6 +330,13 @@
       "when": 1796193753506,
       "tag": "0046_nasiya_unique_active_and_invoice_settlement",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796274247026,
+      "tag": "0047_nasiya_signed_documents",
+      "breakpoints": true
     }
   ]
 }

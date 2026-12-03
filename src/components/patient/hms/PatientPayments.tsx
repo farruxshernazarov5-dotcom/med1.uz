@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import PaymentMethodPicker from "@/components/payments/PaymentMethodPicker";
 import LegalAcceptanceModal from "@/components/legal/LegalAcceptanceModal";
+import NasiyaContractDocuments from '@/components/payments/NasiyaContractDocuments';
 
 const PatientPayments = () => {
   const { user } = useAuth();
@@ -41,7 +42,7 @@ const PatientPayments = () => {
         ...(dental.data || []).map(p => ({ ...p, _src: "Stomatologiya", _name: (p as any).registered_dental_clinics?.name, _amount: p.total_amount, _status: p.status, _date: p.created_at, _invoice: p.invoice_number })),
         ...(online.data || []).map(p => ({
           ...p,
-          _src: p.provider === "payme" ? "Payme" : p.provider === "click" ? "Click" : "Online",
+          _src: p.provider === "uzum_nasiya" ? "Uzum Nasiya" : p.provider === "payme" ? "Payme" : p.provider === "click" ? "Click" : "Online",
           _name: (p as any).metadata?.product || p.purpose,
           _amount: p.amount,
           _status: p.status,
@@ -82,6 +83,7 @@ const PatientPayments = () => {
   return (
     <div>
       <h2 className="font-heading text-xl font-bold text-foreground mb-6">💰 To'lovlar</h2>
+      <NasiyaContractDocuments />
 
       <div className="grid grid-cols-2 gap-3 mb-6">
         <div className="bg-card rounded-2xl border border-border p-4">

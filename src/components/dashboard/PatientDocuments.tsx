@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadInvoicePDF, downloadInvoiceTxt, type InvoiceData } from "@/utils/downloadInvoice";
+import NasiyaContractDocuments from '@/components/payments/NasiyaContractDocuments';
 
 const statusLabels: Record<string, { text: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   pending: { text: "Kutilmoqda", variant: "outline" },
@@ -73,7 +74,7 @@ const PatientDocuments = () => {
     });
 
     const channel = supabase
-      .channel("patient-invoices")
+      .channel(`patient-invoices-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "invoices", filter: `user_id=eq.${user.id}` }, (payload) => {
         setInvoices((prev) => [payload.new as any, ...prev]);
       })
@@ -130,6 +131,7 @@ const PatientDocuments = () => {
         )}
       </div>
 
+      <NasiyaContractDocuments />
       {!hasData ? (
         <div className="text-center py-16 bg-card rounded-2xl border border-border">
           <FileText className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />

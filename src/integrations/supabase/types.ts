@@ -14155,6 +14155,58 @@ export type Database = {
           },
         ]
       }
+      nasiya_contract_documents: {
+        Row: {
+          archived_at: string | null
+          checkout_id: string
+          contract_id: number
+          created_at: string
+          mime_type: string | null
+          payment_id: string
+          source_url: string | null
+          storage_path: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          checkout_id: string
+          contract_id: number
+          created_at?: string
+          mime_type?: string | null
+          payment_id: string
+          source_url?: string | null
+          storage_path?: string | null
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          checkout_id?: string
+          contract_id?: number
+          created_at?: string
+          mime_type?: string | null
+          payment_id?: string
+          source_url?: string | null
+          storage_path?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nasiya_contract_documents_checkout_id_fkey"
+            columns: ["checkout_id"]
+            isOneToOne: true
+            referencedRelation: "nasiya_checkouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nasiya_contract_documents_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "platform_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string

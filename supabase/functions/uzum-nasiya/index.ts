@@ -6,6 +6,7 @@ import { requireSubscriptionContract } from '../_shared/subscription-contract.ts
 import { eligibleNasiyaBuyer, extractNasiyaOrderIds, extractNasiyaContractStatus, extractProviderError, nasiyaWebview, parseNasiyaContractId } from '../_shared/nasiya-sandbox.ts';
 import { resolveNasiyaProductionUrl, productionNasiyaTariff, canConfirmNasiya, canRenewNasiya, nasiyaCancellationOrderId, isUnsignedCancelUnsupported } from '../_shared/nasiya-production.ts';
 import { nasiyaPriceForPeriod } from '../_shared/nasiya-pricing.ts';
+import { canArchiveNasiyaDocument, fetchNasiyaDocument, nasiyaDocumentUrl } from '../_shared/nasiya-document.ts';
 const purchase = z.object({
  amount: z.number().int().positive().max(100_000_000), purpose: z.string().min(1).max(180),
  reference_id: z.string().max(160).nullish(), package_code: z.string().max(64).optional(),
@@ -20,6 +21,7 @@ const input = z.discriminatedUnion('action', [
  z.object({action:z.literal('check'),payment_id:z.string().uuid()}),
  z.object({action:z.literal('resume'),payment_id:z.string().uuid()}),
  z.object({action:z.literal('renew'),payment_id:z.string().uuid()}),
+ z.object({action:z.literal('document'),payment_id:z.string().uuid()}),
 ]);
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'}});
 Deno.serve(async req=>{
@@ -43,6 +45,25 @@ Deno.serve(async req=>{
    const response=await fetch(prodUrl+path,{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>null);
    return {ok:response.ok&&result?.status==='success',data:result?.data,code:Number(result?.response_code),http:response.status,providerError:extractProviderError(result)};
+  };
+  const archiveDocument=async(q:any,source:unknown)=>{
+   const sourceUrl=nasiyaDocumentUrl(source);
+   if(sourceUrl){
+    const {error}=await admin.from('nasiya_contract_documents').upsert({checkout_id:q.id,user_id:q.user_id,payment_id:q.payment_id,contract_id:q.contract_id,source_url:sourceUrl},{onConflict:'checkout_id',ignoreDuplicates:true});
+    if(error) throw new Error('document_record');
+    const {error:updateError}=await admin.from('nasiya_contract_documents').update({source_url:sourceUrl}).eq('checkout_id',q.id).is('storage_path',null);
+    if(updateError) throw new Error('document_source');
+   }
+   const {data:doc}=await admin.from('nasiya_contract_documents').select('*').eq('checkout_id',q.id).maybeSingle();
+   if(doc?.storage_path) return true;
+   if(!doc?.source_url) return false;
+   const file=await fetchNasiyaDocument(doc.source_url);
+   const path=`${q.user_id}/${q.contract_id}.${file.extension}`;
+   const {error:uploadError}=await admin.storage.from('nasiya-documents').upload(path,file.bytes,{contentType:file.mime,upsert:false});
+   if(uploadError&&(uploadError as any).statusCode!=='409'&&(uploadError as any).statusCode!==409) throw new Error('document_upload');
+   const {error:saveError}=await admin.from('nasiya_contract_documents').update({storage_path:path,mime_type:file.mime,archived_at:new Date().toISOString()}).eq('checkout_id',q.id).is('storage_path',null);
+   if(saveError) throw new Error('document_archive');
+   return true;
   };
   if(body.action==='quote'){
    const returnUrl=safeReturnUrl(body.return_url);
@@ -128,10 +149,32 @@ Deno.serve(async req=>{
   }
   const {data:q}=await admin.from('nasiya_checkouts').select('*').eq('payment_id',body.payment_id).eq('user_id',user.id).maybeSingle();
   if(!q||!q.contract_id) return json({error:'Shartnoma topilmadi. Administrator bilan tekshiring.'},404);
+  if(body.action==='document'){
+   if(!canArchiveNasiyaDocument(q.contract_status,q.state)) return json({error:'Shartnoma hali bank tomonidan tasdiqlanmagan'},409);
+   const {data:stored}=await admin.from('nasiya_contract_documents').select('storage_path').eq('checkout_id',q.id).maybeSingle();
+   if(!stored?.storage_path){
+    const live=await call('/api/v1/contracts/check-status',{contract_id:q.contract_id});
+    if(!live.ok||extractNasiyaContractStatus(live.data).contract_status!==1) return json({error:'Bank shartnoma tasdig‘ini tekshirib bo‘lmadi'},409);
+    let source=live.data?.client_act_pdf;
+    if(!nasiyaDocumentUrl(source)){
+     // Already confirmed contracts: the bank's idempotent confirm can return the original act.
+     const original=await call('/api/v1/contracts/confirm',{contract_id:q.contract_id});
+     source=original.data?.client_act_pdf;
+    }
+    try{await archiveDocument(q,source);}catch{return json({error:'Bank hujjati hozir yuklanmadi. Keyinroq qayta urining.'},502);}
+   }
+   const {data:doc}=await admin.from('nasiya_contract_documents').select('storage_path,mime_type').eq('checkout_id',q.id).maybeSingle();
+   if(!doc?.storage_path) return json({error:'Bank shartnoma faylini hali qaytarmadi. Keyinroq qayta urining.'},409);
+   const filename=`Uzum-Nasiya-${q.contract_id}.${doc.mime_type==='application/pdf'?'pdf':'html'}`;
+   const {data:link,error:linkError}=await admin.storage.from('nasiya-documents').createSignedUrl(doc.storage_path,60,{download:filename});
+   if(linkError||!link) return json({error:'Hujjat havolasi yaratilmadi'},500);
+   return json({ok:true,url:link.signedUrl,filename,mime_type:doc.mime_type});
+  }
   const checked=await call('/api/v1/contracts/check-status',{contract_id:q.contract_id});
   if(!checked.ok) return json({error:'Bank holatini tekshirib bo‘lmadi'},502);
   const bankStatus=extractNasiyaContractStatus(checked.data);
   let status=bankStatus.contract_status;
+  let documentSource:unknown=checked.data?.client_act_pdf;
   const {data:existingPayment}=await admin.from('platform_payments').select('status').eq('id',q.payment_id).maybeSingle();
   const canRenew=canRenewNasiya(status,bankStatus.is_signed,existingPayment?.status??'');
   if(body.action==='renew'){
@@ -166,6 +209,7 @@ Deno.serve(async req=>{
   if(body.action==='check'&&q.state!=='cancelled'&&canConfirmNasiya(status)){
    const confirmed=await call('/api/v1/contracts/confirm',{contract_id:q.contract_id});
    if(!confirmed.ok&&confirmed.code!==4010) return json({error:'Bank tasdiqlamadi; holatni keyinroq qayta tekshiring'},502);
+   documentSource=confirmed.data?.client_act_pdf??documentSource;
    // Read authoritative status after confirmation, never trust a browser callback.
    const fresh=await call('/api/v1/contracts/check-status',{contract_id:q.contract_id});
    if(!fresh.ok) return json({error:'Bankning yakuniy holati hali olinmadi'},502);
@@ -175,7 +219,11 @@ Deno.serve(async req=>{
    const {error:settleError}=await admin.rpc('settle_nasiya_checkout',{_id:q.id,_bank_status:status});
    if(settleError) return json({error:'Bank holati olingan, xizmatni yakunlash uchun administrator tekshiruvi kerak'},500);
   }
+  let documentArchived=false;
+  if(canArchiveNasiyaDocument(status,q.state)){
+   try{documentArchived=await archiveDocument(q,documentSource);}catch{console.error('Nasiya document archival deferred',q.id);}
+  }
   const {data:payment}=await admin.from('platform_payments').select('id,status').eq('id',q.payment_id).single();
-  return json({ok:true,contract_status:status,payment,checkout_url:status===0&&!bankStatus.is_signed?q.webview_url:null,can_renew:canRenew,is_signed:bankStatus.is_signed,bank_created_at:checked.data?.created_at??null,created_at:q.created_at,total:(q.quote as any).total,period_months:(q.quote as any).period_months});
+  return json({ok:true,contract_status:status,payment,document_archived:documentArchived,checkout_url:status===0&&!bankStatus.is_signed?q.webview_url:null,can_renew:canRenew,is_signed:bankStatus.is_signed,bank_created_at:checked.data?.created_at??null,created_at:q.created_at,total:(q.quote as any).total,period_months:(q.quote as any).period_months});
  }catch{return json({error:'Uzum Nasiya bilan aloqa yakunlanmadi. Qayta shartnoma yaratishdan oldin mavjud buyurtmani tekshiring.'},502);}
 });

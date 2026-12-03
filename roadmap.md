@@ -1,3 +1,8 @@
+## 2026-12-03 — Imzolangan Nasiya hujjatlari
+- [ ] Bank tasdiqlagan shartnomani yopiq saqlash va hujjatlar/cheklar bo‘limiga ulash
+- [ ] Bir martalik bildirishnomani mavjud Telegram va push yo‘liga ulash
+- [ ] Testlar, hisobda saqlangan hujjatni ochish va ruxsatlarni tekshirish
+
 ## 2026-12-02 — Nasiya faollashtirish muddati xatosi
 - [x] Bankdagi 07:35:51 UTC shartnoma 13:55 UTC da ham status 0/imzosiz; eski havolani ochishdan oldin jonli tekshirish, order ID bilan aniq tasdiqli bekor qilish → status 5 → yangi quote/rozilik; 31 test, deploy, build va hisobda 390px tasdiq/ortga tekshirildi
 - [ ] Haqiqiy mijoz bank OTP oynasida yakuniy tasdiqlashi — production shartnoma bekor qilinmadi/yangi qarz yaratilmagan, OTP faqat mijoz tomonidan kiritiladi
