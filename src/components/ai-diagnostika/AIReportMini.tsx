@@ -61,8 +61,10 @@ const AIReportMini = () => {
   const [inputMode, setInputMode] = useState<"file" | "text">("file");
 
   const handleFile = useCallback((file: File) => {
-    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
-    if (!allowed.includes(file.type)) {
+    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/jpg", "image/webp", "image/heic", "image/heif"];
+    const mime = (file.type || "").toLowerCase().trim();
+    const extOk = /\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(file.name || "");
+    if (!allowed.includes(mime) && !((mime === "" || mime === "application/octet-stream") && extOk)) {
       toast({ title: "Noto'g'ri format", description: "Faqat PDF, JPG, PNG", variant: "destructive" });
       return;
     }
@@ -71,7 +73,7 @@ const AIReportMini = () => {
       return;
     }
     setUploadedFile(file);
-    if (file.type.startsWith("image/")) {
+    if (mime.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || "")) {
       const reader = new FileReader();
       reader.onload = (e) => setFilePreview(e.target?.result as string);
       reader.readAsDataURL(file);
@@ -264,7 +266,7 @@ const AIReportMini = () => {
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
         >
-          <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
+          <input ref={fileInputRef} type="file" accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" className="sr-only" onChange={(e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); e.target.value = ""; }} />
           {uploadedFile ? (
             <div className="space-y-3">
               {filePreview && <img src={filePreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />}

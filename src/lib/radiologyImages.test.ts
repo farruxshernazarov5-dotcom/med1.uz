@@ -13,6 +13,11 @@ describe("multiple radiology projections", () => {
     expect(validateRadiologyFile({ type: "application/dicom", size: 100 })).not.toBeNull();
     expect(validateRadiologyFile({ type: "image/png", size: 100 })).toBeNull();
   });
+  it("accepts Android/iOS mobile files with empty MIME type when extension is supported", () => {
+    expect(validateRadiologyFile({ type: "", name: "chest-xray.jpg", size: 2048 })).toBeNull();
+    expect(validateRadiologyFile({ type: "application/octet-stream", name: "report.PDF", size: 2048 })).toBeNull();
+    expect(validateRadiologyFile({ type: "", name: "notes.txt", size: 2048 })).not.toBeNull();
+  });
   it("enforces the existing per-file 10 MB boundary", () => {
     expect(validateRadiologyFile({ type: "image/jpeg", size: 10 * 1024 * 1024 })).toBeNull();
     expect(validateRadiologyFile({ type: "image/jpeg", size: 10 * 1024 * 1024 + 1 })).not.toBeNull();

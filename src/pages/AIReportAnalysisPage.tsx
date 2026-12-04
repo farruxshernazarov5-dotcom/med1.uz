@@ -82,8 +82,10 @@ const AIReportAnalysisPage = () => {
   const [inputMode, setInputMode] = useState<"file" | "text">("file");
 
   const handleFile = useCallback((file: File) => {
-    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
-    if (!allowed.includes(file.type)) {
+    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/jpg", "image/webp", "image/heic", "image/heif"];
+    const mime = (file.type || "").toLowerCase().trim();
+    const extOk = /\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(file.name || "");
+    if (!allowed.includes(mime) && !((mime === "" || mime === "application/octet-stream") && extOk)) {
       toast({ title: "Noto'g'ri format", description: "Faqat PDF, JPG, PNG formatlar qo'llab-quvvatlanadi", variant: "destructive" });
       return;
     }
@@ -92,7 +94,7 @@ const AIReportAnalysisPage = () => {
       return;
     }
     setUploadedFile(file);
-    if (file.type.startsWith("image/")) {
+    if (mime.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || "")) {
       const reader = new FileReader();
       reader.onload = (e) => setFilePreview(e.target?.result as string);
       reader.readAsDataURL(file);
@@ -369,7 +371,7 @@ const AIReportAnalysisPage = () => {
                     </div>
                   )}
 
-                  <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+                  <input ref={fileInputRef} type="file" accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }} />
                 </div>
               )}
 

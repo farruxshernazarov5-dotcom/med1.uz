@@ -160,6 +160,37 @@ Yuqoridagi JSON obyektiga qo'shimcha ravishda "mammoScan" maydonini ham kiriting
 }
 MUHIM: Agar tasvirda patologik o'choq ko'rinmasa yoki tasvir tibbiy mammogramma bo'lmasa, "regionsOfInterest" bo'sh massiv [] bo'lsin, "biradsCategory" esa "0" (baholab bo'lmasa) yoki "1" (normal) bo'lsin. Hech qachon sun'iy tugun, soxta mikrokalsifikat yoki noto'g'ri koordinata o'ylab topma. x, y — yuqori chap burchak, w, h — kenglik va balandlik (0 dan 1 gacha normallashtirilgan).`;
 
+const PULMONOLOGY_PULMOSCAN_EXTENSION = `
+=== PULMOSCAN AI KENGAYTIRILGAN MAYDONLARI (FAQAT PULMONOLOGIYA / KO'KRAK QAFASI RENTGEN VA KT UCHUN) ===
+Yuqoridagi JSON obyektiga qo'shimcha ravishda "pulmoScan" maydonini ham kiriting:
+"pulmoScan": {
+  "viewProjection": "PA|AP|Lateral|Lordotic|Decubitus|CT|unknown",
+  "lungRadsCategory": "0|1|2|3|4A|4B|4X|N/A",
+  "parenchymaStatus": "normal|infiltrate|consolidation|ggo|fibrosis|emphysema|nodule|mixed",
+  "pleuralSpaceStatus": "normal|effusion|pneumothorax|thickening|hydropneumothorax",
+  "cavityPresent": true|false,
+  "cavityDescription": "Agar kaverna/bo'shliq ko'rinsa joylashuvi va devori, aks holda bo'sh satr",
+  "cardiothoracicRatioPct": number|null,
+  "mediastinumStatus": "normal|widened|shifted_left|shifted_right|lymphadenopathy",
+  "hilumBronchiStatus": "normal|peribronchial_thickening|bronchiectasis|hilar_enlargement",
+  "chestWallDiaphragm": "Qovurg'alar, o'mrov, diafragma gumbazlari va subdiafragmal bo'shliq holati",
+  "zones": {
+    "rightUpper": "normal|mild|moderate|severe",
+    "rightMiddle": "normal|mild|moderate|severe",
+    "rightLower": "normal|mild|moderate|severe",
+    "leftUpper": "normal|mild|moderate|severe",
+    "leftMiddle": "normal|mild|moderate|severe",
+    "leftLower": "normal|mild|moderate|severe"
+  },
+  "primaryCategory": "Masalan: O'zgarishsiz ko'krak qafasi / O'ng pastki bo'lak pnevmoniyasi shubhasi / Plevral suyuqlik / TB infiltrat shubhasi",
+  "riskDistribution": { "highRisk": 0-100, "moderateOrInflammatory": 0-100, "normal": 0-100 },
+  "aiConfidence": 0-100,
+  "regionsOfInterest": [
+    { "id": "ROI-1", "label": "Infiltrat / Plevra / Nodul / Kaverna", "kind": "parenchyma|pleura|cavity|nodule|mediastinum|bone", "x": 0.0-1.0, "y": 0.0-1.0, "w": 0.05-0.8, "h": 0.05-0.8, "confidence": 0-100, "severity": "normal|mild|moderate|severe" }
+  ]
+}
+MUHIM: Agar tasvirda patologiya ko'rinmasa yoki tasvir ko'krak qafasi rentgen/KT bo'lmasa, "regionsOfInterest" bo'sh massiv [] bo'lsin, barcha zonalar "normal" bo'lsin va sun'iy infiltrat, kaverna yoki pnevmotoraks o'ylab topma. x, y — yuqori chap burchak, w, h — kenglik va balandlik (0 dan 1 gacha normallashtirilgan).`;
+
 function clamp01(v: unknown, fallback = 0): number {
   const n = Number(v);
   if (!Number.isFinite(n)) return fallback;
@@ -269,6 +300,68 @@ function normalizeMammoScan(raw: unknown, riskLevel: string) {
   };
 }
 
+function normalizePulmoScan(raw: unknown, riskLevel: string) {
+  if (!raw || typeof raw !== "object") return undefined;
+  const ps = raw as Record<string, unknown>;
+  const rd = (ps.riskDistribution && typeof ps.riskDistribution === "object")
+    ? ps.riskDistribution as Record<string, unknown>
+    : {};
+  const h = Number(rd.highRisk);
+  const m = Number(rd.moderateOrInflammatory);
+  const n = Number(rd.normal);
+  const validSum = Number.isFinite(h) && Number.isFinite(m) && Number.isFinite(n) && (h + m + n) > 0;
+  const sum = validSum ? Math.max(0, h) + Math.max(0, m) + Math.max(0, n) : 100;
+  const highRisk = validSum ? Math.round((Math.max(0, h) / sum) * 1000) / 10 : (riskLevel === "critical" ? 76 : riskLevel === "attention" ? 24 : 4);
+  const moderateOrInflammatory = validSum ? Math.round((Math.max(0, m) / sum) * 1000) / 10 : (riskLevel === "critical" ? 19 : riskLevel === "attention" ? 54 : 14);
+  const normal = Math.max(0, Math.round((100 - highRisk - moderateOrInflammatory) * 10) / 10);
+
+  const zRaw = (ps.zones && typeof ps.zones === "object") ? ps.zones as Record<string, unknown> : {};
+  const zVal = (v: unknown) => (["normal", "mild", "moderate", "severe"].includes(String(v)) ? String(v) : "normal");
+
+  const ctrNum = ps.cardiothoracicRatioPct === null || ps.cardiothoracicRatioPct === undefined || ps.cardiothoracicRatioPct === ""
+    ? null
+    : Math.max(20, Math.min(85, Math.round(Number(ps.cardiothoracicRatioPct) * 10) / 10));
+
+  const rois = Array.isArray(ps.regionsOfInterest)
+    ? ps.regionsOfInterest.slice(0, 6).map((r: any, idx: number) => ({
+        id: String(r?.id ?? `ROI-${idx + 1}`),
+        label: String(r?.label ?? `O'choq #${idx + 1}`),
+        kind: ["parenchyma", "pleura", "cavity", "nodule", "mediastinum", "bone"].includes(String(r?.kind)) ? String(r.kind) : "parenchyma",
+        x: clamp01(r?.x, 0.35),
+        y: clamp01(r?.y, 0.35),
+        w: Math.max(0.05, Math.min(0.85, clamp01(r?.w, 0.16))),
+        h: Math.max(0.05, Math.min(0.85, clamp01(r?.h, 0.16))),
+        confidence: Math.max(0, Math.min(100, Math.round(Number(r?.confidence) || 75))),
+        severity: ["normal", "mild", "moderate", "severe"].includes(String(r?.severity)) ? String(r.severity) : "moderate",
+      }))
+    : [];
+
+  return {
+    viewProjection: ["PA", "AP", "Lateral", "Lordotic", "Decubitus", "CT", "unknown"].includes(String(ps.viewProjection)) ? String(ps.viewProjection) : "PA",
+    lungRadsCategory: ["0", "1", "2", "3", "4A", "4B", "4X", "N/A"].includes(String(ps.lungRadsCategory)) ? String(ps.lungRadsCategory) : "N/A",
+    parenchymaStatus: ["normal", "infiltrate", "consolidation", "ggo", "fibrosis", "emphysema", "nodule", "mixed"].includes(String(ps.parenchymaStatus)) ? String(ps.parenchymaStatus) : "normal",
+    pleuralSpaceStatus: ["normal", "effusion", "pneumothorax", "thickening", "hydropneumothorax"].includes(String(ps.pleuralSpaceStatus)) ? String(ps.pleuralSpaceStatus) : "normal",
+    cavityPresent: Boolean(ps.cavityPresent),
+    cavityDescription: String(ps.cavityDescription ?? ""),
+    cardiothoracicRatioPct: Number.isFinite(ctrNum as number) ? ctrNum : null,
+    mediastinumStatus: ["normal", "widened", "shifted_left", "shifted_right", "lymphadenopathy"].includes(String(ps.mediastinumStatus)) ? String(ps.mediastinumStatus) : "normal",
+    hilumBronchiStatus: ["normal", "peribronchial_thickening", "bronchiectasis", "hilar_enlargement"].includes(String(ps.hilumBronchiStatus)) ? String(ps.hilumBronchiStatus) : "normal",
+    chestWallDiaphragm: String(ps.chestWallDiaphragm ?? "Qovurg'alar va diafragma gumbazlari ko'rib chiqildi."),
+    zones: {
+      rightUpper: zVal(zRaw.rightUpper),
+      rightMiddle: zVal(zRaw.rightMiddle),
+      rightLower: zVal(zRaw.rightLower),
+      leftUpper: zVal(zRaw.leftUpper),
+      leftMiddle: zVal(zRaw.leftMiddle),
+      leftLower: zVal(zRaw.leftLower),
+    },
+    primaryCategory: String(ps.primaryCategory ?? ""),
+    riskDistribution: { highRisk, moderateOrInflammatory, normal },
+    aiConfidence: Math.max(0, Math.min(100, Math.round(Number(ps.aiConfidence) || 82))),
+    regionsOfInterest: rois,
+  };
+}
+
 function normalizeResult(parsed: Record<string, unknown> | null, content: string, scanType: string, defaultSpecialist: string) {
   const obj = parsed ?? {};
   const assessment = (obj.overallAssessment && typeof obj.overallAssessment === "object") ? obj.overallAssessment as any : {};
@@ -304,6 +397,7 @@ function normalizeResult(parsed: Record<string, unknown> | null, content: string
     disclaimer: String(obj.disclaimer ?? "Bu AI tahlili yakuniy tashxis emas."),
     ...(obj.neuroScan ? { neuroScan: normalizeNeuroScan(obj.neuroScan, riskLevel) } : {}),
     ...(obj.mammoScan ? { mammoScan: normalizeMammoScan(obj.mammoScan, riskLevel) } : {}),
+    ...(obj.pulmoScan ? { pulmoScan: normalizePulmoScan(obj.pulmoScan, riskLevel) } : {}),
   };
 }
 
@@ -361,7 +455,8 @@ export async function handleRadiologySubmodule(req: Request, subModule: Radiolog
 
     const neuroExtra = subModule === "brain" ? `\n\n${BRAIN_NEUROSCAN_EXTENSION}` : "";
     const mammoExtra = subModule === "mammography" ? `\n\n${MAMMOGRAPHY_MAMMOSCAN_EXTENSION}` : "";
-    const systemPrompt = `${BASE_SYSTEM_PROMPT}${neuroExtra}${mammoExtra}\n\n${RADIOLOGY_DEPTH}\n\n=== IXTISOS ===\n${config.focus}\n\nMutaxassis: ${config.specialist}`;
+    const pulmoExtra = subModule === "pulmonology" ? `\n\n${PULMONOLOGY_PULMOSCAN_EXTENSION}` : "";
+    const systemPrompt = `${BASE_SYSTEM_PROMPT}${neuroExtra}${mammoExtra}${pulmoExtra}\n\n${RADIOLOGY_DEPTH}\n\n=== IXTISOS ===\n${config.focus}\n\nMutaxassis: ${config.specialist}`;
 
     const messages = [
       { role: "system", content: systemPrompt + languageInstructionDetailed(__lang) },

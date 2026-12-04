@@ -81,7 +81,7 @@ const PatientFiles = () => {
             <div className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-card border border-border text-foreground text-sm font-medium hover:bg-muted">
               <Upload className="w-4 h-4" /> Hujjat
             </div>
-            <input id="upload-doc" type="file" accept=".pdf,.doc,.docx" hidden onChange={(e) => handleUpload(e, "report")} disabled={uploading} />
+            <input id="upload-doc" type="file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.pdf,.doc,.docx" className="sr-only" onChange={(e) => handleUpload(e, "report")} disabled={uploading} />
           </Label>
         </div>
       </div>

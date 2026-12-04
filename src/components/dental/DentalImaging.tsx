@@ -141,7 +141,7 @@ const DentalImaging = ({ patients, clinicId }: DentalImagingProps) => {
         <Button onClick={() => fileInputRef.current?.click()} disabled={uploading || !selectedPatient}>
           <Upload className="w-4 h-4 mr-1" /> {uploading ? "Yuklanmoqda..." : "Rasm yuklash"}
         </Button>
-        <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,.dcm" className="hidden" onChange={handleUpload} />
+        <input ref={fileInputRef} type="file" accept="image/*,application/dicom,.jpg,.jpeg,.png,.webp,.dcm" className="sr-only" onChange={handleUpload} />
       </div>
 
       {/* Patient + Category selector */}

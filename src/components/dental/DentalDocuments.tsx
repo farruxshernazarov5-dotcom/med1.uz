@@ -146,7 +146,7 @@ const DentalDocuments = ({ patients, clinicId }: DentalDocumentsProps) => {
             </Select>
           </div>
           <div className="text-center">
-            <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.dcm,.doc,.docx" className="hidden" onChange={handleUpload} />
+            <input ref={fileInputRef} type="file" accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.pdf,.jpg,.jpeg,.png,.webp,.dcm,.doc,.docx" className="sr-only" onChange={handleUpload} />
             <Button onClick={() => fileInputRef.current?.click()} disabled={uploading}>
               {uploading ? "Yuklanmoqda..." : "📎 Faylni tanlang"}
             </Button>

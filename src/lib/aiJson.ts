@@ -179,6 +179,7 @@ export function normalizeRadiologyAnalysis(raw: unknown, scanType = "xray") {
     disclaimer: String(src.disclaimer ?? "Bu AI tahlili yakuniy tashxis emas."),
     ...(src.neuroScan && typeof src.neuroScan === "object" ? { neuroScan: src.neuroScan } : {}),
     ...(src.mammoScan && typeof src.mammoScan === "object" ? { mammoScan: src.mammoScan } : {}),
+    ...(src.pulmoScan && typeof src.pulmoScan === "object" ? { pulmoScan: src.pulmoScan } : {}),
   };
 }
 

@@ -3,8 +3,33 @@ import { pdfToImageBase64Pages } from "./pdf";
 export const MAX_RADIOLOGY_IMAGES = 12;
 export const MAX_RADIOLOGY_FILE_BYTES = 10 * 1024 * 1024;
 
-export function validateRadiologyFile(file: Pick<File, "type" | "size">): string | null {
-  if (!["application/pdf", "image/jpeg", "image/png", "image/webp", "image/jpg"].includes(file.type)) {
+const ALLOWED_RADIOLOGY_MIMES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/jpg",
+  "image/heic",
+  "image/heif",
+]);
+const ALLOWED_RADIOLOGY_EXT = /\.(pdf|jpe?g|png|webp|heic|heif)$/i;
+
+export function isPdfRadiologyFile(file: Pick<File, "type"> & { name?: string }): boolean {
+  if (file.type === "application/pdf") return true;
+  return Boolean(file.name && /\.pdf$/i.test(file.name));
+}
+
+export function isImageRadiologyFile(file: Pick<File, "type"> & { name?: string }): boolean {
+  if (file.type.startsWith("image/")) return true;
+  return Boolean(file.name && /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name));
+}
+
+export function validateRadiologyFile(file: Pick<File, "type" | "size"> & { name?: string }): string | null {
+  const mime = (file.type || "").toLowerCase().trim();
+  const mimeAllowed = mime !== "" && ALLOWED_RADIOLOGY_MIMES.has(mime);
+  const genericOrEmptyMime = mime === "" || mime === "application/octet-stream";
+  const extAllowed = Boolean(file.name && ALLOWED_RADIOLOGY_EXT.test(file.name));
+  if (!mimeAllowed && !(genericOrEmptyMime && extAllowed)) {
     return "JPG, PNG, WebP yoki PDF fayl tanlang.";
   }
   return file.size > MAX_RADIOLOGY_FILE_BYTES ? "Har bir fayl hajmi 10 MB dan oshmasin." : null;
@@ -42,7 +67,7 @@ export async function prepareRadiologyImages(files: File[]): Promise<string[]> {
   for (const file of files) {
     const error = validateRadiologyFile(file);
     if (error) throw new Error(error);
-    if (file.type === "application/pdf") {
+    if (isPdfRadiologyFile(file)) {
       // Read one extra page to detect overflow instead of silently dropping projections.
       const pages = await pdfToImageBase64Pages(file, MAX_RADIOLOGY_IMAGES + 1);
       if (!pages.length) throw new Error("PDF sahifalarini o'qib bo'lmadi. JPG/PNG tasvir yuklang.");
