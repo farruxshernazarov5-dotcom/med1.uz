@@ -1,3 +1,9 @@
+## 2026-12-05 — Ko‘krak KT bosqichlari
+- [x] KT sahifasida sakkiz anatomik tekshiruv bosqichi, har yuklangan kesim/proyeksiya va asl tasvirni saqlash
+- [x] Barcha tasvirlarni bitta AI so‘roviga yo‘naltirish, real topilmalarni bo‘limlarga ajratish; HU/3D/segmentatsiya da’volarisiz
+- [x] 13 test, hisobda uchta sinov tasviri bilan desktop/mobil sakkiz bosqich, kesim tanlovi va zoom; build OK
+- [ ] Haqiqiy KT bilan klinik AI javobi va APK — haqiqiy tekshiruv tasvirlari va telefon qurilmasi kerak; sun’iy tasvirlar faqat interfeys sinovi uchun ishlatildi
+
 ## 2026-12-03 — Imzolangan Nasiya hujjatlari
 - [x] Bank yaratish/tasdiqlashda hujjat manzilini serverda saqlash; tasdiqlangan shartnoma yopiq arxivda, hujjatlar va to‘lovlarda yuklash/chek
 - [x] Bir martalik xabar mavjud Telegram/push yo‘liga; Telegramsiz push qurilmalari ham qo‘llanadi
