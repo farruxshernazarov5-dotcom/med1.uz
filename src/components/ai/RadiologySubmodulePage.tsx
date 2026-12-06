@@ -79,13 +79,15 @@ export interface RadiologySubmodulePageProps {
   defaultScan: ScanType;
   clinicalPlaceholder?: string;
   chestCtWorkstation?: boolean;
+  abdomenWorkstation?: boolean;
 }
 
 export default function RadiologySubmodulePage({
   functionName, serviceId, title, subtitle, description, gradient,
-  allowedScanTypes, bodyParts, defaultScan, clinicalPlaceholder, chestCtWorkstation = false,
+  allowedScanTypes, bodyParts, defaultScan, clinicalPlaceholder, chestCtWorkstation = false, abdomenWorkstation = false,
 }: RadiologySubmodulePageProps) {
   const { user } = useAuth();
+  const hasWorkstation = chestCtWorkstation || abdomenWorkstation;
   const [step, setStep] = useState<"input" | "results">("input");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -104,7 +106,7 @@ export default function RadiologySubmodulePage({
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   useEffect(() => {
-    if (!chestCtWorkstation) return;
+    if (!hasWorkstation) return;
     let cancelled = false;
     setPreviewImages([]);
     setImageViews([]);
@@ -119,7 +121,7 @@ export default function RadiologySubmodulePage({
       if (!cancelled) toast({ title: "Tasvir ochilmadi", description: error instanceof Error ? error.message : "Faylni qayta tanlang", variant: "destructive" });
     }).finally(() => { if (!cancelled) setPreviewLoading(false); });
     return () => { cancelled = true; };
-  }, [uploadedFiles, chestCtWorkstation]);
+  }, [uploadedFiles, hasWorkstation]);
   useEffect(() => () => { if (filePreview?.startsWith("blob:")) URL.revokeObjectURL(filePreview); }, [filePreview]);
   const handleFilesChange = (files: File[]) => {
     setUploadedFiles(files);
@@ -135,10 +137,12 @@ export default function RadiologySubmodulePage({
     if (!uploadedFiles.length) return;
     setIsLoading(true);
     try {
-      const images = chestCtWorkstation && previewImages.length ? previewImages : await prepareRadiologyImages(uploadedFiles);
+      const images = hasWorkstation && previewImages.length ? previewImages : await prepareRadiologyImages(uploadedFiles);
       const body = withLang({
         ...radiologyImagePayload(images),
-        scanType, bodyPart, patientAge, patientGender, clinicalInfo: radiologyClinicalContext(chestCtWorkstation
+        scanType, bodyPart, patientAge, patientGender, clinicalInfo: radiologyClinicalContext(abdomenWorkstation
+          ? `${clinicalInfo}\n${chestCtImageContext(imageViews)}\nTizimli baholang: jigar/o‘t yo‘llari, pankreas/taloq, buyrak/siydik yo‘llari, ichak/appendiks, peritoneum/erkin havo/suyuqlik, mezenteriya, tomirlar, limfa tugunlari va suyaklar. Faqat ko‘rinadigan topilmalarni yozing. MRT ketma-ketligi, KT kontrast fazasi va rentgen proyeksiyasi noma’lum bo‘lsa taxmin qilmang. LI-RADS uchun yetarli fazalar yoki xavf konteksti bo‘lmasa ball bermang.`
+          : chestCtWorkstation
           ? `${clinicalInfo}\n${chestCtImageContext(imageViews)}\nTizimli baholang: tasvir sifati, o‘pka parenximasi, plevra va bo‘shliqlar, traxeya/bronxlar, mediastinum va limfa tugunlari, yurak-tomirlar, suyak/ko‘krak devori. Faqat ko‘rinadigan topilmalarni yozing; cheklangan kesimlar, kontrastsiz tomir bahosi va rentgen/KT farqini qayd eting. Tasvir belgilanmagan bo‘lsa proyeksiyani taxmin qilib qat’iy xulosa bermang.`
           : clinicalInfo, scanType),
       });
@@ -205,7 +209,7 @@ export default function RadiologySubmodulePage({
   };
 
   return (
-    <div className={`min-h-screen bg-background ${chestCtWorkstation ? "overflow-x-clip" : ""}`}>
+    <div className={`min-h-screen bg-background ${hasWorkstation ? "overflow-x-clip" : ""}`}>
       <Header />
       <Breadcrumb items={[
         { label: "Bosh sahifa", href: "/" },
@@ -228,7 +232,7 @@ export default function RadiologySubmodulePage({
       </section>
 
       <section className="container mx-auto px-4 py-8">
-        <div className={chestCtWorkstation ? "max-w-6xl mx-auto" : "max-w-4xl mx-auto"}>
+        <div className={hasWorkstation ? "max-w-6xl mx-auto" : "max-w-4xl mx-auto"}>
           <AIAccessBanner serviceId={serviceId} serviceName={title} />
 
           <RadiologyOnboardingModal
@@ -328,20 +332,20 @@ export default function RadiologySubmodulePage({
                 <RadiologyImageUpload files={uploadedFiles} onChange={handleFilesChange} disabled={isLoading} />
               </div>
 
-              <Button onClick={handleAnalyze} disabled={!uploadedFiles.length || isLoading || previewLoading || (chestCtWorkstation && !previewImages.length)} size="lg" className="w-full">
+              <Button onClick={handleAnalyze} disabled={!uploadedFiles.length || isLoading || previewLoading || (hasWorkstation && !previewImages.length)} size="lg" className="w-full">
                 {isLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Tahlil qilinmoqda...</> : <><Sparkles className="w-4 h-4 mr-2" /> AI tahlil boshlash (25 Med Coin)</>}
               </Button>
             </div>
           )}
 
-          {chestCtWorkstation && <Suspense fallback={<p className="text-sm text-muted-foreground py-4">KT ko‘rinishi tayyorlanmoqda...</p>}>
-            <ChestCtWorkstation images={step === "results" ? reportImages : previewImages} views={imageViews} loading={isLoading || previewLoading} analysis={analysis}
+          {hasWorkstation && <Suspense fallback={<p className="text-sm text-muted-foreground py-4">KT ko‘rinishi tayyorlanmoqda...</p>}>
+            <ChestCtWorkstation anatomy={abdomenWorkstation ? "abdomen" : "chest"} images={step === "results" ? reportImages : previewImages} views={imageViews} loading={isLoading || previewLoading} analysis={analysis}
               onViewChange={(index, value) => setImageViews(previous => previous.map((view, i) => i === index ? value : view))} />
           </Suspense>}
 
           {step === "results" && analysis && (
             <div className="space-y-4">
-              {!chestCtWorkstation && <RadiologyProjectionGallery images={reportImages} />}
+              {!hasWorkstation && <RadiologyProjectionGallery images={reportImages} />}
               {(() => {
                 const rc = riskConfig[analysis.overallAssessment.riskLevel] ?? riskConfig.attention;
                 const RIcon = rc.icon;

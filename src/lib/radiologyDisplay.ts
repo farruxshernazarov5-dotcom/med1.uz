@@ -1,0 +1,38 @@
+/** Display-only intensity processing. Never identifies organs, lesions or HU. */
+export interface DisplayStage {
+  id: string; title: string; target: string; contrast: number; brightness: number; terms: readonly string[];
+}
+
+export const ABDOMEN_VIEWS = ["Belgilanmagan", "Aksial", "Koronal", "Sagittal", "KT kontrastsiz", "KT arterial faza", "KT portal-venoz faza", "KT kechikkan faza", "MRT T1", "MRT T2", "MRT DWI", "MRT ADC", "MRCP", "AP yotgan rentgen", "AP tik rentgen", "Yon rentgen", "Chap yon dekubitus rentgen"] as const;
+
+export const ABDOMEN_STAGES: readonly DisplayStage[] = [
+  { id: "original", title: "Asl tasvir va sifat", target: "Kesim, tekshiruv turi va kontrast fazasi", contrast: 1, brightness: 0, terms: [] },
+  { id: "liver", title: "Jigar va o‘t yo‘llari", target: "Jigar, o‘t pufagi va o‘t yo‘llarining bahosi", contrast: 1.25, brightness: 10, terms: ["jigar", "liver", "hep", "biliar", "o‘t", "o't", "печен", "желч"] },
+  { id: "pancreas", title: "Pankreas va taloq", target: "Oshqozon osti bezi, taloq va atrof to‘qimalar", contrast: 1.4, brightness: 4, terms: ["pank", "pancr", "taloq", "splen", "поджел", "селез"] },
+  { id: "kidney", title: "Buyrak va siydik yo‘llari", target: "Buyraklar, siydik yo‘llari, tosh va kengayish", contrast: 1.5, brightness: -8, terms: ["buyrak", "kidney", "renal", "ureter", "siydik", "поч", "моч"] },
+  { id: "bowel", title: "Ichak va havo", target: "Ichak devori, appendiks, tutilish va havo", contrast: 1.65, brightness: -12, terms: ["ichak", "bowel", "intestin", "append", "divert", "киш"] },
+  { id: "cavity", title: "Qorin bo‘shlig‘i", target: "Peritoneum, suyuqlik, erkin havo va mezenteriya", contrast: 1.35, brightness: 15, terms: ["periton", "ascit", "astsit", "suyuqlik", "havo", "mezenter", "mesent", "брюш", "жидк"] },
+  { id: "vessels", title: "Tomir, to‘qima va suyak", target: "Aorta, limfa tugunlari, yumshoq to‘qima va suyaklar", contrast: 1.8, brightness: -15, terms: ["aort", "tomir", "vasc", "limf", "lymph", "suyak", "bone", "сосуд", "кост"] },
+  { id: "summary", title: "Xulosa va tavsiyalar", target: "Barcha kesimlar va proyeksiyalarni birgalikda baholash", contrast: 1, brightness: 0, terms: [] },
+];
+
+export type DisplayLayer = "enhanced" | "contours" | "intensity";
+
+export function renderDisplayPixels(source: Uint8ClampedArray, width: number, height: number, stage: DisplayStage, layer: DisplayLayer, color: readonly number[]): Uint8ClampedArray {
+  if (source.length !== width * height * 4) throw new Error("Tasvir o‘lchami mos emas");
+  if (stage.id === "original") return new Uint8ClampedArray(source);
+  const out = new Uint8ClampedArray(source);
+  const gray = new Float32Array(width * height);
+  for (let p = 0; p < gray.length; p++) gray[p] = source[p * 4] * .299 + source[p * 4 + 1] * .587 + source[p * 4 + 2] * .114;
+  for (let p = 0; p < gray.length; p++) {
+    const i = p * 4;
+    const value = Math.max(0, Math.min(255, (gray[p] - 128) * stage.contrast + 128 + stage.brightness));
+    const x = p % width, y = Math.floor(p / width);
+    const edge = x > 0 && y > 0 && x < width - 1 && y < height - 1
+      ? Math.min(1, Math.hypot(gray[p + 1] - gray[p - 1], gray[p + width] - gray[p - width]) / 100) : 0;
+    // Colour encodes brightness or edge strength, not clinical probability.
+    const mix = layer === "contours" ? edge * .9 : layer === "intensity" ? value / 255 * .75 : 0;
+    for (let c = 0; c < 3; c++) out[i + c] = Math.round(value * (1 - mix) + (color[c] ?? value) * mix);
+  }
+  return out;
+}

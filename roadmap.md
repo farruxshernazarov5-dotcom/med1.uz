@@ -1,3 +1,8 @@
+## 2026-12-06 — Qorin va ko‘krak tasvir qatlamlari
+- [x] Qorin bo‘shlig‘i uchun anatomik bosqichlar va ko‘p kesim/proyeksiya oynasi
+- [x] Ko‘krak va qorin bosqichlarida haqiqiy tasvir piksellaridan ko‘rinadigan, diagnostik bo‘lmagan qatlamlar va asl tasvir bilan taqqoslash
+- [x] 17 test, hisobda 1280/390px sakkiz bosqich, kontur/intensivlik, taqqoslash, zoom, ikki tasvir va proyeksiya; build OK. Sun’iy tasvirlar bilan interfeys tekshirildi; klinik tekshiruv/APK sinovi alohida qoladi.
+
 ## 2026-12-05 — Ko‘krak KT bosqichlari
 - [x] KT sahifasida sakkiz anatomik tekshiruv bosqichi, har yuklangan kesim/proyeksiya va asl tasvirni saqlash
 - [x] Barcha tasvirlarni bitta AI so‘roviga yo‘naltirish, real topilmalarni bo‘limlarga ajratish; HU/3D/segmentatsiya da’volarisiz
