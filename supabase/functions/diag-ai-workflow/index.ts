@@ -35,8 +35,13 @@ Deno.serve(async (req) => {
 
     // SSRF protection: only allow image_url from Supabase storage origin
     if (image_url && typeof image_url === "string") {
-      const allowed = (Deno.env.get("SUPABASE_URL") || "");
-      if (!image_url.startsWith(allowed) && !image_url.startsWith("https://wiqcfyecdmararxqdmfk.supabase.co")) {
+      let okUrl = false;
+      try {
+        const u = new URL(image_url);
+        const base = new URL(Deno.env.get("SUPABASE_URL") || "https://wiqcfyecdmararxqdmfk.supabase.co");
+        okUrl = u.protocol === "https:" && u.origin === base.origin && u.pathname.startsWith("/storage/v1/object/") && !u.username && !u.password;
+      } catch { okUrl = false; }
+      if (!okUrl || image_url.length > 2048) {
         return new Response(JSON.stringify({ error: "image_url manbai ruxsat etilmagan" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

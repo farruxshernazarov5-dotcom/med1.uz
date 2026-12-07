@@ -1,7 +1,7 @@
 import { sanitizeChatMessages } from "../_shared/sanitize-messages.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { createAiUsageEvent, estimateTokensFromMessages } from "../_shared/ai-access.ts";
+import { enforceAiAccess, estimateTokensFromMessages } from "../_shared/ai-access.ts";
 import { instrumentJson, instrumentError, statusFromHttp } from "../_shared/ai-instrument.ts";
 
 const corsHeaders = {
@@ -15,20 +15,13 @@ serve(async (req) => {
   let __usageId: string | null = null;
 
   try {
-    // Require authentication — burns LOVABLE AI credits
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Tizimga kirish talab qilinadi" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const access = await enforceAiAccess(req, "dental-ai-chat");
+    if (!access.allowed) {
+      return new Response(JSON.stringify({ error: access.error }), {
+        status: access.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const _admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: _u } = await _admin.auth.getUser(authHeader.replace("Bearer ", ""));
-    if (!_u?.user) {
-      return new Response(JSON.stringify({ error: "Sessiya yaroqsiz" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    __usageId = access.usageId ?? null;
 
     const { messages, mode } = await req.json();
 
@@ -40,7 +33,6 @@ serve(async (req) => {
       : mode === "diagnosis"
       ? `Sen dental rentgen tahlilchi AI san. Tish rentgen tasviri tavsifi asosida mumkin bo'lgan muammolarni aniqla: kariyes, periodontit, suyak yo'qolishi, kista, impaksiya va h.k. Natijalarni tish raqami bilan ko'rsat (FDI tizimi). Har doim ogohlantirishlarni qo'sh.`
       : `Sen stomatologiya bo'yicha AI yordamchisan. Tish davolash, dori tavsiyalari, bemor savollari va klinik qarorlar bo'yicha professional maslahat berasan. Javoblaringni o'zbek tilida ber. Har doim: "Bu AI tavsiyasi" degan ogohlantirishni qo'sh.`;
-    __usageId = await createAiUsageEvent({ userId: _u.user.id, serviceId: "dental-ai-chat", req, model: "google/gemini-2.5-flash" });
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

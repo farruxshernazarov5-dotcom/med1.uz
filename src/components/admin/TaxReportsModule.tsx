@@ -1,3 +1,5 @@
+import { csvCell } from "@/lib/csvSafe";
+const escapeHtml = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -224,7 +226,7 @@ const TaxReportsModule = () => {
     const body = rows.map(r => [r.source, r.method || "", r.count, r.amount]);
     body.push(["JAMI AYLANMA", "", rows.reduce((s, r) => s + r.count, 0), totals.revenue] as any);
     body.push([`AYLANMA SOLIG'I (${rate}%)`, "", "", totals.tax] as any);
-    const csv = [header, ...body].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = [header, ...body].map(r => r.map(v => csvCell(v)).join(",")).join("\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -273,8 +275,8 @@ const TaxReportsModule = () => {
           <th style="text-align:right;padding:6px;border:1px solid #e2e8f0">Operatsiya</th>
           <th style="text-align:right;padding:6px;border:1px solid #e2e8f0">Summa (so'm)</th>
         </tr></thead><tbody>${rows.map(r => `<tr>
-          <td style="padding:6px;border:1px solid #e2e8f0">${r.source}</td>
-          <td style="padding:6px;border:1px solid #e2e8f0">${r.method || "—"}</td>
+          <td style="padding:6px;border:1px solid #e2e8f0">${escapeHtml(r.source)}</td>
+          <td style="padding:6px;border:1px solid #e2e8f0">${escapeHtml(r.method || "—")}</td>
           <td style="padding:6px;border:1px solid #e2e8f0;text-align:right">${r.count}</td>
           <td style="padding:6px;border:1px solid #e2e8f0;text-align:right"><b>${fmt(r.amount)}</b></td>
         </tr>`).join("")}</tbody></table>`;
