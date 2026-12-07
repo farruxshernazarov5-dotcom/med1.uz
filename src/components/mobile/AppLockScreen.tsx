@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  blockedUntil, disableLock, getLockSettings, markHidden, remainingAttempts, shouldLockOnResume,
+  blockedUntil, disableLock, setAppLocked, getLockSettings, markHidden, remainingAttempts, shouldLockOnResume,
   unlockWithBiometric, verifyLockSecret, type LockSettings,
 } from "@/lib/appLock";
 import { PatternPad, PinPad } from "./LockPads";
@@ -38,6 +38,8 @@ export const AppLockScreen = () => {
 
   const active = locked && !!user && settings.method !== "none";
   useSecureScreen(active);
+  useEffect(() => { setAppLocked(active); }, [active]);
+  useEffect(() => () => setAppLocked(false), []);
   useEffect(() => { if (active && settings.biometric && mode === "bio" && !blockedUntil()) void tryBio(); }, [active, settings.biometric, mode, tryBio]);
   useEffect(() => {
     if (!blocked) return;

@@ -164,3 +164,10 @@ if (typeof document !== "undefined") {
     return origClick.call(this);
   };
 }
+
+/** Shared locked state so app screens unmount (and stop loading data) while the lock is shown. */
+let appLockedNow = typeof window !== "undefined" && getLockSettings().method !== "none";
+const lockListeners = new Set<() => void>();
+export const setAppLocked = (v: boolean) => { if (appLockedNow !== v) { appLockedNow = v; lockListeners.forEach((l) => l()); } };
+export const subscribeAppLocked = (l: () => void) => { lockListeners.add(l); return () => { lockListeners.delete(l); }; };
+export const getAppLocked = () => appLockedNow;

@@ -158,6 +158,15 @@ import ReferralCapture from "./components/referral/ReferralCapture";
 const YandexAdsManager = lazy(() => import("./components/ads/YandexAdsManager"));
 const AIDiagnosticsPanel = lazy(() => import("./components/AIDiagnosticsPanel"));
 import SubdomainRouter from "./components/SubdomainRouter";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { getAppLocked, subscribeAppLocked } from "./lib/appLock";
+
+/** Keeps every screen unmounted while the app lock is shown, so private data is not loaded behind it. */
+const AppLockGate = ({ children }: { children: ReactNode }) => {
+  const locked = useSyncExternalStore(subscribeAppLocked, getAppLocked, () => false);
+  const { pathname } = useLocation();
+  return locked && !inClickSession(pathname) ? null : <>{children}</>;
+};
 const MobileAppShell = lazy(() => import("./components/mobile/MobileAppShell"));
 const LaunchSplash = lazy(() => import("./components/mobile/LaunchSplash"));
 const AIServiceHelpButton = lazy(() => import("./components/AIServiceHelpButton"));
@@ -205,7 +214,7 @@ const App = () => (
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <ClickMiniAppReady />
-              <Routes>
+              <AppLockGate><Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/click" element={<ClickMiniAppPage />} />
                 <Route path="/click/profile" element={<MobileProfilePage click />} />
@@ -355,7 +364,7 @@ const App = () => (
                 <Route path="/sponsor/:slug" element={<SponsorProfilePage />} />
                 <Route path="/.lovable/oauth/consent" element={<OAuthConsentPage />} />
                 <Route path="*" element={<NotFound />} />
-              </Routes>
+              </Routes></AppLockGate>
             </Suspense>
           </ErrorBoundary>
           </CreditProvider>

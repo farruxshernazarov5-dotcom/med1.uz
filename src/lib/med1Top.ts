@@ -170,7 +170,7 @@ export interface TopAdsFilter {
 
 export const fetchTopAds = async (f: TopAdsFilter = {}): Promise<AdCampaign[]> => {
   let q = supabase
-    .from("med1_ad_campaigns")
+    .from("med1_ad_campaigns_public")
     .select("*, med1_ad_placements(code, name_uz, name_ru, name_en, category)")
     .eq("status", "active");
 

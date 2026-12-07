@@ -12920,6 +12920,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "med1_ad_bids_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "med1_ad_campaigns_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "med1_ad_bids_placement_id_fkey"
             columns: ["placement_id"]
             isOneToOne: false
@@ -13088,6 +13095,13 @@ export type Database = {
             referencedRelation: "med1_ad_campaigns"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "med1_ad_events_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "med1_ad_campaigns_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       med1_ad_placements: {
@@ -13186,6 +13200,13 @@ export type Database = {
             columns: ["campaign_id"]
             isOneToOne: false
             referencedRelation: "med1_ad_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "med1_ad_revshare_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "med1_ad_campaigns_public"
             referencedColumns: ["id"]
           },
         ]
@@ -19005,6 +19026,111 @@ export type Database = {
       }
     }
     Views: {
+      med1_ad_campaigns_public: {
+        Row: {
+          address: string | null
+          bid_amount: number | null
+          brand_name: string | null
+          clicks: number | null
+          created_at: string | null
+          description: string | null
+          duration_days: number | null
+          end_date: string | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string | null
+          impressions: number | null
+          instagram_url: string | null
+          lat: number | null
+          lng: number | null
+          logo_url: string | null
+          owner_id: string | null
+          phone: string | null
+          placement_id: string | null
+          region: string | null
+          specialty: string | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["med1_ad_status"] | null
+          telegram_url: string | null
+          title: string | null
+          top_rank: number | null
+          updated_at: string | null
+          website_url: string | null
+          youtube_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          bid_amount?: number | null
+          brand_name?: string | null
+          clicks?: number | null
+          created_at?: string | null
+          description?: string | null
+          duration_days?: number | null
+          end_date?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string | null
+          impressions?: number | null
+          instagram_url?: string | null
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          placement_id?: string | null
+          region?: string | null
+          specialty?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["med1_ad_status"] | null
+          telegram_url?: string | null
+          title?: string | null
+          top_rank?: number | null
+          updated_at?: string | null
+          website_url?: string | null
+          youtube_url?: string | null
+        }
+        Update: {
+          address?: string | null
+          bid_amount?: number | null
+          brand_name?: string | null
+          clicks?: number | null
+          created_at?: string | null
+          description?: string | null
+          duration_days?: number | null
+          end_date?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string | null
+          impressions?: number | null
+          instagram_url?: string | null
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          placement_id?: string | null
+          region?: string | null
+          specialty?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["med1_ad_status"] | null
+          telegram_url?: string | null
+          title?: string | null
+          top_rank?: number | null
+          updated_at?: string | null
+          website_url?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "med1_ad_campaigns_placement_id_fkey"
+            columns: ["placement_id"]
+            isOneToOne: false
+            referencedRelation: "med1_ad_placements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referral_leaderboard: {
         Row: {
           org_role: string | null

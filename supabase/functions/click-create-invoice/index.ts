@@ -82,7 +82,19 @@ Deno.serve(async (req) => {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const amount = priced.amount;
+    let amount = priced.amount;
+    if (purpose === "doctor_appointment") {
+      const { data: appt } = reference_id && /^[0-9a-f-]{36}$/i.test(reference_id)
+        ? await admin.from("doctor_ext_appointments").select("patient_id, price, payment_status").eq("id", reference_id).maybeSingle()
+        : { data: null };
+      const apptPrice = Number(appt?.price);
+      if (!appt || appt.patient_id !== userId || !(apptPrice > 0) || appt.payment_status === "paid") {
+        return new Response(JSON.stringify({ error: "Qabul topilmadi yoki to'lab bo'lmaydi" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      amount = apptPrice;
+    }
     const pkg = priced.packageId ? { id: priced.packageId } : null;
 
     const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();

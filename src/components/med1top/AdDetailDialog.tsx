@@ -54,7 +54,7 @@ const AdDetailDialog = ({ ad, lang, open, onOpenChange }: Props) => {
     trackAdEvent(ad.id, "profile");
     let alive = true;
     void supabase
-      .from("med1_ad_campaigns")
+      .from("med1_ad_campaigns_public")
       .select("impressions, clicks")
       .eq("id", ad.id)
       .maybeSingle()
