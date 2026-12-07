@@ -119,7 +119,9 @@ serve(async (req) => {
       analysis = { specialties: ["Terapevt"], possible_conditions: [], urgency: "low", summary: "Umumiy ko'rik uchun terapevtga murojaat qiling.", questions_for_doctor: [] };
     }
 
-    const specialties: string[] = Array.isArray(analysis.specialties) ? analysis.specialties.slice(0, 5) : [];
+    const specialties: string[] = (Array.isArray(analysis.specialties) ? analysis.specialties : [])
+      .map((s: unknown) => String(s ?? "").replace(/[^\p{L}\p{N} '‘’ʼ-]/gu, "").trim().slice(0, 60))
+      .filter(Boolean).slice(0, 5);
     if (age != null && age < 18 && !specialties.includes("Pediatr")) specialties.unshift("Pediatr");
     if (specialties.length === 0) specialties.push("Terapevt");
 

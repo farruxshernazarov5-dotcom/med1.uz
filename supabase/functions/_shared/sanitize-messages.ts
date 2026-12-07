@@ -17,7 +17,8 @@ function cleanContent(content: unknown): string | Part[] | null {
           parts.push({ type: "text", text: part.text.slice(0, MAX_TEXT) });
         } else if (
           part.type === "image_url" &&
-          part.image_url && typeof (part.image_url as any).url === "string"
+          part.image_url && typeof (part.image_url as any).url === "string" &&
+          /^data:image\/(png|jpe?g|webp|gif|heic|heif);base64,/.test((part.image_url as any).url) && (part.image_url as any).url.length < 12_000_000
         ) {
           parts.push({ type: "image_url", image_url: { url: (part.image_url as any).url } });
         }

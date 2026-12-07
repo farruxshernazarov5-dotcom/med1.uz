@@ -107,6 +107,11 @@ Deno.serve(async req=>{
     base=priced.amount; packageId=['med_coin','ai_credits','ai_subscription','org_med_coin'].includes(kind)?priced.packageId:null;
    }
    if(!Number.isSafeInteger(base)||base<=0||base>100_000_000) return json({error:'Xizmat narxi noto‘g‘ri'},400);
+   // The Nasiya buyer must be the signed-in account holder: bind the phone to the account.
+   const digits=(v:unknown)=>String(v??'').replace(/\D/g,'').slice(-9);
+   const {data:prof}=await admin.from('profiles').select('phone').eq('user_id',user.id).maybeSingle();
+   const owned=[digits(prof?.phone),digits(user.phone)].filter((d)=>d.length===9);
+   if(!owned.includes(digits(body.phone))) return json({error:'Nasiya faqat hisobingizga bog‘langan telefon raqami bilan rasmiylashtiriladi. Profilda telefon raqamingizni tasdiqlang.',code:'PHONE_NOT_OWNED'},403);
    const buyer=await call('/api/v1/buyers/check-status',{phone:Number(body.phone.replace('+',''))});
    if(!buyer.ok) return json({error:'Bank telefon raqamini tekshira olmadi. Telefon va Nasiya ulanishini tekshiring.'},400);
    if(!eligibleNasiyaBuyer(buyer.data??{})) return json({error:'Bank tasdig‘i yoki Nasiya limiti yetarli emas.',registration_url:nasiyaWebview(buyer.data?.webview)},400);

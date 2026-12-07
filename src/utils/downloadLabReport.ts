@@ -108,7 +108,7 @@ export const downloadLabReportPDF = (data: LabReportData) => {
 ${data.verificationCode ? `
 <div class="qr-section">
   <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(`https://med1-uz.lovable.app/verify/${data.verificationCode}`)}" alt="QR Verification" />
-  <p style="font-size:10px;color:#666;margin-top:4px;">Tekshirish kodi: ${data.verificationCode.slice(0, 8)}...</p>
+  <p style="font-size:10px;color:#666;margin-top:4px;">Tekshirish kodi: ${esc(data.verificationCode.slice(0, 8))}...</p>
 </div>` : ""}
 <div class="footer">
   <p>🏥 Med1.uz — O'zbekistonning #1 tibbiy platformasi</p>

@@ -209,11 +209,7 @@ serve(async (req) => {
     // 7. Bump impressions
     if (promotions.length) {
       const ids = promotions.map((p: any) => p.id);
-      await supabase.rpc("increment_promo_impressions", { _ids: ids }).catch(() => null);
-      // Fallback raw update
-      for (const p of promotions) {
-        await supabase.from("promotions").update({ view_count: (p.view_count || 0) + 1 }).eq("id", p.id);
-      }
+      await supabase.rpc("increment_promo_impressions", { _ids: ids });
     }
 
     await instrumentJson(aiData, __usageId, __start, estimateTokensFromMessages([{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: input_text.trim().slice(0, 1500) }]), content);

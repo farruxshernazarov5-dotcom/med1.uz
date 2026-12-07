@@ -27,10 +27,14 @@ Deno.serve(async (req) => {
       .eq("token", token)
       .is("used_at", null)
       .gt("expires_at", new Date().toISOString())
-      .select("user_id")
+      .select("user_id, session_id")
       .maybeSingle();
-    if (error) return j({ error: error.message }, 500);
+    if (error) return j({ error: "redeem_failed" }, 500);
     if (!row) return j({ error: "token_expired_or_used" }, 410);
+    // The issuing session must still be signed in; signing out revokes pending codes.
+    if (!row.session_id) return j({ error: "token_expired_or_used" }, 410);
+    const { data: active } = await admin.rpc("device_link_session_active", { _session_id: row.session_id, _user_id: row.user_id });
+    if (active !== true) return j({ error: "token_expired_or_used" }, 410);
 
     const { data: userData, error: userErr } = await admin.auth.admin.getUserById(row.user_id);
     if (userErr || !userData?.user?.email) return j({ error: "user_not_found" }, 404);

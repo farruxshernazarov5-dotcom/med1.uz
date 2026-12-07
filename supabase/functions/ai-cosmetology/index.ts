@@ -174,6 +174,9 @@ Kundalik tartib tavsiyalari`;
 
     let formattedMessages: any[] = sanitizeChatMessages(messages);
     
+    if (photoBase64 && (typeof photoBase64 !== "string" || !/^data:image\/(png|jpe?g|webp|heic|heif);base64,[A-Za-z0-9+/=]+$/.test(photoBase64) || photoBase64.length > 12_000_000)) {
+      return new Response(JSON.stringify({ error: "Rasm formati noto'g'ri" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     if (photoBase64 && formattedMessages.length > 0) {
       const lastMessage = formattedMessages[formattedMessages.length - 1];
       if (lastMessage.role === "user") {

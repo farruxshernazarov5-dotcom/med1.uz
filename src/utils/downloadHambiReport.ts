@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csvSafe";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 
@@ -173,10 +174,7 @@ export async function downloadHambiReport(d: HambiReportData): Promise<void> {
 }
 
 export function downloadCSV(filename: string, headers: string[], rows: (string | number)[][]) {
-  const esc = (s: any) => {
-    const v = String(s ?? "");
-    return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-  };
+  const esc = (s: any) => csvCell(s);
   const csv = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);

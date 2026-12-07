@@ -33,7 +33,13 @@ Deno.serve(async (req) => {
     const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     const expires_at = new Date(Date.now() + TTL_SECONDS * 1000).toISOString();
 
-    const { error } = await admin.from("device_link_tokens").insert({ token, user_id: u.user.id, expires_at, source_slug });
+    let session_id: string | null = null;
+    try {
+      const payload = JSON.parse(atob(auth.replace(/^Bearer\s+/i, "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      session_id = typeof payload.session_id === "string" ? payload.session_id : null;
+    } catch { session_id = null; }
+    if (!session_id) return j({ error: "session_required" }, 401);
+    const { error } = await admin.from("device_link_tokens").insert({ token, user_id: u.user.id, expires_at, source_slug, session_id });
     if (error) return j({ error: error.message }, 500);
     return j({ token, expires_at, ttl: TTL_SECONDS });
   } catch (e: any) {

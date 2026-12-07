@@ -5291,6 +5291,7 @@ export type Database = {
         Row: {
           created_at: string
           expires_at: string
+          session_id: string | null
           source_slug: string | null
           token: string
           used_at: string | null
@@ -5300,6 +5301,7 @@ export type Database = {
         Insert: {
           created_at?: string
           expires_at: string
+          session_id?: string | null
           source_slug?: string | null
           token: string
           used_at?: string | null
@@ -5308,6 +5310,7 @@ export type Database = {
         Update: {
           created_at?: string
           expires_at?: string
+          session_id?: string | null
           source_slug?: string | null
           token?: string
           used_at?: string | null
@@ -19551,6 +19554,10 @@ export type Database = {
           usage_id: string
         }[]
       }
+      device_link_session_active: {
+        Args: { _session_id: string; _user_id: string }
+        Returns: boolean
+      }
       document_pin_value: {
         Args: { _code: string; _kind: string }
         Returns: string
@@ -19729,6 +19736,10 @@ export type Database = {
       }
       increment_knowledge_view: {
         Args: { _article_id: string }
+        Returns: undefined
+      }
+      increment_promo_impressions: {
+        Args: { _ids: string[] }
         Returns: undefined
       }
       insert_security_log: {

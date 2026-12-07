@@ -19,10 +19,12 @@ export function safeReturnUrl(raw: unknown, fallback = "https://med1.uz/payment/
   try {
     const u = new URL(value);
     const host = u.hostname.toLowerCase();
-    const isLocal = host === "localhost" || host === "127.0.0.1";
-    if (u.protocol !== "https:" && !isLocal) return null;
-    const isAllowedLovable = host.endsWith(".lovable.app") || host.endsWith(".lovableproject.com");
-    if (!isLocal && !ALLOWED_RETURN_HOSTS.has(host) && !isAllowedLovable) return null;
+    if (u.protocol !== "https:" || u.username || u.password) return null;
+    // Only this project's own Lovable preview/published hosts are accepted.
+    const PROJECT_ID = "89a5c0ff-a25e-4201-b8e8-56f5f02a2027";
+    const isAllowedLovable = host === "med1-uz.lovable.app" ||
+      ((host.endsWith(".lovable.app") || host.endsWith(".lovableproject.com")) && host.includes(PROJECT_ID));
+    if (!ALLOWED_RETURN_HOSTS.has(host) && !isAllowedLovable) return null;
     return u.toString();
   } catch {
     return null;

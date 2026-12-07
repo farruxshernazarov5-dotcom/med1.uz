@@ -168,14 +168,12 @@ serve(async (req) => {
     });
 
     const result = await res.json();
-    console.log("Telegram gateway response:", JSON.stringify(result));
-
     if (!res.ok) {
-      console.error(`Telegram gateway error [${res.status}]:`, JSON.stringify(result));
-      throw new Error(`Telegram API call failed [${res.status}]: ${JSON.stringify(result)}`);
+      console.error(`Telegram gateway error [${res.status}]`, result?.description ?? "");
+      throw new Error(`Telegram API call failed [${res.status}]`);
     }
 
-    return new Response(JSON.stringify({ success: true, result }), {
+    return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

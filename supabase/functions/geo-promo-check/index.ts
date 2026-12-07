@@ -138,10 +138,7 @@ serve(async (req) => {
         channel: "web", message: m.message,
       })));
       // Bump promo view_count
-      for (const m of top) {
-        const { data: pr } = await supabase.from("promotions").select("view_count").eq("id", m.promo_id).single();
-        await supabase.from("promotions").update({ view_count: (pr?.view_count || 0) + 1 }).eq("id", m.promo_id);
-      }
+      await supabase.rpc("increment_promo_impressions", { _ids: top.map((m) => m.promo_id) });
     }
 
     return new Response(JSON.stringify({
