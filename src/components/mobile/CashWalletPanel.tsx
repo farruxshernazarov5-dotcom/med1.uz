@@ -243,7 +243,7 @@ export default function CashWalletPanel(){
                       <p className={`font-bold ${PLUS.includes(t.kind)?'text-medical-green':'text-foreground'}`}>{PLUS.includes(t.kind)?'+':'−'}{Number(t.amount).toLocaleString('uz-UZ')}</p>
                       <p className="text-[11px] text-muted-foreground">{Number(t.balance_after).toLocaleString('uz-UZ')} so‘m</p>
                     </div>
-                    <Button variant="ghost" size="icon" aria-label="Chekni yuklab olish" onClick={()=>void downloadPaymentReceipt({paymentId:t.payment_id??t.id,amount:Number(t.amount),currency:'UZS',purpose:'cash_wallet_'+t.kind,purposeLabel:KIND[t.kind]??t.kind,provider:t.provider??'med_all',referenceId:card?`•••• ${card.slice(12)}`:null,paidAt:new Date(t.created_at),payerName:ownerName||user?.user_metadata?.full_name,payerEmail:user?.email,serviceName:party||t.description||KIND[t.kind],billingCycle:'one_time',format:'both'})}><Download/></Button>
+                    <Button variant="ghost" size="icon" aria-label="Chekni yuklab olish" onClick={()=>void downloadPaymentReceipt({paymentId:t.payment_id??t.id,amount:Number(t.amount),currency:'UZS',purpose:'cash_wallet_'+t.kind,purposeLabel:KIND[t.kind]??t.kind,provider:t.provider??'med_all',referenceId:card?`•••• ${card.slice(12)}`:null,paidAt:new Date(t.created_at),payerName:ownerName||user?.user_metadata?.full_name,payerEmail:user?.email,serviceName:party||t.description||KIND[t.kind],billingCycle:'one_time',format:'both'}).catch((error)=>toast.error(error instanceof Error?error.message:'Chek saqlanmadi'))}><Download/></Button>
                   </div>
                 </article>
               );

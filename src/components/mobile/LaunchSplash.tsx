@@ -3,12 +3,13 @@ import logo from "@/assets/logo.webp";
 import { isNativeApp } from "@/lib/nativeApp";
 
 const SESSION_KEY = "med1_splash_seen";
-const DURATION = 5200;
+const DURATION = 2500;
 
 /**
  * Animated launch screen: pulse rings, ECG trace drawing in, logo assembling
  * with a glow, then the wordmark letters rising. Shown on every native launch
- * and once per browser session on the web; respects reduced motion.
+ * and once per browser session on the web; respects reduced motion. The main
+ * animation lasts 2.5 seconds and the lightweight canvas is capped at 30 fps.
  */
 export default function LaunchSplash() {
   const [phase, setPhase] = useState<"show" | "leave" | "done">(() => {
@@ -78,7 +79,7 @@ function PlexusCanvas() {
   useEffect(() => {
     const c = ref.current; if (!c) return;
     const ctx = c.getContext("2d"); if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let w = 0, h = 0, raf = 0;
     type N = { x: number; y: number; vx: number; vy: number; r: number };
     let nodes: N[] = [];
@@ -86,7 +87,7 @@ function PlexusCanvas() {
       w = window.innerWidth; h = window.innerHeight;
       c.width = w * dpr; c.height = h * dpr; c.style.width = w + "px"; c.style.height = h + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(90, Math.round((w * h) / 9000));
+      const count = Math.min(36, Math.round((w * h) / 18000));
       nodes = Array.from({ length: count }, () => ({
         x: Math.random() * w, y: Math.random() * h,
         vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5,
@@ -94,8 +95,12 @@ function PlexusCanvas() {
       }));
     };
     resize(); window.addEventListener("resize", resize);
-    const maxD = 140;
-    const tick = () => {
+    const maxD = 120;
+    const maxDSquared = maxD * maxD;
+    let lastFrame = -34;
+    const tick = (time = 0) => {
+      if (time - lastFrame < 33) { raf = requestAnimationFrame(tick); return; }
+      lastFrame = time;
       ctx.clearRect(0, 0, w, h);
       for (const n of nodes) {
         n.x += n.vx; n.y += n.vy;
@@ -104,15 +109,16 @@ function PlexusCanvas() {
       }
       for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
         const a = nodes[i], b = nodes[j];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < maxD) {
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared < maxDSquared) {
+          const d = Math.sqrt(distanceSquared);
           ctx.strokeStyle = `hsla(172, 90%, 55%, ${(1 - d / maxD) * 0.55})`;
           ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
-      ctx.shadowColor = "hsl(172, 95%, 60%)"; ctx.shadowBlur = 10; ctx.fillStyle = "hsl(172, 95%, 62%)";
+      ctx.fillStyle = "hsl(172, 95%, 62%)";
       for (const n of nodes) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill(); }
-      ctx.shadowBlur = 0;
       raf = requestAnimationFrame(tick);
     };
     tick();

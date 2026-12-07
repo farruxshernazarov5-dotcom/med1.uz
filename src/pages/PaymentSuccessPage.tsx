@@ -10,7 +10,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { getDashboardPath } from "@/lib/dashboard";
 import { downloadPaymentReceipt, type ReceiptFormat } from "@/utils/downloadPaymentReceipt";
 import { formatUzumPaymentError, getPaymentStatusMeta, normalizePaymentStatus } from "@/lib/paymentStatus";
-import { openCheckout, publicOrigin } from "@/lib/nativeApp";
+import { isNativeApp, openCheckout, publicOrigin } from "@/lib/nativeApp";
+import { PAYNET_PAY_URL } from "@/lib/paynetCheckout";
 import { FileText, Printer } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import ServiceProcessing from "@/components/ServiceProcessing";
@@ -112,7 +113,7 @@ const PaymentSuccessPage = () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [paymentId, polls]);
+  }, [paymentId, polls, provider]);
 
   const [downloading, setDownloading] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -129,6 +130,17 @@ const PaymentSuccessPage = () => {
           : "click-create-invoice";
     setRetrying(true);
     try {
+      if (prov === "paynet") {
+        if (isNativeApp()) {
+          await openCheckout(PAYNET_PAY_URL, () => setPolls((value) => value + 1));
+        } else {
+          const popup = window.open(PAYNET_PAY_URL, "_blank", "noopener,noreferrer");
+          if (!popup) throw new Error("Paynet sahifasini ochishga brauzer ruxsat bermadi");
+          toast({ title: "Paynet ochildi", description: "To‘lovni yakunlab shu sahifaga qayting, holat qayta tekshiriladi." });
+          window.addEventListener("focus", () => setPolls((value) => value + 1), { once: true });
+        }
+        return;
+      }
       const meta = (payment.metadata || {}) as Record<string, unknown>;
       const { data, error } = await supabase.functions.invoke(fnName, {
         body: {

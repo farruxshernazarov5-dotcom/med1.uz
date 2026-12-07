@@ -1,3 +1,6 @@
+import { saveDeviceFiles } from "@/lib/deviceFiles";
+import { downloadPaymentReceipt } from "@/utils/downloadPaymentReceipt";
+
 export interface InvoiceData {
   invoiceNumber: string;
   userName: string;
@@ -157,17 +160,27 @@ function esc(text: string): string {
   return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function downloadInvoicePDF(data: InvoiceData) {
-  const html = generateInvoiceHTML(data);
-  const blob = new Blob([html], { type: "text/html" });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, "_blank");
-  if (win) {
-    win.onload = () => setTimeout(() => win.print(), 500);
-  }
+export async function downloadInvoicePDF(data: InvoiceData) {
+  const paidAt = new Date(data.paidAt || data.createdAt || new Date().toISOString());
+  await downloadPaymentReceipt({
+    paymentId: data.invoiceNumber,
+    amount: Number(data.amount),
+    currency: "UZS",
+    purpose: data.serviceType,
+    purposeLabel: data.serviceType,
+    provider: data.paymentMethod,
+    status: data.status,
+    referenceId: data.invoiceNumber,
+    paidAt,
+    payerName: data.userName,
+    payerEmail: data.userEmail,
+    serviceName: data.serviceName,
+    verifyUrl: `https://med1.uz/report/${encodeURIComponent(data.invoiceNumber)}`,
+    format: "a4",
+  });
 }
 
-export function downloadInvoiceTxt(data: InvoiceData) {
+export async function downloadInvoiceTxt(data: InvoiceData) {
   const st = data.status === "paid" ? "✅ TO'LANGAN" : data.status === "pending" ? "⏳ KUTILMOQDA" : "❌ BEKOR QILINGAN";
   const date = data.paidAt || data.createdAt || new Date().toISOString();
 
@@ -215,10 +228,5 @@ Holat:       ${st}
 
   const BOM = "\uFEFF";
   const blob = new Blob([BOM + content], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `invoice_${data.invoiceNumber}.txt`;
-  link.click();
-  URL.revokeObjectURL(url);
+  await saveDeviceFiles([{ blob, filename: `invoice_${data.invoiceNumber}.txt` }], "MED ALL cheki");
 }

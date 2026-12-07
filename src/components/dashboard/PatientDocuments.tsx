@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadInvoicePDF, downloadInvoiceTxt, type InvoiceData } from "@/utils/downloadInvoice";
 import NasiyaContractDocuments from '@/components/payments/NasiyaContractDocuments';
+import { saveDeviceFiles } from '@/lib/deviceFiles';
+import { toast } from '@/hooks/use-toast';
 
 const statusLabels: Record<string, { text: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   pending: { text: "Kutilmoqda", variant: "outline" },
@@ -48,6 +50,15 @@ const generateAppointmentInvoice = (a: any): InvoiceData => ({
   },
 });
 
+const saveInvoice = async (action: () => Promise<void>) => {
+  try {
+    await action();
+    toast({ title: "Hujjat tayyor", description: "Yuklab olish yoki saqlash oynasi ochildi." });
+  } catch (error) {
+    toast({ title: "Hujjat saqlanmadi", description: error instanceof Error ? error.message : "Qayta urinib ko‘ring", variant: "destructive" });
+  }
+};
+
 const PatientDocuments = () => {
   const { user } = useAuth();
   const [appointments, setAppointments] = useState<any[]>([]);
@@ -84,7 +95,7 @@ const PatientDocuments = () => {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
-  const downloadCSV = () => {
+  const downloadCSV = async () => {
     const allItems = [
       ...appointments.map((a) => ({
         sana: a.appointment_date,
@@ -109,12 +120,7 @@ const PatientDocuments = () => {
     const rows = allItems.map((r) => Object.values(r).map((c) => `"${c}"`).join(","));
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `hujjatlar_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    await saveDeviceFiles([{ blob, filename: `hujjatlar_${new Date().toISOString().slice(0, 10)}.csv` }], "MED ALL hujjatlari");
   };
 
   if (loading) return <div className="text-center py-8 text-muted-foreground">Yuklanmoqda...</div>;
@@ -126,7 +132,7 @@ const PatientDocuments = () => {
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-heading text-xl font-bold text-foreground">📄 Hujjatlar va cheklar</h2>
         {hasData && (
-          <Button variant="outline" size="sm" onClick={downloadCSV}>
+          <Button variant="outline" size="sm" onClick={() => void saveInvoice(downloadCSV)}>
             <Download className="w-4 h-4 mr-1" /> Excel
           </Button>
         )}
@@ -226,10 +232,10 @@ const InvoiceCard = ({ invoice }: { invoice: any }) => {
           <Button variant="ghost" size="sm" onClick={() => setExpanded(!expanded)}>
             <Eye className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => downloadInvoicePDF({ ...invoiceData, metadata: displayMeta })}>
+          <Button variant="outline" size="sm" onClick={() => void saveInvoice(() => downloadInvoicePDF({ ...invoiceData, metadata: displayMeta }))}>
             <Printer className="w-3.5 h-3.5 mr-1" /> PDF
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => downloadInvoiceTxt({ ...invoiceData, metadata: displayMeta })}>
+          <Button variant="ghost" size="sm" onClick={() => void saveInvoice(() => downloadInvoiceTxt({ ...invoiceData, metadata: displayMeta }))}>
             <Download className="w-3.5 h-3.5" />
           </Button>
         </div>
@@ -281,7 +287,7 @@ const AppointmentCard = ({ appointment }: { appointment: any }) => {
           <Button variant="ghost" size="sm" onClick={() => setExpanded(!expanded)}>
             <Eye className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => downloadInvoicePDF(invoiceData)}>
+          <Button variant="outline" size="sm" onClick={() => void saveInvoice(() => downloadInvoicePDF(invoiceData))}>
             <Printer className="w-3.5 h-3.5 mr-1" /> Chek
           </Button>
         </div>

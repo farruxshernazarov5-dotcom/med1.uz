@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { generateStampDataUrl } from "./generatePaymentStamp";
 import logoUrl from "@/assets/logo.webp";
 import { getPaymentStatusMeta } from "@/lib/paymentStatus";
+import { saveDeviceFiles } from "@/lib/deviceFiles";
 
 export type ReceiptFormat = "a4" | "thermal" | "both";
 
@@ -25,6 +26,8 @@ export interface PaymentReceiptData {
   billingCycle?: "monthly" | "yearly" | "one_time" | string;
   /** PDF format: "a4" (standart), "thermal" (80mm chek) yoki "both" (ikkalasi) */
   format?: ReceiptFormat;
+  /** Existing invoice verification page; platform payments use the default UUID check. */
+  verifyUrl?: string;
 }
 
 // Med1.uz brend rangi
@@ -298,7 +301,7 @@ async function renderA4(doc: jsPDF, data: PaymentReceiptData) {
   const footerTop = pageH - 22 - 8; // footer chizig'i + 1mm bo'sh joy
   const maxQrY = footerTop - qrBlockHeight - 2;
   if (y > maxQrY) { doc.addPage(); y = 20; }
-  const verifyUrl = `https://med1.uz/verify?payment_id=${data.paymentId}`;
+  const verifyUrl = data.verifyUrl ?? `https://med1.uz/verify?payment_id=${data.paymentId}`;
   try {
     const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
       margin: 1, width: 240,
@@ -484,7 +487,7 @@ async function drawThermalContent(doc: jsPDF, data: PaymentReceiptData, logoData
     doc.setTextColor(...COLORS.muted); doc.setFont("helvetica", "normal"); doc.setFontSize(6);
     doc.text("QR orqali tasdiqlang:", W / 2, y, { align: "center" }); y += 2.8;
     doc.setTextColor(...COLORS.accent); doc.setFont("helvetica", "bold"); doc.setFontSize(6);
-    const verifyUrl = `https://med1.uz/verify?payment_id=${data.paymentId}`;
+    const verifyUrl = data.verifyUrl ?? `https://med1.uz/verify?payment_id=${data.paymentId}`;
     const urlLines = doc.splitTextToSize(verifyUrl, innerW);
     doc.text(urlLines, W / 2, y, { align: "center" });
     y += urlLines.length * 2.6 + 2;
@@ -519,7 +522,7 @@ async function renderThermal(data: PaymentReceiptData): Promise<jsPDF> {
   // Resurslarni oldindan yuklab olamiz (har ikki render uchun)
   let qrDataUrl: string | null = null;
   try {
-    qrDataUrl = await QRCode.toDataURL(`https://med1.uz/verify?payment_id=${data.paymentId}`, {
+    qrDataUrl = await QRCode.toDataURL(data.verifyUrl ?? `https://med1.uz/verify?payment_id=${data.paymentId}`, {
       margin: 1, width: 240, color: { dark: "#0A2540", light: "#FFFFFF" },
     });
   } catch {}
@@ -548,14 +551,17 @@ export async function downloadPaymentReceipt(data: PaymentReceiptData): Promise<
   const format: ReceiptFormat = data.format ?? "a4";
   const receiptNumber = buildReceiptNumber(data.paymentId, data.paidAt);
 
+  const files: { blob: Blob; filename: string }[] = [];
   if (format === "a4" || format === "both") {
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     await renderA4(doc, data);
-    doc.save(`${receiptNumber}_A4.pdf`);
+    files.push({ blob: doc.output("blob"), filename: `${receiptNumber}_A4.pdf` });
   }
 
   if (format === "thermal" || format === "both") {
     const doc = await renderThermal(data);
-    doc.save(`${receiptNumber}_chek_80mm.pdf`);
+    files.push({ blob: doc.output("blob"), filename: `${receiptNumber}_chek_80mm.pdf` });
   }
+
+  await saveDeviceFiles(files, "MED ALL to‘lov cheki");
 }

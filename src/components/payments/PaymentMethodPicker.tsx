@@ -1,7 +1,9 @@
 import NasiyaPaymentPanel from "./NasiyaPaymentPanel";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
-import { openCheckout, publicOrigin } from "@/lib/nativeApp";
-import { useEffect, useState } from "react";
+import { isNativeApp, openCheckout, publicOrigin } from "@/lib/nativeApp";
+import { isNewPaynetPayment, PAYNET_PAY_URL, paynetSuccessPath } from "@/lib/paynetCheckout";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Loader2, CreditCard, Banknote, Building2, Copy, CheckCircle, Wallet, Send, AlertTriangle, RefreshCw, Clock, XCircle, FileText, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,8 +12,6 @@ import { cn } from "@/lib/utils";
 import PaymentSafetyNotice from "@/components/legal/PaymentSafetyNotice";
 import { formatUzumPaymentError, getPaymentStatusMeta, normalizePaymentStatus, type CanonicalPaymentStatus } from "@/lib/paymentStatus";
 import { downloadPaymentReceipt } from "@/utils/downloadPaymentReceipt";
-
-const PAYNET_PAY_URL = "https://app.paynet.uz/?m=55564";
 
 export type PaymentMethod = "click" | "payme" | "uzum" | "uzum_nasiya" | "paynet" | "cash" | "bank";
 
@@ -76,6 +76,66 @@ const PaymentMethodPicker = ({
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
   const [userPhone, setUserPhone] = useState<string>("");
+  const [paynetWaiting, setPaynetWaiting] = useState(false);
+  const navigate = useNavigate();
+  const paynetBaseline = useRef<string | null>(null);
+  const paynetChecking = useRef(false);
+  const paynetActive = useRef(false);
+
+  const finishPaynetReturn = useCallback(async () => {
+    if (paynetChecking.current) return;
+    paynetChecking.current = true;
+    setLoading(true);
+    setPayError(null);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Paynet to‘lovini ko‘rish uchun tizimga qayta kiring");
+
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const { data: latest, error } = await supabase
+          .from("platform_payments")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("provider", "paynet")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        if (isNewPaynetPayment(latest?.id, paynetBaseline.current)) {
+          paynetActive.current = false;
+          setPaynetWaiting(false);
+          navigate(paynetSuccessPath(String(latest.id)));
+          return;
+        }
+        if (attempt < 7) await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      }
+      toast({
+        title: "Paynet to‘lovi hali ko‘rinmadi",
+        description: "Paynet’da to‘lovni yakunlang. Tasdiq kechiksa, “To‘lovni tekshirish” tugmasini bosing.",
+      });
+    } catch (err: any) {
+      const message = err?.message || "Paynet to‘lov holatini tekshirib bo‘lmadi";
+      setPayError(message);
+      toast({ title: "Paynet holati tekshirilmadi", description: message, variant: "destructive" });
+    } finally {
+      paynetChecking.current = false;
+      paynetActive.current = false;
+      setLoading(false);
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!paynetWaiting) return;
+    const onReturn = () => {
+      if (document.visibilityState === "visible") void finishPaynetReturn();
+    };
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [finishPaynetReturn, paynetWaiting]);
 
   useEffect(() => {
     if (method !== "paynet" || userPhone) return;
@@ -242,15 +302,52 @@ const PaymentMethodPicker = ({
     }
   };
 
+  const handlePaynet = async () => {
+    if (paynetActive.current || paynetChecking.current) return;
+    setPayError(null);
+    setLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Paynet orqali to‘lash uchun tizimga kiring");
+      const { data: previous, error } = await supabase
+        .from("platform_payments")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("provider", "paynet")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      paynetBaseline.current = previous?.id ?? null;
+      paynetActive.current = true;
+      setPaynetWaiting(true);
+      if (userPhone) navigator.clipboard?.writeText(userPhone).catch(() => {});
+
+      if (isNativeApp()) {
+        await openCheckout(PAYNET_PAY_URL, () => void finishPaynetReturn());
+      } else {
+        const popup = window.open(PAYNET_PAY_URL, "_blank", "noopener,noreferrer");
+        if (!popup) throw new Error("Paynet sahifasini ochishga brauzer ruxsat bermadi. Qalqib chiquvchi oynalarga ruxsat bering.");
+      }
+      toast({
+        title: "Paynet ochildi",
+        description: `Paynet’da ${userPhone || "profilingizdagi telefon raqami"} orqali ${amount.toLocaleString("uz-UZ")} so‘m to‘lang. Qaytganingizda holat avtomatik tekshiriladi.`,
+      });
+    } catch (err: any) {
+      paynetActive.current = false;
+      setPaynetWaiting(false);
+      const message = err?.message || "Paynet’ni ochib bo‘lmadi";
+      setPayError(message);
+      toast({ title: "Paynet ochilmadi", description: message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const runConfirm = () => {
     if (method === "click" || method === "payme" || method === "uzum") return handleOnlinePay(method);
     if (method === "paynet") {
-      if (userPhone) navigator.clipboard?.writeText(userPhone).catch(() => {});
-      toast({
-        title: "Paynet ochilmoqda",
-        description: `Paynet’da ${userPhone || "telefon raqamingiz"} orqali ${amount.toLocaleString("uz-UZ")} so'm to'lang.`,
-      });
-      void openCheckout(PAYNET_PAY_URL);
+      void handlePaynet();
       return;
     }
     if (method === "cash") {
@@ -424,6 +521,19 @@ const PaymentMethodPicker = ({
           <a href="/payment-guides/paynet" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
             Paynet orqali to'lash qo'llanmasi <ExternalLink className="w-3 h-3" />
           </a>
+          {paynetWaiting && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full gap-2 border-emerald-500/40"
+              disabled={loading}
+              onClick={() => void finishPaynetReturn()}
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              To‘lovni tekshirish
+            </Button>
+          )}
         </div>
       )}
 
@@ -535,7 +645,7 @@ const PaymentMethodPicker = ({
         {method === "click" && "Click orqali to'lash"}
         {method === "payme" && "Payme orqali to'lash"}
         {method === "uzum" && "Uzum Bank orqali to'lash"}
-        {method === "paynet" && "Paynet orqali to'lash"}
+        {method === "paynet" && (paynetWaiting ? "Paynet’ni qayta ochish" : "Paynet orqali to'lash")}
         {method === "cash" && "Naqd to'lovni tasdiqlash"}
         {method === "bank" && "Bank o'tkazmani tasdiqlash"}
         {amount > 0 && (

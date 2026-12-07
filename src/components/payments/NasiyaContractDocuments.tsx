@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { saveDeviceFiles } from '@/lib/deviceFiles';
 
 type Contract = { id: string; payment_id: string | null; contract_id: number | null; created_at: string; quote: unknown };
 export default function NasiyaContractDocuments({ onCount }: { onCount?: (count: number) => void } = {}) {
@@ -42,9 +43,10 @@ export default function NasiyaContractDocuments({ onCount }: { onCount?: (count:
       const res = await fetch(data.url);
       if (!res.ok) throw new Error(tr('Hujjatni yuklab bo‘lmadi', 'Не удалось скачать документ', 'Download failed'));
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = data.filename; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const mode = await saveDeviceFiles([{ blob, filename: data.filename || `uzum-nasiya-${paymentId}.pdf` }], 'Uzum Nasiya shartnomasi');
+      toast.success(mode === 'shared'
+        ? tr('Saqlash yoki ulashish oynasi ochildi', 'Открыто окно сохранения или отправки', 'Save or share sheet opened')
+        : tr('Hujjat yuklandi', 'Документ скачан', 'Document downloaded'));
     } catch (e) { toast.error(e instanceof Error ? e.message : tr('Hujjat yuklanmadi', 'Документ недоступен', 'Document unavailable')); }
     finally { setBusy(null); }
   };

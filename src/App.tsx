@@ -160,6 +160,7 @@ const AIDiagnosticsPanel = lazy(() => import("./components/AIDiagnosticsPanel"))
 import SubdomainRouter from "./components/SubdomainRouter";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { getAppLocked, subscribeAppLocked } from "./lib/appLock";
+import { isNativeApp } from "./lib/nativeApp";
 
 /** Keeps every screen unmounted while the app lock is shown, so private data is not loaded behind it. */
 const AppLockGate = ({ children }: { children: ReactNode }) => {
@@ -186,6 +187,8 @@ const MobileShellOutsideClick = () => {
 const WebsiteExtrasOutsideClick = () => {
   const { pathname } = useLocation();
   if (inClickSession(pathname)) return <Suspense fallback={null}><BusinessEdgeTab/><AIServiceHelpButton/></Suspense>;
+  // Native already has its own AI/navigation shell; do not mount duplicate web overlays.
+  if (isNativeApp()) return <Suspense fallback={null}><BusinessEdgeTab/><AIServiceHelpButton/><HambiReturnButton/></Suspense>;
   return <Suspense fallback={null}><BusinessEdgeTab/><AIServiceHelpButton/><YandexAdsManager/><FloatingAISearch/><FloatingDock/><SmartMatchPanel/><GeoPromoProvider/><HambiReturnButton/><AIDiagnosticsPanel/></Suspense>;
 };
 

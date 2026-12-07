@@ -1,3 +1,9 @@
+## 2026-12-07 — Paynet qaytishi va Android hujjatlari
+- [ ] Paynet’dan qaytganda haqiqiy Paynet tranzaksiyasini `/payment/success?payment_id=...&provider=paynet` sahifasida ochish
+- [ ] Android ilovada PDF/chek/shartnomani tizimning Saqlash/Ulashish oynasi orqali saqlash; qo‘shimcha xotira ruxsati talab qilmaslik
+- [ ] Android ochilishini tezlashtirish: 2,5 soniyalik splash, yengil canvas va vebga xos og‘ir qatlamlarni native’da yuklamaslik
+- [ ] Tegishli testlar, mobil brauzer va build tekshiruvi; haqiqiy Paynet to‘lovi hamda yangilangan APK sinovini alohida qayd etish
+
 ## 2026-12-06 — Qorin va ko‘krak tasvir qatlamlari
 - [x] Qorin bo‘shlig‘i uchun anatomik bosqichlar va ko‘p kesim/proyeksiya oynasi
 - [x] Ko‘krak va qorin bosqichlarida haqiqiy tasvir piksellaridan ko‘rinadigan, diagnostik bo‘lmagan qatlamlar va asl tasvir bilan taqqoslash
