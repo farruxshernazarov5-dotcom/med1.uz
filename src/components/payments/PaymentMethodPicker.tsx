@@ -11,6 +11,8 @@ import PaymentSafetyNotice from "@/components/legal/PaymentSafetyNotice";
 import { formatUzumPaymentError, getPaymentStatusMeta, normalizePaymentStatus, type CanonicalPaymentStatus } from "@/lib/paymentStatus";
 import { downloadPaymentReceipt } from "@/utils/downloadPaymentReceipt";
 
+const PAYNET_PAY_URL = "https://app.paynet.uz/?m=55564";
+
 export type PaymentMethod = "click" | "payme" | "uzum" | "uzum_nasiya" | "paynet" | "cash" | "bank";
 
 interface PaymentMethodPickerProps {
@@ -245,9 +247,10 @@ const PaymentMethodPicker = ({
     if (method === "paynet") {
       if (userPhone) navigator.clipboard?.writeText(userPhone).catch(() => {});
       toast({
-        title: "Paynet orqali to'lov ma'lumotlari tayyor",
-        description: `Paynet bankomat, shoxobcha yoki ilovasida MED ALL (kod: 10424) va ${userPhone || "telefon raqamingiz"} orqali ${amount.toLocaleString("uz-UZ")} so'm to'lang.`,
+        title: "Paynet ochilmoqda",
+        description: `Paynet’da ${userPhone || "telefon raqamingiz"} orqali ${amount.toLocaleString("uz-UZ")} so'm to'lang.`,
       });
+      void openCheckout(PAYNET_PAY_URL);
       return;
     }
     if (method === "cash") {
@@ -532,7 +535,7 @@ const PaymentMethodPicker = ({
         {method === "click" && "Click orqali to'lash"}
         {method === "payme" && "Payme orqali to'lash"}
         {method === "uzum" && "Uzum Bank orqali to'lash"}
-        {method === "paynet" && "Paynet rekvizitlarini tasdiqlash"}
+        {method === "paynet" && "Paynet orqali to'lash"}
         {method === "cash" && "Naqd to'lovni tasdiqlash"}
         {method === "bank" && "Bank o'tkazmani tasdiqlash"}
         {amount > 0 && (
