@@ -5,8 +5,9 @@ export default function AIRadiologyBonePage() {
     <RadiologySubmodulePage
       functionName="ai-radiology-bone"
       serviceId="ai-radiology-bone"
+      boneWorkstation
       title="AI Radiologiya · Suyak-Skelet"
-      subtitle="Suyak rentgen tahlili · AO/OTA klassifikatsiya"
+      subtitle="BoneScan AI · 8 bosqich · Rentgen / KT"
       description="Kortikal chegara, medulla, bo'g'imlar va yumshoq to'qimalar bo'yicha AI tahlil. Sinish, dislokatsiya, osteoporoz, osteomiyelit va suyak o'smalarini aniqlashga yordam beradi."
       gradient="from-stone-600 to-amber-700"
       allowedScanTypes={["xray", "ct"]}

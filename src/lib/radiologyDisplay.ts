@@ -29,6 +29,19 @@ export const SPINE_STAGES: readonly DisplayStage[] = [
   { id: "summary", title: "Xulosa va tavsiyalar", target: "Barcha proyeksiyalar va segmentlarni birgalikda baholash", contrast: 1, brightness: 0, terms: [] },
 ];
 
+export const BONE_VIEWS = ["Belgilanmagan", "AP (old-orqa) rentgen", "Yon (lateral) rentgen", "Qiyshiq (oblique) rentgen", "Aksial / maxsus proyeksiya", "Stress / yuklama rentgen", "KT aksial", "KT koronal", "KT sagittal", "KT 3D rekonstruksiya"] as const;
+
+export const BONE_STAGES: readonly DisplayStage[] = [
+  { id: "original", title: "Asl tasvir va sifat", target: "Proyeksiya, qamrov va tasvir sifati", contrast: 1, brightness: 0, terms: [] },
+  { id: "cortex", title: "Kortikal chegara", target: "Kortikal uzilish, sinish chizig‘i va siljish", contrast: 1.7, brightness: -10, terms: ["kortik", "cortic", "sinish", "fractur", "darz", "кортик", "перелом"] },
+  { id: "medulla", title: "Suyak ichki tuzilishi", target: "Medulla, zichlik, osteoporoz va o‘choqlar", contrast: 1.45, brightness: 4, terms: ["medull", "zichlik", "density", "osteopor", "osteopen", "litik", "lytic", "sklero", "плотн", "остеопор"] },
+  { id: "alignment", title: "O‘q va siljish", target: "Bo‘laklar holati, burchak va qisqarish (AO/OTA)", contrast: 1.3, brightness: 6, terms: ["siljish", "displac", "burchak", "angul", "ao/ota", "o‘q", "align", "смещ"] },
+  { id: "joints", title: "Bo‘g‘imlar", target: "Bo‘g‘im yorig‘i, chiqish va artroz", contrast: 1.5, brightness: 0, terms: ["bo‘g‘im", "bo'g'im", "joint", "dislok", "disloc", "chiqish", "artro", "arthr", "сустав", "вывих"] },
+  { id: "growth", title: "O‘sish zonasi va periost", target: "Epifiz plastinkasi, periostal reaksiya", contrast: 1.55, brightness: -4, terms: ["epifiz", "epiphy", "physis", "salter", "periost", "эпифиз", "надкост"] },
+  { id: "soft", title: "Yumshoq to‘qima", target: "Shish, gaz, yot jism va kalsifikatsiya", contrast: 1.2, brightness: 12, terms: ["yumshoq", "soft", "shish", "swelling", "yot jism", "foreign", "kalsif", "calcif", "мягк", "отек"] },
+  { id: "summary", title: "Xulosa va tavsiyalar", target: "Barcha proyeksiyalarni birgalikda baholash", contrast: 1, brightness: 0, terms: [] },
+];
+
 export type DisplayLayer = "enhanced" | "contours" | "intensity";
 
 export function renderDisplayPixels(source: Uint8ClampedArray, width: number, height: number, stage: DisplayStage, layer: DisplayLayer, color: readonly number[]): Uint8ClampedArray {

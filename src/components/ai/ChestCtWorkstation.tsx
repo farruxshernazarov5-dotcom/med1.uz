@@ -4,7 +4,7 @@ import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { CHEST_CT_STAGES, CHEST_CT_VIEWS } from "@/lib/chestCtReview";
-import { ABDOMEN_STAGES, ABDOMEN_VIEWS, SPINE_STAGES, SPINE_VIEWS, renderDisplayPixels, type DisplayLayer } from "@/lib/radiologyDisplay";
+import { ABDOMEN_STAGES, ABDOMEN_VIEWS, SPINE_STAGES, SPINE_VIEWS, BONE_STAGES, BONE_VIEWS, renderDisplayPixels, type DisplayLayer } from "@/lib/radiologyDisplay";
 
 interface ReviewAnalysis {
   imageQuality: string;
@@ -14,7 +14,7 @@ interface ReviewAnalysis {
   recommendations: string[];
 }
 interface Props {
-  anatomy?: "chest" | "abdomen" | "spine";
+  anatomy?: "chest" | "abdomen" | "spine" | "bone";
   images: string[];
   views: string[];
   onViewChange: (index: number, value: string) => void;
@@ -23,9 +23,9 @@ interface Props {
 }
 
 export default function ChestCtWorkstation({ anatomy = "chest", images, views, onViewChange, loading, analysis }: Props) {
-  const stages = anatomy === "spine" ? SPINE_STAGES : anatomy === "abdomen" ? ABDOMEN_STAGES : CHEST_CT_STAGES;
-  const projections = anatomy === "spine" ? SPINE_VIEWS : anatomy === "abdomen" ? ABDOMEN_VIEWS : CHEST_CT_VIEWS;
-  const name = anatomy === "spine" ? "SpineScan AI · Umurtqa" : anatomy === "abdomen" ? "AbdomenScan AI · Qorin bo‘shlig‘i" : "ThoraxScan AI · Ko‘krak KT";
+  const stages = anatomy === "bone" ? BONE_STAGES : anatomy === "spine" ? SPINE_STAGES : anatomy === "abdomen" ? ABDOMEN_STAGES : CHEST_CT_STAGES;
+  const projections = anatomy === "bone" ? BONE_VIEWS : anatomy === "spine" ? SPINE_VIEWS : anatomy === "abdomen" ? ABDOMEN_VIEWS : CHEST_CT_VIEWS;
+  const name = anatomy === "bone" ? "BoneScan AI · Suyak-skelet" : anatomy === "spine" ? "SpineScan AI · Umurtqa" : anatomy === "abdomen" ? "AbdomenScan AI · Qorin bo‘shlig‘i" : "ThoraxScan AI · Ko‘krak KT";
   const [index, setIndex] = useState(0);
   const [stageId, setStageId] = useState("original");
   const [layer, setLayer] = useState<DisplayLayer>("enhanced");
