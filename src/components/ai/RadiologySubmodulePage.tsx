@@ -80,14 +80,15 @@ export interface RadiologySubmodulePageProps {
   clinicalPlaceholder?: string;
   chestCtWorkstation?: boolean;
   abdomenWorkstation?: boolean;
+  spineWorkstation?: boolean;
 }
 
 export default function RadiologySubmodulePage({
   functionName, serviceId, title, subtitle, description, gradient,
-  allowedScanTypes, bodyParts, defaultScan, clinicalPlaceholder, chestCtWorkstation = false, abdomenWorkstation = false,
+  allowedScanTypes, bodyParts, defaultScan, clinicalPlaceholder, chestCtWorkstation = false, abdomenWorkstation = false, spineWorkstation = false,
 }: RadiologySubmodulePageProps) {
   const { user } = useAuth();
-  const hasWorkstation = chestCtWorkstation || abdomenWorkstation;
+  const hasWorkstation = chestCtWorkstation || abdomenWorkstation || spineWorkstation;
   const [step, setStep] = useState<"input" | "results">("input");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -140,7 +141,9 @@ export default function RadiologySubmodulePage({
       const images = hasWorkstation && previewImages.length ? previewImages : await prepareRadiologyImages(uploadedFiles);
       const body = withLang({
         ...radiologyImagePayload(images),
-        scanType, bodyPart, patientAge, patientGender, clinicalInfo: radiologyClinicalContext(abdomenWorkstation
+        scanType, bodyPart, patientAge, patientGender, clinicalInfo: radiologyClinicalContext(spineWorkstation
+          ? `${clinicalInfo}\n${chestCtImageContext(imageViews)}\nTizimli baholang: tasvir sifati va segmentlar, o‘q/egrilik (lordoz, kifoz, skolioz, Meyerding bo‘yicha siljish), umurtqa jismlari balandligi va kompressiya, disklar (Pfirrmann, protruziya/ekstruziya), orqa miya kanali va stenoz, foramenlar/nerv ildizlari, faset bo‘g‘imlari, boylamlar va paravertebral yumshoq to‘qima. Har bir topilmada segment darajasini (masalan L4–L5) ko‘rsating. Faqat ko‘rinadigan topilmalarni yozing; rentgenda disk/orqa miya to‘qimasini MRT kabi baholamang, proyeksiya noma’lum bo‘lsa taxmin qilmang.`
+          : abdomenWorkstation
           ? `${clinicalInfo}\n${chestCtImageContext(imageViews)}\nTizimli baholang: jigar/o‘t yo‘llari, pankreas/taloq, buyrak/siydik yo‘llari, ichak/appendiks, peritoneum/erkin havo/suyuqlik, mezenteriya, tomirlar, limfa tugunlari va suyaklar. Faqat ko‘rinadigan topilmalarni yozing. MRT ketma-ketligi, KT kontrast fazasi va rentgen proyeksiyasi noma’lum bo‘lsa taxmin qilmang. LI-RADS uchun yetarli fazalar yoki xavf konteksti bo‘lmasa ball bermang.`
           : chestCtWorkstation
           ? `${clinicalInfo}\n${chestCtImageContext(imageViews)}\nTizimli baholang: tasvir sifati, o‘pka parenximasi, plevra va bo‘shliqlar, traxeya/bronxlar, mediastinum va limfa tugunlari, yurak-tomirlar, suyak/ko‘krak devori. Faqat ko‘rinadigan topilmalarni yozing; cheklangan kesimlar, kontrastsiz tomir bahosi va rentgen/KT farqini qayd eting. Tasvir belgilanmagan bo‘lsa proyeksiyani taxmin qilib qat’iy xulosa bermang.`
@@ -339,7 +342,7 @@ export default function RadiologySubmodulePage({
           )}
 
           {hasWorkstation && <Suspense fallback={<p className="text-sm text-muted-foreground py-4">KT ko‘rinishi tayyorlanmoqda...</p>}>
-            <ChestCtWorkstation anatomy={abdomenWorkstation ? "abdomen" : "chest"} images={step === "results" ? reportImages : previewImages} views={imageViews} loading={isLoading || previewLoading} analysis={analysis}
+            <ChestCtWorkstation anatomy={spineWorkstation ? "spine" : abdomenWorkstation ? "abdomen" : "chest"} images={step === "results" ? reportImages : previewImages} views={imageViews} loading={isLoading || previewLoading} analysis={analysis}
               onViewChange={(index, value) => setImageViews(previous => previous.map((view, i) => i === index ? value : view))} />
           </Suspense>}
 

@@ -16,6 +16,19 @@ export const ABDOMEN_STAGES: readonly DisplayStage[] = [
   { id: "summary", title: "Xulosa va tavsiyalar", target: "Barcha kesimlar va proyeksiyalarni birgalikda baholash", contrast: 1, brightness: 0, terms: [] },
 ];
 
+export const SPINE_VIEWS = ["Belgilanmagan", "AP (old-orqa) rentgen", "Yon (lateral) rentgen", "Flexion (bukilish) rentgen", "Extension (yozilish) rentgen", "Qiyshiq (oblique) rentgen", "Ochiq og‘iz (C1–C2) rentgen", "Swimmer’s (C7–Th1) rentgen", "MRT sagittal T1", "MRT sagittal T2", "MRT STIR", "MRT aksial T2", "KT sagittal", "KT aksial", "KT koronal"] as const;
+
+export const SPINE_STAGES: readonly DisplayStage[] = [
+  { id: "original", title: "Asl tasvir va sifat", target: "Proyeksiya, segmentlar soni va tasvir sifati", contrast: 1, brightness: 0, terms: [] },
+  { id: "alignment", title: "O‘q va egrilik", target: "Lordoz, kifoz, skolioz va siljish (Meyerding)", contrast: 1.3, brightness: 6, terms: ["lordo", "kifo", "kypho", "skolio", "scolio", "listez", "listhes", "meyerding", "o‘q", "align", "сколи", "лордо", "кифо", "листез"] },
+  { id: "vertebrae", title: "Umurtqa jismlari", target: "Balandlik, kompressiya sinishi, osteofit va suyak tuzilishi", contrast: 1.6, brightness: -10, terms: ["umurtqa", "vertebr", "jism", "body", "kompress", "compress", "sinish", "fractur", "osteofit", "osteophyt", "позвон", "перелом"] },
+  { id: "discs", title: "Disklar", target: "Disk balandligi, degeneratsiya (Pfirrmann), protruziya va churra", contrast: 1.45, brightness: 8, terms: ["disk", "disc", "pfirrmann", "churra", "hernia", "protruz", "ekstruz", "extrus", "диск", "грыж", "протруз"] },
+  { id: "canal", title: "Orqa miya kanali", target: "Kanal kengligi, stenoz va orqa miya signali", contrast: 1.5, brightness: 0, terms: ["kanal", "canal", "stenoz", "stenos", "orqa miya", "spinal cord", "cord", "myelo", "канал", "стеноз", "спинн"] },
+  { id: "foramina", title: "Foramen va nerv ildizlari", target: "Foraminal toraylik va ildiz kompressiyasi", contrast: 1.55, brightness: -4, terms: ["foramen", "foramin", "ildiz", "root", "radikul", "radicul", "nerv", "nerve", "фора", "корешк"] },
+  { id: "joints", title: "Fasetkalar va yumshoq to‘qima", target: "Faset bo‘g‘imlari, boylamlar, paravertebral to‘qima", contrast: 1.7, brightness: -12, terms: ["faset", "facet", "boylam", "ligament", "paravert", "yumshoq", "soft tissue", "sakroil", "sacroil", "фасет", "связ", "мягк"] },
+  { id: "summary", title: "Xulosa va tavsiyalar", target: "Barcha proyeksiyalar va segmentlarni birgalikda baholash", contrast: 1, brightness: 0, terms: [] },
+];
+
 export type DisplayLayer = "enhanced" | "contours" | "intensity";
 
 export function renderDisplayPixels(source: Uint8ClampedArray, width: number, height: number, stage: DisplayStage, layer: DisplayLayer, color: readonly number[]): Uint8ClampedArray {

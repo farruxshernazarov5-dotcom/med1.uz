@@ -24,3 +24,10 @@ describe("radiology display processing", () => {
     expect(() => renderDisplayPixels(new Uint8ClampedArray(4), 2, 2, liver, "enhanced", [0, 0, 0])).toThrow();
   });
 });
+import { SPINE_STAGES as SS, SPINE_VIEWS as SV } from "./radiologyDisplay";
+describe("spine workstation", () => {
+  it("has 8 stages and all X-ray projections", () => {
+    expect(SS).toHaveLength(8);
+    for (const v of ["AP (old-orqa) rentgen", "Yon (lateral) rentgen", "Flexion (bukilish) rentgen", "Extension (yozilish) rentgen", "Qiyshiq (oblique) rentgen"]) expect(SV).toContain(v);
+  });
+});
