@@ -7,6 +7,7 @@ import { instrumentJson, instrumentError, statusFromHttp } from "./ai-instrument
 import { languageInstructionDetailed, detectLangFromText, normalizeLang } from "./lang.ts";
 import { cleanAiText, parseAiJsonObject } from "./json.ts";
 import { radiologyRequestImages, RADIOLOGY_SERIES_INSTRUCTION } from "./radiology-images.ts";
+import { FINDING_REGION_INSTRUCTION, normalizeFindingRegion } from "./radiology-findings.ts";
 
 export const radiologyCorsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -362,7 +363,7 @@ function normalizePulmoScan(raw: unknown, riskLevel: string) {
   };
 }
 
-function normalizeResult(parsed: Record<string, unknown> | null, content: string, scanType: string, defaultSpecialist: string) {
+function normalizeResult(parsed: Record<string, unknown> | null, content: string, scanType: string, defaultSpecialist: string, imageCount: number) {
   const obj = parsed ?? {};
   const assessment = (obj.overallAssessment && typeof obj.overallAssessment === "object") ? obj.overallAssessment as any : {};
   const riskLevel = ["normal", "attention", "critical"].includes(assessment.riskLevel) ? assessment.riskLevel : "attention";
@@ -379,6 +380,7 @@ function normalizeResult(parsed: Record<string, unknown> | null, content: string
       location: String(raw?.location ?? "Ko'rsatilmagan"),
       description: String(raw?.description ?? "Topilma tavsifi mavjud emas."),
       severity: ["normal", "mild", "moderate", "severe"].includes(raw?.severity) ? raw.severity : "normal",
+      region: normalizeFindingRegion(raw, imageCount),
       possibleDiagnoses: Array.isArray(raw?.possibleDiagnoses) ? raw.possibleDiagnoses.map((d: any) => ({
         name: String(d?.name ?? "Aniqlashtirish kerak"),
         probability: String(d?.probability ?? "past"),
@@ -456,7 +458,7 @@ export async function handleRadiologySubmodule(req: Request, subModule: Radiolog
     const neuroExtra = subModule === "brain" ? `\n\n${BRAIN_NEUROSCAN_EXTENSION}` : "";
     const mammoExtra = subModule === "mammography" ? `\n\n${MAMMOGRAPHY_MAMMOSCAN_EXTENSION}` : "";
     const pulmoExtra = subModule === "pulmonology" ? `\n\n${PULMONOLOGY_PULMOSCAN_EXTENSION}` : "";
-    const systemPrompt = `${BASE_SYSTEM_PROMPT}${neuroExtra}${mammoExtra}${pulmoExtra}\n\n${RADIOLOGY_DEPTH}\n\n=== IXTISOS ===\n${config.focus}\n\nMutaxassis: ${config.specialist}`;
+    const systemPrompt = `${BASE_SYSTEM_PROMPT}\n\n${FINDING_REGION_INSTRUCTION}${neuroExtra}${mammoExtra}${pulmoExtra}\n\n${RADIOLOGY_DEPTH}\n\n=== IXTISOS ===\n${config.focus}\n\nMutaxassis: ${config.specialist}`;
 
     const messages = [
       { role: "system", content: systemPrompt + languageInstructionDetailed(__lang) },
@@ -496,7 +498,7 @@ export async function handleRadiologySubmodule(req: Request, subModule: Radiolog
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content || "";
-    const result = normalizeResult(parseAiJsonObject(content), content, effectiveScan, config.specialist);
+    const result = normalizeResult(parseAiJsonObject(content), content, effectiveScan, config.specialist, pageImages.length);
     await instrumentJson(data, __usageId, __start, 0, content);
 
     return new Response(JSON.stringify(result), {

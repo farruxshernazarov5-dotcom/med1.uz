@@ -1,12 +1,24 @@
+export interface AppUpdateItem {
+  title: string;
+  text: string;
+  path: string;
+}
+
+/** Single product-release catalogue used by the mobile NEW dialog and /news. */
 export const APP_RELEASE = {
-  version: '2026.11.12',
+  version: '2026.12.09',
+  releasedAt: '2026-12-09',
+  newsId: 'med-all-release-2026-12-09',
   items: [
+    { title: 'Avans kartaning gapiradigan xabari', text: 'Tasdiqlangan to‘ldirishda MED ALL hisob to‘ldirilganini ovoz chiqarib aytadi.', path: '/mobile-profile?section=cash_wallet' },
+    { title: 'AI patologiya o‘choqlari', text: 'Radiologiya topilmalari tegishli tasvirda raqamli, taxminiy ramkalar bilan alohida ko‘rsatiladi.', path: '/ai-radiology' },
+    { title: 'SpineScan AI', text: 'Umurtqa tekshiruvida sakkiz bosqich, proyeksiyalar va ko‘rinadigan tasvir qatlamlari.', path: '/ai-radiology/spine' },
+    { title: 'BoneScan AI', text: 'Suyak-skelet tekshiruvida kortikal chegara, bo‘g‘im va yumshoq to‘qima bosqichlari.', path: '/ai-radiology/bone' },
     { title: 'Bola AI', text: 'Yoshga mos savollar, bola holati va xavf belgilariga e’tibor.', path: '/ai-baby-care' },
     { title: 'Eslatmalar', text: 'Vaqtlar, turlar va 10 daqiqadan keyin qayta eslatish.', path: '/mobile-profile?section=notifications' },
     { title: 'Med Reels', text: 'Shifokor va mutaxassislarning foto-video materiallari.', path: '/reels' },
     { title: 'Oila salomatligi', text: 'Har bir oila a’zosi uchun alohida ko‘rsatkich va tarix.', path: '/mobile-profile?section=family&detail=tracking' },
-    { title: 'Foto skaneri', text: 'Kameradan qaytganda tanlangan surat saqlanadi.', path: '/ai-farmatsevt' },
     { title: 'Gapiradigan xabarlar', text: 'Yangi xabar va o‘tkazma uchun MED ALL ovozi.', path: '/mobile-profile?section=notifications' },
-  ],
+  ] satisfies AppUpdateItem[],
 };
 export const isUnseenRelease = (seen: string | null) => seen !== APP_RELEASE.version;

@@ -104,8 +104,16 @@ function player(): HTMLAudioElement | null {
 if (typeof window !== "undefined") {
   const unlock = () => {
     const a = player();
-    if (a) { a.muted = true; a.src = voiceClipUrl("message"); void a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
-    window.removeEventListener("pointerdown", unlock, true);
+    if (!a) return;
+    a.muted = true;
+    a.src = voiceClipUrl("message");
+    // Keep listening after a rejected attempt: WebView may need a later user tap.
+    void a.play().then(() => {
+      a.pause();
+      a.currentTime = 0;
+      a.muted = false;
+      window.removeEventListener("pointerdown", unlock, true);
+    }).catch(() => { a.muted = false; });
   };
   window.addEventListener("pointerdown", unlock, true);
 }

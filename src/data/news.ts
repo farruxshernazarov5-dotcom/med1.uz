@@ -12,6 +12,7 @@ import preeclampsiaImage from "@/assets/aziza-preeclampsia-clinical.jpg";
 import hpvImage from "@/assets/aziza-hpv-screening-clinical.jpg";
 import endometriosisImage from "@/assets/kamarova-endometriosis-clinical.jpg";
 import pcosImage from "@/assets/kamarova-pcos-clinical.jpg";
+import { APP_RELEASE } from "@/data/appUpdates";
 
 export type NewsCategory = {
   id: string;
@@ -31,9 +32,11 @@ export type NewsItem = {
   date: string;
   isBreaking?: boolean;
   isFeatured?: boolean;
+  links?: { label: string; path: string }[];
 };
 
 export const newsCategories: NewsCategory[] = [
+  { id: "platform", title: "MED ALL yangiliklari", icon: "✨", color: "from-primary/20 to-secondary/20" },
   { id: "research", title: "Ilmiy kashfiyotlar", icon: "🔬", color: "from-blue-500/20 to-cyan-500/20" },
   { id: "ai", title: "Sun'iy intellekt", icon: "🤖", color: "from-violet-500/20 to-purple-500/20" },
   { id: "vaccine", title: "Vaksinalar va immunitet", icon: "💉", color: "from-green-500/20 to-emerald-500/20" },
@@ -47,6 +50,22 @@ export const newsCategories: NewsCategory[] = [
 ];
 
 export const newsItems: NewsItem[] = [
+  {
+    id: APP_RELEASE.newsId,
+    categoryId: "platform",
+    title: `MED ALL ${APP_RELEASE.version}: avans ovozi va AI o‘choq belgilari`,
+    summary: "Avans to‘ldirish ovozli xabari, radiologiyadagi taxminiy o‘choq ramkalari hamda yangi SpineScan va BoneScan bosqichlari bir yangilikda.",
+    content: [
+      "MED ALL ilovasi va med1.uz saytidagi so‘nggi funksiyalar endi shu yagona yangiliklar lentasida ham ko‘rsatiladi.",
+      ...APP_RELEASE.items.map(item => `${item.title}: ${item.text}`),
+      "AI ramkalari model ko‘rsatgan taxminiy joylashuvdir, yakuniy tashxis yoki aniq organ segmentatsiyasi emas. Natijani radiolog tekshiradi.",
+    ],
+    image: newsAi,
+    source: "MED ALL mahsulot yangiliklari",
+    date: APP_RELEASE.releasedAt,
+    isFeatured: true,
+    links: APP_RELEASE.items.map(item => ({ label: item.title, path: item.path })),
+  },
   {
     id: "kamarova-endometrioz-2026",
     categoryId: "research",

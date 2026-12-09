@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Layers, Loader2, RotateCcw, ZoomIn, ZoomOut, Columns2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers, Loader2, RotateCcw, ZoomIn, ZoomOut, Columns2, Crosshair } from "lucide-react";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { CHEST_CT_STAGES, CHEST_CT_VIEWS } from "@/lib/chestCtReview";
 import { ABDOMEN_STAGES, ABDOMEN_VIEWS, SPINE_STAGES, SPINE_VIEWS, BONE_STAGES, BONE_VIEWS, renderDisplayPixels, type DisplayLayer } from "@/lib/radiologyDisplay";
+import RadiologyImageWithFindings from "@/components/ai/RadiologyImageWithFindings";
+import { findingsForImage, type RadiologyFinding } from "@/lib/radiologyFindings";
 
 interface ReviewAnalysis {
   imageQuality: string;
   anatomicalStructures: { name: string; status: string; description: string }[];
-  findings: { location: string; description: string }[];
+  findings: RadiologyFinding[];
   overallAssessment: { summary: string };
   recommendations: string[];
 }
@@ -31,6 +33,7 @@ export default function ChestCtWorkstation({ anatomy = "chest", images, views, o
   const [layer, setLayer] = useState<DisplayLayer>("enhanced");
   const [frame, setFrame] = useState("");
   const [compare, setCompare] = useState(false);
+  const [showLesions, setShowLesions] = useState(true);
   const [opacity, setOpacity] = useState(85);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
@@ -74,6 +77,7 @@ export default function ChestCtWorkstation({ anatomy = "chest", images, views, o
   const matches = (text: string) => stage.terms.some(term => text.toLowerCase().includes(term));
   const findings = analysis?.findings.filter(item => matches(`${item.location} ${item.description}`)) ?? [];
   const structures = analysis?.anatomicalStructures.filter(item => matches(`${item.name} ${item.description}`)) ?? [];
+  const lesionCount = findingsForImage(analysis?.findings, safeIndex).length;
   return <section className="space-y-4 my-6 min-w-0" aria-label={name}>
     <div className="flex flex-wrap justify-between items-center gap-2">
       <h2 className="text-lg font-semibold flex items-center gap-2"><Layers className="w-5 h-5 text-secondary" />{name}</h2>
@@ -100,6 +104,7 @@ export default function ChestCtWorkstation({ anatomy = "chest", images, views, o
       <div className="flex flex-wrap gap-2 items-center" aria-label="Tasvir qatlamlari">
         {([{ id: "enhanced", title: "Kontrast" }, { id: "contours", title: "Konturlar" }, { id: "intensity", title: "Intensivlik xaritasi" }] as const).map(item => <Button key={item.id} size="sm" variant={layer === item.id ? "default" : "outline"} disabled={stage.id === "original"} aria-pressed={layer === item.id} onClick={() => setLayer(item.id)}>{item.title}</Button>)}
         <Button size="sm" variant={compare ? "default" : "outline"} aria-pressed={compare} onClick={() => setCompare(!compare)}><Columns2 className="w-4 h-4 mr-1" />Asl bilan taqqoslash</Button>
+        {analysis && <Button size="sm" variant={showLesions ? "default" : "outline"} aria-pressed={showLesions} disabled={!lesionCount} onClick={() => setShowLesions(!showLesions)}><Crosshair className="w-4 h-4 mr-1" />O‘choqlar · {lesionCount}</Button>}
         {stage.id !== "original" && <label className="flex items-center gap-2 text-xs min-w-44 max-w-60">Qatlam <Slider aria-label="Qatlam kuchi" value={[opacity]} min={0} max={100} step={5} onValueChange={v => setOpacity(v[0] ?? 85)} /><span className="w-8 shrink-0">{opacity}%</span></label>}
       </div>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_240px] gap-4">
@@ -116,9 +121,10 @@ export default function ChestCtWorkstation({ anatomy = "chest", images, views, o
             <TransformComponent wrapperClass="!w-full !h-80 sm:!h-[440px] touch-none" contentClass="!w-full !h-full">
               <div className={`grid w-full h-full ${compare ? "grid-cols-2" : "grid-cols-1"}`}>
                 {compare && <div className="relative min-w-0 h-full border-r border-border"><img src={source} alt="Taqqoslash uchun asl tasvir" className="w-full h-full object-contain" /><span className="absolute top-2 left-2 bg-background/90 px-2 py-1 text-xs rounded">Asl tasvir</span></div>}
-                <div className="relative min-w-0 h-full" data-testid="radiology-layer">
-                  <img src={source} alt={`${views[safeIndex] ?? "Kesim"} · tasvir ${safeIndex + 1}`} className="w-full h-full object-contain" />
-                  {frame && stage.id !== "original" && <img src={frame} alt={`${stage.title} · ${layer} qatlami`} className="absolute inset-0 w-full h-full object-contain pointer-events-none" style={{ opacity: opacity / 100 }} />}
+                <div className="relative flex h-full min-w-0 items-center justify-center" data-testid="radiology-layer">
+                  <RadiologyImageWithFindings src={source} alt={`${views[safeIndex] ?? "Kesim"} · tasvir ${safeIndex + 1}`} imageIndex={safeIndex} findings={analysis?.findings} showFindings={showLesions} imageClassName="max-h-80 sm:max-h-[440px]">
+                    {frame && stage.id !== "original" && <img src={frame} alt={`${stage.title} · ${layer} qatlami`} className="absolute inset-0 h-full w-full object-contain pointer-events-none" style={{ opacity: opacity / 100 }} />}
+                  </RadiologyImageWithFindings>
                   <span className="absolute top-2 left-2 bg-background/90 px-2 py-1 text-xs rounded">{stage.id === "original" ? "Asl tasvir" : layer === "contours" ? "Piksel konturlari" : layer === "intensity" ? "Yorqinlik intensivligi" : "Kontrast ko‘rinishi"}</span>
                 </div>
               </div>
@@ -133,13 +139,13 @@ export default function ChestCtWorkstation({ anatomy = "chest", images, views, o
           {analysis && stage.id === "original" && <p className="text-xs">{analysis.imageQuality}</p>}
           {analysis && stage.id === "summary" && <><p className="text-xs">{analysis.overallAssessment.summary}</p><ul className="list-disc pl-4 text-xs space-y-2">{analysis.recommendations.map((item, i) => <li key={i}>{item}</li>)}</ul></>}
           {structures.map((item, i) => <div key={`s${i}`} className="border-b border-border pb-2"><p className="text-xs font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">{item.description}</p></div>)}
-          {findings.map((item, i) => <div key={`f${i}`} className="border-b border-border pb-2"><p className="text-xs font-semibold">{item.location}</p><p className="text-xs text-muted-foreground">{item.description}</p></div>)}
+          {findings.map((item, i) => <div key={`f${i}`} className="border-b border-border pb-2"><p className="text-xs font-semibold">{item.location}</p>{item.region && <p className="text-[10px] font-medium text-secondary">Tasvir {item.region.imageIndex + 1}da taxminiy ramka bor</p>}<p className="text-xs text-muted-foreground">{item.description}</p></div>)}
           {analysis && stage.id !== "original" && stage.id !== "summary" && !findings.length && !structures.length && <p className="text-xs text-muted-foreground">AI bu bo‘limga alohida baho bermagan. Bu kasallik yo‘qligini anglatmaydi.</p>}
         </aside>
       </div>
       {images.length > 1 && <><Slider aria-label="Tasvirlar orasida o‘tish" value={[safeIndex]} min={0} max={images.length - 1} step={1} onValueChange={v => setIndex(v[0] ?? 0)} /><div className="flex gap-2 overflow-x-auto pb-2">{images.map((image, i) => <Button key={i} variant={i === safeIndex ? "default" : "outline"} onClick={() => setIndex(i)} aria-label={`Tasvir ${i + 1}`} className="shrink-0 h-auto p-1"><img src={image} alt={`Kesim ${i + 1}`} className="w-14 h-14 object-contain" /></Button>)}</div></>}
     </>}
     {error && <p className="text-xs text-destructive" role="alert">{error}</p>}
-    <p className="text-xs text-muted-foreground border-t border-border pt-3">Ranglar piksel yorqinligi va chetlarini ko‘rsatadi, kasallik ehtimoli yoki organ segmentatsiyasi emas. JPG/PDF uchun haqiqiy DICOM HU, Grad-CAM yoki 3D rekonstruksiya hisoblanmaydi; kesimlar va proyeksiyalar faqat yuklangan tasvirlardan olinadi. Yakuniy bahoni radiolog beradi. Ma’lumot manbasi: med1.uz</p>
+    <p className="text-xs text-muted-foreground border-t border-border pt-3">Ranglar piksel yorqinligi va chetlarini, raqamli ramkalar esa AI ko‘rsatgan taxminiy o‘choq joyini bildiradi; ular aniq organ segmentatsiyasi yoki kasallik ehtimoli emas. JPG/PDF uchun haqiqiy DICOM HU, Grad-CAM yoki 3D rekonstruksiya hisoblanmaydi; kesimlar va proyeksiyalar faqat yuklangan tasvirlardan olinadi. Yakuniy bahoni radiolog beradi. Ma’lumot manbasi: med1.uz</p>
   </section>;
 }

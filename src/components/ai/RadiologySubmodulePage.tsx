@@ -28,6 +28,7 @@ import RadiologyPdfButton from "@/components/ai/RadiologyPdfButton";
 import RadiologyProjectionGallery from "@/components/ai/RadiologyProjectionGallery";
 import { lazy, Suspense } from "react";
 import { chestCtImageContext } from "@/lib/chestCtReview";
+import type { RadiologyFindingRegion } from "@/lib/radiologyFindings";
 
 const ChestCtWorkstation = lazy(() => import("@/components/ai/ChestCtWorkstation"));
 
@@ -38,6 +39,7 @@ interface Finding {
   location: string;
   description: string;
   severity: "normal" | "mild" | "moderate" | "severe";
+  region?: RadiologyFindingRegion;
   possibleDiagnoses: { name: string; probability: string; icd10: string }[];
 }
 interface Analysis {
@@ -351,7 +353,7 @@ export default function RadiologySubmodulePage({
 
           {step === "results" && analysis && (
             <div className="space-y-4">
-              {!hasWorkstation && <RadiologyProjectionGallery images={reportImages} />}
+              {!hasWorkstation && <RadiologyProjectionGallery images={reportImages} findings={analysis.findings} />}
               {(() => {
                 const rc = riskConfig[analysis.overallAssessment.riskLevel] ?? riskConfig.attention;
                 const RIcon = rc.icon;
@@ -380,6 +382,7 @@ export default function RadiologySubmodulePage({
                             <span>{sc.dot}</span>
                             <div className="flex-1">
                               <div className="text-xs font-semibold">{f.location}</div>
+                              {f.region && <div className="mt-0.5 text-[10px] font-medium text-secondary">Tasvir {f.region.imageIndex + 1} · AI taxminiy o‘choq ramkasi</div>}
                               <p className="text-sm">{f.description}</p>
                               {f.possibleDiagnoses.length > 0 && (
                                 <div className="flex flex-wrap gap-1 mt-1">

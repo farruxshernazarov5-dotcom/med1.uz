@@ -1,3 +1,9 @@
+## 2026-12-09 — Ovozli avans, AI o‘choqlari va yangiliklar
+- [ ] Tasdiqlangan avans to‘ldirish tranzaksiyasiga yagona bildirishnoma va ishlaydigan ovozli ijro
+- [ ] Radiologiya topilmalarini tegishli tasvirda AI taxminiy ramka va raqamli o‘choq sifatida ko‘rsatish; koordinata bo‘lmasa ramka o‘ylab topmaslik
+- [ ] Ilova yangilanishlari katalogini saytdagi Yangiliklar va bosh sahifadagi lentaga ulash
+- [ ] Testlar, build va mobil/desktop brauzer tekshiruvi; haqiqiy to‘lov va klinik aniqlikni alohida qayd etish
+
 ## 2026-12-07 — Paynet qaytishi va Android hujjatlari
 - [ ] Paynet’dan qaytganda haqiqiy Paynet tranzaksiyasini `/payment/success?payment_id=...&provider=paynet` sahifasida ochish
 - [ ] Android ilovada PDF/chek/shartnomani tizimning Saqlash/Ulashish oynasi orqali saqlash; qo‘shimcha xotira ruxsati talab qilmaslik

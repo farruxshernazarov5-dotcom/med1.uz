@@ -4,6 +4,7 @@ import { instrumentJson, instrumentError, statusFromHttp } from "../_shared/ai-i
 import { languageInstructionDetailed, detectLangFromText, normalizeLang } from "../_shared/lang.ts";
 import { cleanAiText, parseAiJsonObject } from "../_shared/json.ts";
 import { radiologyRequestImages, RADIOLOGY_SERIES_INSTRUCTION } from "../_shared/radiology-images.ts";
+import { FINDING_REGION_INSTRUCTION, normalizeFindingRegion } from "../_shared/radiology-findings.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,7 +45,7 @@ JAVOBNI FAQAT valid JSON object sifatida ber (markdown, \`\`\`json, izoh, saloml
   "disclaimer": "Bu AI tahlili yakuniy tashxis emas. Radiolog yoki shifokor ko'rigidan o'tish zarur."
 }`;
 
-function normalizeRadiologyResult(parsed: Record<string, unknown> | null, content: string, scanType?: string) {
+function normalizeRadiologyResult(parsed: Record<string, unknown> | null, content: string, scanType: string | undefined, imageCount: number) {
   const obj = parsed ?? {};
   const assessment = (obj.overallAssessment && typeof obj.overallAssessment === "object") ? obj.overallAssessment as any : {};
   return {
@@ -60,6 +61,7 @@ function normalizeRadiologyResult(parsed: Record<string, unknown> | null, conten
       location: String(raw?.location ?? "Ko'rsatilmagan"),
       description: String(raw?.description ?? "Topilma tavsifi mavjud emas."),
       severity: ["normal", "mild", "moderate", "severe"].includes(raw?.severity) ? raw.severity : "normal",
+      region: normalizeFindingRegion(raw, imageCount),
       possibleDiagnoses: Array.isArray(raw?.possibleDiagnoses) ? raw.possibleDiagnoses.map((d: any) => ({
         name: String(d?.name ?? "Aniqlashtirish kerak"),
         probability: String(d?.probability ?? "past"),
@@ -130,7 +132,7 @@ serve(async (req) => {
     userText += `\nYuborilgan tasvirlar: ${pageImages.length}. ${RADIOLOGY_SERIES_INSTRUCTION}`;
 
     const messages = [
-      { role: "system", content: SYSTEM_PROMPT + languageInstructionDetailed(__lang) },
+      { role: "system", content: SYSTEM_PROMPT + `\n\n${FINDING_REGION_INSTRUCTION}` + languageInstructionDetailed(__lang) },
       {
         role: "user",
         content: [
@@ -170,7 +172,7 @@ serve(async (req) => {
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content || "";
 
-    const result = normalizeRadiologyResult(parseAiJsonObject(content), content, scanType);
+    const result = normalizeRadiologyResult(parseAiJsonObject(content), content, scanType, pageImages.length);
 
     await instrumentJson(data, __usageId, __start, 0, content);
 

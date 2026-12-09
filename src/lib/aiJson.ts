@@ -1,3 +1,5 @@
+import { normalizeFindingRegion } from "./radiologyFindings";
+
 type JsonObject = Record<string, unknown>;
 
 export function stripJsonFences(input: unknown): string {
@@ -161,6 +163,7 @@ export function normalizeRadiologyAnalysis(raw: unknown, scanType = "xray") {
       location: String(item?.location ?? "Ko'rsatilmagan"),
       description: String(item?.description ?? "Topilma tavsifi mavjud emas."),
       severity: ["normal", "mild", "moderate", "severe"].includes(String(item?.severity)) ? item.severity : "normal",
+      region: normalizeFindingRegion(item),
       possibleDiagnoses: Array.isArray(item?.possibleDiagnoses) ? item.possibleDiagnoses.map((d: any) => ({
         name: String(d?.name ?? "Aniqlashtirish kerak"),
         probability: String(d?.probability ?? "past"),

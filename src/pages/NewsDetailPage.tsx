@@ -92,6 +92,16 @@ const NewsDetailPage = () => {
             {item.content.map(renderParagraph)}
           </div>
 
+          {item.links && item.links.length > 0 && (
+            <nav className="mt-8 grid gap-2 sm:grid-cols-2" aria-label="Yangilikdagi xizmatlar">
+              {item.links.map(link => (
+                <Link key={link.path} to={link.path} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary">
+                  {link.label}<ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+              ))}
+            </nav>
+          )}
+
           <ShareButton title={item.title} className="mt-8" />
 
           <div className="mt-8 p-4 rounded-xl bg-accent border border-border">

@@ -38,4 +38,8 @@ describe('voice vs chime classification', () => {
   it('speaks payments that say "qabul qilindi" instead of chiming', () => { expect(voiceKind("To'lov qabul qilindi", '50 000 so‘m')).toBe('wallet'); });
   it('speaks generic reminders/messages', () => { expect(voiceKind('Yangi eslatma', 'Sizga xabar keldi')).toBe('message'); });
   it('keeps real visit reminders as appointment', () => { expect(voiceKind('Qabul eslatmasi', 'Ertaga 10:00')).toBe('appointment'); });
+  it('speaks every confirmed cash wallet top-up as a wallet alert', () => {
+    expect(voiceKind('Avans karta to‘ldirildi', '10 000 so‘m avans kartangizga qo‘shildi.', 'wallet')).toBe('wallet');
+    expect(voicePhrase('wallet')).toBe("MED ALL. Hisobingiz to'ldirildi.");
+  });
 });
