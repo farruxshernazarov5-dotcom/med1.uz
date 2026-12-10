@@ -1,3 +1,4 @@
+import { hostedAssetUrl } from "@/lib/assetUrl";
 /**
  * Har bir kvitansiya uchun NOYOB dinamik muhr generatsiyasi.
  * Asosi: MED-ALL AI SYSTEM rasmiy muhri (STIR: 312972027, Samarqand).
@@ -167,7 +168,7 @@ export async function stampSvgToPngDataUrl(svg: string, sizePx = 480): Promise<s
 
 export async function generateStampDataUrl(_p: StampPayload, sizePx = 960): Promise<string> {
   const { default: seal } = await import('@/assets/medall-official-seal.png.asset.json');
-  const response = await fetch(seal.url);
+  const response = await fetch(hostedAssetUrl(seal.url));
   if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw new Error('Rasmiy muhr yuklanmadi');
   const url = URL.createObjectURL(await response.blob());
   try {

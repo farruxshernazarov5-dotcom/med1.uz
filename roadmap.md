@@ -1,3 +1,11 @@
+## 2026-12-10 — Android va chek tuzatishlari
+- [x] A4 uzun ID/rekvizit matni, rasmiy muhrning native HTTPS manzili; muhrsiz chekni muvaffaqiyat deb bermaslik
+- [x] Internetni ichki fayl emas haqiqiy HTTPS bilan tekshirish
+- [x] Bitta biometrik oynaga cheklash, bekor/xato holatida PIN; Google xatosini Chrome bilan yashirmaslik
+- [x] Push tokenni hisobga qayta bog‘lash, ruxsat/ulanish holati va qayta ulash; yangiliklarga ulash
+- [ ] Testlar va brauzerda A4/80mm PDF, offline qayta urinish tekshiruvi
+- [ ] Play AAB haqiqiy qurilma sinovi — yangi AAB, Play imzo SHA-1 Android OAuth sozlamasi va telefon kerak
+
 ## 2026-12-09 — Ovozli avans, AI o‘choqlari va yangiliklar
 - [ ] Tasdiqlangan avans to‘ldirish tranzaksiyasiga yagona bildirishnoma va ishlaydigan ovozli ijro
 - [ ] Radiologiya topilmalarini tegishli tasvirda AI taxminiy ramka va raqamli o‘choq sifatida ko‘rsatish; koordinata bo‘lmasa ramka o‘ylab topmaslik

@@ -1,3 +1,4 @@
+import { verifyNativeBiometric } from "./nativeBiometric";
 /**
  * Native medication/appointment reminders and biometric unlock.
  * All plugins are dynamically imported and no-op on the web.
@@ -339,17 +340,9 @@ export async function biometricAvailable(): Promise<{ ok: boolean; label: string
 }
 
 export async function verifyBiometric(): Promise<boolean> {
-  try {
-    const { NativeBiometric } = await import("@capgo/capacitor-native-biometric");
-    await NativeBiometric.verifyIdentity({
-      reason: "Tibbiy kartangizni ochish",
-      title: "Med1.uz — xavfsiz kirish",
-      subtitle: "Face ID yoki barmoq izi",
-      useFallback: true,
-    });
-    unlockedThisSession = true;
-    return true;
-  } catch { return false; }
+  const ok = await verifyNativeBiometric('Tibbiy kartangizni ochish');
+  if (ok) unlockedThisSession = true;
+  return ok;
 }
 
 export type NotifyStatus = { native: boolean; permission: boolean; exact: boolean; pending: number };

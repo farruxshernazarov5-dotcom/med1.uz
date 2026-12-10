@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell, CalendarClock, Clock, FlaskConical, Fingerprint, Pill, Plus, Smartphone, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { getNativePushStatus, initNativePush, subscribeNativePush } from "@/lib/nativePush";
 import { isNativeApp } from "@/lib/nativeApp";
 import CalendarEventButton from "@/components/doctors/CalendarEventButton";
 import { reminderCalendarEvent } from "@/lib/calendarEvent";
@@ -60,6 +61,7 @@ export const NativeHealthSettings = () => {
   const [denied, setDenied] = useState<PermissionKind | null>(null);
   const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const native = isNativeApp();
+  const pushStatus = useSyncExternalStore(subscribeNativePush, getNativePushStatus);
 
   const askPermission = (kind: PermissionKind, retry: () => void) => {
     setDenied(kind);
@@ -124,6 +126,14 @@ export const NativeHealthSettings = () => {
           <p className="flex items-center gap-2 text-sm font-semibold"><Bell className="h-4 w-4 text-primary" /> Eslatmalar ovoz bilan keladi</p>
           <p className="text-xs text-muted-foreground">Xiaomi, Samsung va boshqa telefonlarda Sozlamalar → Ilovalar → Med ALL → Batareya bo‘limida “Cheklovsiz” ni tanlang, aks holda tizim eslatmani to‘xtatishi mumkin.</p>
           <Button variant="outline" className="w-full" onClick={testReminder}>Sinov eslatmasini yuborish (10 soniya)</Button>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Ilova yopiq bo‘lgandagi xabarlar</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p role="status" className="text-sm">{pushStatus === 'ready' ? 'Qurilma xabarlarni qabul qilish uchun ro‘yxatdan o‘tdi.' : pushStatus === 'denied' ? 'Bildirishnoma ruxsati o‘chirilgan. Telefon sozlamalarida Med ALL uchun yoqing.' : pushStatus === 'registering' ? 'Qurilma ulanmoqda…' : 'Qurilma xabarlar xizmatiga ulanmagan. Internetni tekshirib, qayta ulang.'}</p>
+          <Button variant="outline" className="w-full" disabled={pushStatus === 'registering'} onClick={() => void initNativePush()}>Bildirishnomalarni qayta ulash</Button>
+          <p className="text-xs text-muted-foreground">Internet va bildirishnoma ruxsati kerak. Batareya cheklovlarini olib tashlang va avtomatik ishga tushishga ruxsat bering. Android sozlamalaridan “Majburan to‘xtatish” bosilsa, ilovani qayta ochmaguncha xabar kelmaydi.</p>
         </CardContent>
       </Card>
       <SoundPicker />

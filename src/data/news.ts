@@ -53,8 +53,8 @@ export const newsItems: NewsItem[] = [
   {
     id: APP_RELEASE.newsId,
     categoryId: "platform",
-    title: `MED ALL ${APP_RELEASE.version}: avans ovozi va AI o‘choq belgilari`,
-    summary: "Avans to‘ldirish ovozli xabari, radiologiyadagi taxminiy o‘choq ramkalari hamda yangi SpineScan va BoneScan bosqichlari bir yangilikda.",
+    title: `MED ALL ${APP_RELEASE.version}: Android kirish, cheklar va xabarlar`,
+    summary: "A4 va 80 mm cheklar, barmoq bilan kirish, internet holati va yopiq ilovadagi bildirishnomalar yangilandi. Android o‘zgarishlari yangi ilova versiyasida qo‘llanadi.",
     content: [
       "MED ALL ilovasi va med1.uz saytidagi so‘nggi funksiyalar endi shu yagona yangiliklar lentasida ham ko‘rsatiladi.",
       ...APP_RELEASE.items.map(item => `${item.title}: ${item.text}`),

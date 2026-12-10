@@ -34,6 +34,7 @@ export const AppLockScreen = () => {
 
   const tryBio = useCallback(async () => {
     if (await unlockWithBiometric()) { setLocked(false); setMessage(""); setBlocked(0); }
+    else setMessage("Barmoq izi tasdiqlanmadi. Qayta urinib ko‘ring yoki PIN/grafik kalitdan foydalaning.");
   }, []);
 
   const active = locked && !!user && settings.method !== "none";
@@ -79,7 +80,7 @@ export const AppLockScreen = () => {
       </div>
       {settings.biometric && (
         <div className="grid w-full max-w-xs grid-cols-2 gap-2" role="tablist" aria-label="Ochish usuli">
-          <Button role="tab" aria-selected={mode === "bio"} variant={mode === "bio" ? "default" : "outline"} className="h-12 gap-2" onClick={() => { setMode("bio"); void tryBio(); }}><Fingerprint className="h-5 w-5" /> Barmoq izi</Button>
+          <Button role="tab" aria-selected={mode === "bio"} variant={mode === "bio" ? "default" : "outline"} className="h-12 gap-2" onClick={() => { if (mode === "bio") void tryBio(); else setMode("bio"); }}><Fingerprint className="h-5 w-5" /> Barmoq izi</Button>
           <Button role="tab" aria-selected={mode === "code"} variant={mode === "code" ? "default" : "outline"} className="h-12 gap-2" onClick={() => setMode("code")}><Lock className="h-5 w-5" /> {settings.method === "pin" ? "PIN terish" : "Grafik kalit"}</Button>
         </div>
       )}

@@ -4,6 +4,7 @@
  * is a salted PBKDF2 hash, kept in the phone keystore inside the native app.
  */
 import { isNativeApp } from "./nativeApp";
+import { isBiometricPromptActive, verifyNativeBiometric } from "./nativeBiometric";
 
 export type LockMethod = "none" | "pin" | "pattern";
 export type LockSettings = { method: LockMethod; biometric: boolean; timeoutMin: number; pinLength?: number };
@@ -110,21 +111,19 @@ export async function verifyLockSecret(secret: string): Promise<"ok" | "wrong" |
 export const remainingAttempts = () => MAX_FAILS - getFails().count;
 
 export async function unlockWithBiometric(): Promise<boolean> {
-  if (!isNativeApp()) return false;
-  try {
-    await (await bio()).p.verifyIdentity({ reason: "Med ALL ilovasini ochish", title: "Med ALL", subtitle: "Barmoq izi yoki Face ID", useFallback: false });
-    clearFails();
-    return true;
-  } catch { return false; }
+  if (blockedUntil()) return false;
+  const ok = await verifyNativeBiometric('Med ALL ilovasini ochish');
+  if (ok) clearFails();
+  return ok;
 }
 
 /** Remembers when the app went to background so the auto-lock delay can be applied. */
-export const markHidden = () => { if (!isExternalPickerOpen()) sessionStorage.setItem(HIDDEN_AT_KEY, String(Date.now())); };
+export const markHidden = () => { if (!isExternalPickerOpen() && !isBiometricPromptActive()) sessionStorage.setItem(HIDDEN_AT_KEY, String(Date.now())); };
 export function shouldLockOnResume(): boolean {
   const s = getLockSettings();
   if (s.method === "none") return false;
   const at = Number(sessionStorage.getItem(HIDDEN_AT_KEY) ?? 0);
-  if (!at || isExternalPickerOpen()) return false;
+  if (!at || isExternalPickerOpen() || isBiometricPromptActive()) return false;
   return Date.now() - at >= s.timeoutMin * 60_000;
 }
 

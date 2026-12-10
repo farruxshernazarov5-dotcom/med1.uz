@@ -6,10 +6,13 @@ export interface AppUpdateItem {
 
 /** Single product-release catalogue used by the mobile NEW dialog and /news. */
 export const APP_RELEASE = {
-  version: '2026.12.09',
-  releasedAt: '2026-12-09',
-  newsId: 'med-all-release-2026-12-09',
+  version: '2026.12.10',
+  releasedAt: '2026-12-10',
+  newsId: 'med-all-release-2026-12-10',
   items: [
+    { title: 'A4 va 80 mm cheklar', text: 'Rasmiy muhrning ilovada yuklanishi, uzun ID va rekvizitlarning A4 chegarasida chiqishi tuzatildi.', path: '/mobile-profile?section=documents' },
+    { title: 'Android kirish va aloqa', text: 'Barmoq izi oynasi takroran ochilmaydi; Google xatosida Chrome avtomatik ochilmaydi; internet holati haqiqiy HTTPS aloqa orqali tekshiriladi. Yangi Android versiyasi talab qilinadi.', path: '/mobile-profile?section=security' },
+    { title: 'Yopiq ilovadagi bildirishnomalar', text: 'Qurilma ulanish holati va qayta ulash tugmasi qo‘shildi. Xabarlar uchun Android ruxsati va internet zarur.', path: '/mobile-profile?section=notifications' },
     { title: 'Avans kartaning gapiradigan xabari', text: 'Tasdiqlangan to‘ldirishda MED ALL hisob to‘ldirilganini ovoz chiqarib aytadi.', path: '/mobile-profile?section=cash_wallet' },
     { title: 'AI patologiya o‘choqlari', text: 'Radiologiya topilmalari tegishli tasvirda raqamli, taxminiy ramkalar bilan alohida ko‘rsatiladi.', path: '/ai-radiology' },
     { title: 'SpineScan AI', text: 'Umurtqa tekshiruvida sakkiz bosqich, proyeksiyalar va ko‘rinadigan tasvir qatlamlari.', path: '/ai-radiology/spine' },

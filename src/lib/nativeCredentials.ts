@@ -4,6 +4,7 @@
  * a fingerprint / Face ID check. Web storage only keeps an on/off flag.
  */
 import { isNativeApp } from "./nativeApp";
+import { verifyNativeBiometric } from "./nativeBiometric";
 
 const SERVER = "uz.medall.app";
 const FLAG = "med1_saved_login_v1";
@@ -30,7 +31,7 @@ export async function saveLogin(email: string, password: string): Promise<boolea
 export async function loadSavedLogin(): Promise<{ email: string; password: string } | null> {
   try {
     const nb = (await bio()).p;
-    await nb.verifyIdentity({ reason: "Med ALL hisobingizga kirish", title: "Med ALL — tez kirish", subtitle: "Barmoq izi yoki Face ID", useFallback: true });
+    if (!(await verifyNativeBiometric("Med ALL hisobingizga kirish"))) return null;
     const c = await nb.getCredentials({ server: SERVER });
     return c.username && c.password ? { email: c.username, password: c.password } : null;
   } catch { return null; }

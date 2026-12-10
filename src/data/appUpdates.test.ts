@@ -13,7 +13,7 @@ describe("Mobile NEW releases", () => {
 describe("MED ALL product news", () => {
   it("publishes the current mobile release in the website news feed", () => {
     const item = newsItems.find(news => news.id === APP_RELEASE.newsId);
-    expect(item?.date).toBe("2026-12-09");
+    expect(item?.date).toBe(APP_RELEASE.releasedAt);
     expect(item?.categoryId).toBe("platform");
     expect(item?.links).toHaveLength(APP_RELEASE.items.length);
   });

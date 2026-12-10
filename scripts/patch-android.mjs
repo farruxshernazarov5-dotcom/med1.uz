@@ -21,6 +21,7 @@ const permissions = [
   "android.permission.CAMERA",
   "android.permission.RECORD_AUDIO",
   "android.permission.INTERNET",
+  "android.permission.ACCESS_NETWORK_STATE",
   // Bluetooth watches: Android 12+ needs SCAN/CONNECT, older Android needs location for BLE scans
   "android.permission.BLUETOOTH_SCAN",
   "android.permission.BLUETOOTH_CONNECT",
@@ -65,6 +66,11 @@ if (!xml.includes('<package android:name="org.jitsi.meet"')) {
   else xml = xml.replace("<application", '<queries><package android:name="org.jitsi.meet" /></queries>\n    <application');
 }
 xml = xml.replace(/android:launchMode="[^"]*"/, 'android:launchMode="singleTask"');
+
+// FCM displays server notifications while the WebView is stopped.
+if (!xml.includes('com.google.firebase.messaging.default_notification_channel_id')) {
+  xml = xml.replace('</application>', '<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="med_all_push" />\n    </application>');
+}
 
 writeFileSync(file, xml);
 console.log(`✓ AndroidManifest yangilandi (${missing.length} ta ruxsat qo‘shildi, Google qaytish havolasi tayyor).`);

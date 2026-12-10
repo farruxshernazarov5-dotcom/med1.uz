@@ -122,30 +122,42 @@ export async function registerDeepLinks(onPath: (path: string) => void, onAuth?:
 export function watchNetwork(cb: (online: boolean) => void): () => void {
   if (typeof window === "undefined") return () => {};
 
-  const onOnline = () => cb(true);
-  const onOffline = () => cb(false);
-  window.addEventListener("online", onOnline);
-  window.addEventListener("offline", onOffline);
-  cb(typeof navigator === "undefined" ? true : navigator.onLine);
-
+  let disposed = false;
+  let revision = 0;
+  const verify = async () => {
+    const current = ++revision;
+    const { checkInternetConnection } = await import('./connectivity');
+    const online = await checkInternetConnection();
+    if (!disposed && current === revision) cb(online);
+  };
+  const onOnline = () => void verify();
+  const onOffline = () => { revision++; if (!disposed) cb(false); };
+  const onVisible = () => { if (document.visibilityState === 'visible') void verify(); };
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+  document.addEventListener('visibilitychange', onVisible);
+  void verify();
+  const timer = isNativeApp() ? window.setInterval(() => {
+    if (document.visibilityState === 'visible') void verify();
+  }, 30000) : undefined;
   let removeNative: (() => void) | undefined;
-  if (isNativeApp()) {
-    void (async () => {
-      try {
-        const { Network } = await import("@capacitor/network");
-        const status = await Network.getStatus();
-        cb(status.connected);
-        const handle = await Network.addListener("networkStatusChange", (s) => cb(s.connected));
-        removeNative = () => void handle.remove();
-      } catch {
-        /* ignore */
-      }
-    })();
-  }
-
+  if (isNativeApp()) void (async () => {
+    try {
+      const { Network } = await import('@capacitor/network');
+      const handle = await Network.addListener('networkStatusChange', s => {
+        if (!s.connected) onOffline(); else void verify();
+      });
+      if (disposed) void handle.remove();
+      else removeNative = () => void handle.remove();
+    } catch { /* Browser events and HTTPS probe still work. */ }
+  })();
   return () => {
-    window.removeEventListener("online", onOnline);
-    window.removeEventListener("offline", onOffline);
+    disposed = true;
+    revision++;
+    window.removeEventListener('online', onOnline);
+    window.removeEventListener('offline', onOffline);
+    document.removeEventListener('visibilitychange', onVisible);
+    if (timer !== undefined) window.clearInterval(timer);
     removeNative?.();
   };
 }

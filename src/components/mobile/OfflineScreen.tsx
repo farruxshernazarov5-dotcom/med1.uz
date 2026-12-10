@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Unplug, RefreshCw, Phone, WifiOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { checkInternetConnection } from "@/lib/connectivity";
 
 interface Props { onContinueOffline: () => void; onBackOnline: () => void }
 
@@ -13,11 +14,8 @@ export function OfflineScreen({ onContinueOffline, onBackOnline }: Props) {
     setChecking(true);
     setFailed(false);
     try {
-      const ctrl = new AbortController();
-      const timer = window.setTimeout(() => ctrl.abort(), 5000);
-      await fetch(`${window.location.origin}/robots.txt?ping=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
-      window.clearTimeout(timer);
-      onBackOnline();
+      if (await checkInternetConnection()) onBackOnline();
+      else setFailed(true);
     } catch {
       setFailed(true);
     } finally {

@@ -145,7 +145,7 @@ async function renderA4(doc: jsPDF, data: PaymentReceiptData) {
   doc.text(receiptNumber, margin, 52);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.setTextColor(180, 215, 255);
+  doc.setTextColor(...COLORS.muted);
   doc.text(data.paidAt.toLocaleString("uz-UZ"), pageW - margin, 58, { align: "right" });
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
@@ -227,10 +227,6 @@ async function renderA4(doc: jsPDF, data: PaymentReceiptData) {
   doc.line(margin, y, margin + 60, y);
   y += 6;
 
-  // Uzun matnni belgilab break qilish (uzluksiz ID/email uchun)
-  const softBreak = (s: string, every = 32): string =>
-    s.replace(new RegExp(`(\\S{${every}})`, "g"), "$1\u200B");
-
   const drawRow = (label: string, value: string, opts?: { bold?: boolean; mono?: boolean }) => {
     doc.setTextColor(...COLORS.muted);
     doc.setFont("helvetica", "normal");
@@ -241,8 +237,7 @@ async function renderA4(doc: jsPDF, data: PaymentReceiptData) {
     // Mono qiymat (ID, email, reference) uchun kichikroq shrift
     const fontSize = opts?.mono ? 8.5 : 10;
     doc.setFontSize(fontSize);
-    const safeValue = opts?.mono ? softBreak(value, 28) : value;
-    const valLines = doc.splitTextToSize(safeValue, 115);
+    const valLines = doc.splitTextToSize(value, 108);
     doc.text(valLines, pageW - margin, y, { align: "right" });
     y += Math.max(5, valLines.length * (opts?.mono ? 4 : 4.5));
     doc.setDrawColor(...COLORS.border);
@@ -324,7 +319,7 @@ async function renderA4(doc: jsPDF, data: PaymentReceiptData) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);
     // Uzun URL'ni 2 qatorga sig'dirish uchun softBreak + wrap
-    const urlSafe = verifyUrl.replace(/(\S{40})/g, "$1\u200B");
+    const urlSafe = verifyUrl;
     const urlLines = doc.splitTextToSize(urlSafe, 75);
     doc.text(urlLines.slice(0, 2), margin + 44, y + 23);
     doc.setTextColor(...COLORS.muted);
@@ -345,7 +340,7 @@ async function renderA4(doc: jsPDF, data: PaymentReceiptData) {
     const stampY = y;
     doc.addImage(stampPng, "PNG", stampX, stampY, stampSize, stampSize);
   } catch (e) {
-    console.warn("Stamp generation failed", e);
+    throw new Error("Rasmiy muhr yuklanmadi. Internetni tekshirib, chekni qayta yuklang.");
   }
 
   // FOOTER
@@ -531,7 +526,7 @@ async function renderThermal(data: PaymentReceiptData): Promise<jsPDF> {
     stampPng = await generateStampDataUrl(
       { receiptNumber, paidAt: data.paidAt, microId, amount: data.amount }, 400
     );
-  } catch {}
+  } catch { throw new Error("Rasmiy muhr yuklanmadi. Internetni tekshirib, chekni qayta yuklang."); }
 
   // 1-bosqich: o'lchov uchun katta qog'oz, kontent balandligini olamiz
   const measureDoc = new jsPDF({ unit: "mm", format: [W, 400] });

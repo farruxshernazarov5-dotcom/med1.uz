@@ -126,12 +126,17 @@ const AuthPage = () => {
     if (mode === "register") setPendingRole(role);
     if (isNativeApp()) {
       if (provider === "google") {
-        // Try native OS account picker first; if unavailable or rejected by keystore/audience,
-        // seamlessly fall back to the system browser bridge so Google sign-in always works in APK.
         const r = await nativeGoogleSignIn();
         setSubmitting(false);
         if (r.ok) { navigate(safeNext ?? "/dashboard", { replace: true }); return; }
-        if (r.reason === "cancelled") return;
+        if (r.reason !== "cancelled") toast({
+          title: "Google orqali kirish amalga oshmadi",
+          description: r.reason === "unavailable"
+            ? "Ilovani Play Market orqali yangilang. Hozir email yoki telefon bilan kirishingiz mumkin."
+            : "Google kirish sozlamalarini tekshirish kerak. Hozir email yoki telefon bilan kirishingiz mumkin.",
+          variant: "destructive",
+        });
+        return;
       }
       await startNativeOAuth(provider, safeNext);
       setSubmitting(false);
@@ -355,8 +360,10 @@ const AuthPage = () => {
   };
 
   const quickLogin = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     const creds = await loadSavedLogin();
-    if (!creds) { toast({ title: "Tasdiqlanmadi", description: "Email va parol bilan kiring.", variant: "destructive" }); return; }
+    if (!creds) { setSubmitting(false); toast({ title: "Tasdiqlanmadi", description: "Email va parol bilan kiring.", variant: "destructive" }); return; }
     setSubmitting(true);
     const { error } = await signIn(creds.email, creds.password);
     setSubmitting(false);
