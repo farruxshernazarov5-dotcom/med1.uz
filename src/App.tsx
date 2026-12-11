@@ -142,6 +142,7 @@ const MobileAppointmentsPage = lazy(() => import("./pages/MobileAppointmentsPage
 const MobileTipsPage = lazy(() => import("./pages/MobileTipsPage"));
 const MobileProfilePage = lazy(() => import("./pages/MobileProfilePage"));
 const MobileClassifiedsPage = lazy(() => import("./pages/MobileClassifiedsPage"));
+const MobileHealthTestsPage = lazy(() => import("./pages/MobileHealthTestsPage"));
 const AppBridgePage = lazy(() => import("./pages/AppBridgePage"));
 const ReelsPage = lazy(() => import('./pages/ReelsPage'));
 const ClickMiniAppPage = lazy(() => import("./pages/ClickMiniAppPage"));
@@ -275,6 +276,7 @@ const App = () => (
                 <Route path="/mobile-profile" element={<MobileProfilePage />} />
                 <Route path="/clinic-link" element={<ClinicLinkPage />} />
                 <Route path="/mobile-classifieds" element={<MobileClassifiedsPage />} />
+                <Route path="/mobile-health-tests" element={<MobileHealthTestsPage />} />
                 <Route path="/user-guide" element={<UserGuidePage />} />
                 <Route path="/help" element={<UserGuidePage />} />
                 <Route path="/sitemap" element={<SitemapPage />} />

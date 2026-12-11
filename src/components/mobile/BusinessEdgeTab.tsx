@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, BriefcaseBusiness, Megaphone } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -15,6 +15,7 @@ export function BusinessEdgeTab() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<MobileRole | null>(null);
+  useEffect(() => { const on = () => setOpen(true); window.addEventListener('medall:open-business', on); return () => window.removeEventListener('medall:open-business', on); }, []);
   if (HIDDEN.test(pathname)) return null;
   return (
     <>

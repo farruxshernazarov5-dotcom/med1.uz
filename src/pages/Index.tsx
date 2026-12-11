@@ -1,3 +1,4 @@
+import { isNativeApp } from "@/lib/nativeApp";
 import { lazy, Suspense } from "react";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
@@ -34,11 +35,24 @@ const HomeEcosystemSection = lazy(() => import("@/components/HomeEcosystemSectio
 const AnimatedServicesShowcase = lazy(() => import("@/components/AnimatedServicesShowcase"));
 const Med1TopHomeSection = lazy(() => import("@/components/med1top/Med1TopHomeSection"));
 const SponsorsLeaderboard = lazy(() => import("@/components/SponsorsLeaderboard"));
+const MobileNativeHome = lazy(() => import("@/components/mobile/home/MobileNativeHome"));
 const NearbyMap = lazy(() => import("@/components/geo/NearbyMap").then(m => ({ default: m.NearbyMap })));
 
 const Fallback = () => <div className="h-24" aria-hidden />;
 
 const Index = () => {
+  // Native app (Med ALL) gets its own home layout; the website home stays unchanged.
+  if (isNativeApp()) {
+    return (
+      <div className="min-h-screen bg-background text-foreground pb-24">
+        <SEO title="Med ALL — Bosh sahifa" description="Med ALL mobil ilovasi" path="/" ogType="website" />
+        <Suspense fallback={<div className="h-screen" aria-hidden />}><MobileNativeHome /></Suspense>
+        <MobileHomeQuickServices />
+        <MobileRoleCenter />
+        <Suspense fallback={<Fallback />}><HomeNewsSection /></Suspense>
+      </div>
+    );
+  }
   return (
     <div className="dark cinematic-page relative min-h-screen bg-[hsl(200,50%,6%)] text-[hsl(180,25%,96%)] isolate overflow-hidden">
       <SEO
