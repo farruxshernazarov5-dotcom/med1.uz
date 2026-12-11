@@ -58,3 +58,4 @@
 - `claim_initial_role` only self-grants `patient`; professional roles become pending `role_requests` for admin approval, so registration cannot self-assign privileges.
 - Approved Med Reels files are served via the `reels-media` function's 5-minute signed URLs (no public storage read policy); the referral leaderboard is admin-only; client chat history never forwards assistant-role turns; staff account linking happens server-side without revealing account IDs.
 - Outgoing email (auth hook, app sends) uses `_shared/resend.ts` when `RESEND_API_KEY` is set, because the DNS host cannot delegate NS for the managed sender.
+

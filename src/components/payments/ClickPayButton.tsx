@@ -1,3 +1,4 @@
+import { getClickMiniAppState } from "@/lib/clickMiniApp";
 import NasiyaPayButton from "./NasiyaPayButton";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { openCheckout, publicOrigin } from "@/lib/nativeApp";
@@ -51,6 +52,7 @@ const ClickPayButton = ({
           purpose,
           reference_id: referenceId,
           return_url: returnUrl || `${publicOrigin()}/payment/success`,
+          ...(getClickMiniAppState().active ? { channel: "miniapp" } : {}),
         },
       });
       if (error) {

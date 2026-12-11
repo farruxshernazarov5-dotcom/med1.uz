@@ -1,3 +1,4 @@
+import { getClickMiniAppState } from "@/lib/clickMiniApp";
 import NasiyaPaymentPanel from "./NasiyaPaymentPanel";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { isNativeApp, openCheckout, publicOrigin } from "@/lib/nativeApp";
@@ -240,6 +241,7 @@ const PaymentMethodPicker = ({
       const { data, error } = await supabase.functions.invoke(fnName, {
         body: {
           amount,
+          ...(provider === "click" && getClickMiniAppState().active ? { channel: "miniapp" } : {}),
           purpose,
           reference_id: referenceId,
           return_url: returnUrl || `${publicOrigin()}/payment/success`,

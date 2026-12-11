@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // MD5 — Web Crypto API'da yo'q, shuning uchun npm:blueimp-md5 ishlatamiz
 import md5 from "npm:blueimp-md5@2.19.0";
+import { clickEnvForService } from "../_shared/click.ts";
 import { notifyPaymentPaid } from "../_shared/payment-notify.ts";
 
 // Click webhook — public endpoint
@@ -53,8 +54,6 @@ Deno.serve(async (req) => {
   };
 
   try {
-    const secretKey = Deno.env.get("CLICK_SECRET_KEY")!;
-    const serviceId = Deno.env.get("CLICK_SERVICE_ID")!;
 
     // ---- Body parse (content-type bo'lmasa ham ishlaydi) ----
     const contentType = (req.headers.get("content-type") || "").toLowerCase();
@@ -119,7 +118,18 @@ Deno.serve(async (req) => {
       return resp;
     }
 
-    // ---- 2) Signature verify ----
+    // ---- 2) Signature verify (credentials chosen by service_id: website or MiniApp) ----
+    const clickCfg = clickEnvForService(service_id);
+    if (!clickCfg) {
+      const resp = reply(-3, "Action not found");
+      await writeLog({
+        click_trans_id, action, merchant_trans_id, request_ip: ip,
+        request_body: params, status: "error", error_note: "unknown service_id",
+      });
+      return resp;
+    }
+    const secretKey = clickCfg.secretKey;
+    const serviceId = clickCfg.serviceId;
     const expected = action === "1"
       ? md5(`${click_trans_id}${service_id}${secretKey}${merchant_trans_id}${merchant_prepare_id}${amount}${action}${sign_time}`)
       : md5(`${click_trans_id}${service_id}${secretKey}${merchant_trans_id}${amount}${action}${sign_time}`);
@@ -193,6 +203,16 @@ Deno.serve(async (req) => {
       .select("*")
       .eq("id", merchant_trans_id)
       .maybeSingle();
+
+    const paymentChannel = (payment?.metadata as { click_channel?: string } | null)?.click_channel === "miniapp" ? "miniapp" : "web";
+    if (payment && (payment.provider !== "click" || paymentChannel !== clickCfg.channel)) {
+      const resp = reply(-5, "User does not exist");
+      await writeLog({
+        click_trans_id, action, merchant_trans_id, request_ip: ip,
+        request_body: params, status: "error", error_note: "payment channel/service mismatch",
+      });
+      return resp;
+    }
 
     if (pErr || !payment) {
       const resp = reply(-5, "User does not exist");

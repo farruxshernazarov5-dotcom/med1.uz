@@ -4,12 +4,22 @@ export const clickCors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-export function clickEnv() {
-  const serviceId = (Deno.env.get("CLICK_SERVICE_ID") ?? "").trim();
-  const merchantId = (Deno.env.get("CLICK_MERCHANT_ID") ?? "").trim();
-  const merchantUserId = (Deno.env.get("CLICK_MERCHANT_USER_ID") ?? "").trim();
-  const secretKey = (Deno.env.get("CLICK_SECRET_KEY") ?? "").trim();
-  return { serviceId, merchantId, merchantUserId, secretKey };
+export type ClickChannel = "web" | "miniapp";
+
+/** Website and MiniApp use separate Click credentials (MiniApp has its own Service ID). */
+export function clickEnv(channel: ClickChannel = "web") {
+  const prefix = channel === "miniapp" ? "CLICK_MINIAPP_" : "CLICK_";
+  const get = (k: string) => (Deno.env.get(`${prefix}${k}`) ?? "").trim();
+  return { channel, serviceId: get("SERVICE_ID"), merchantId: get("MERCHANT_ID"), merchantUserId: get("MERCHANT_USER_ID"), secretKey: get("SECRET_KEY") };
+}
+
+/** Pick credentials by the service_id Click sends in a callback; unknown IDs get null. */
+export function clickEnvForService(serviceId: string) {
+  for (const ch of ["web", "miniapp"] as const) {
+    const env = clickEnv(ch);
+    if (env.serviceId && env.secretKey && env.serviceId === serviceId) return env;
+  }
+  return null;
 }
 
 export function mask(v: string) {
@@ -49,12 +59,13 @@ export function checkoutUrl(opts: {
 /** Konfiguratsiya sog'lig'ini tekshirish — "yetkazib beruvchi ma'lumoti yetarli emas" xatosining sabablari */
 export function validateClickConfig(env: ReturnType<typeof clickEnv>) {
   const issues: { level: "error" | "warn"; message: string }[] = [];
-  if (!env.serviceId) issues.push({ level: "error", message: "CLICK_SERVICE_ID topilmadi" });
-  else if (!/^\d+$/.test(env.serviceId)) issues.push({ level: "error", message: "CLICK_SERVICE_ID faqat raqamlardan iborat bo'lishi kerak" });
-  if (!env.merchantId) issues.push({ level: "error", message: "CLICK_MERCHANT_ID topilmadi" });
-  else if (!/^\d+$/.test(env.merchantId)) issues.push({ level: "error", message: "CLICK_MERCHANT_ID faqat raqamlardan iborat bo'lishi kerak" });
-  if (!env.merchantUserId) issues.push({ level: "warn", message: "CLICK_MERCHANT_USER_ID yo'q — fiskalizatsiya (chek) ishlamaydi" });
-  if (!env.secretKey) issues.push({ level: "error", message: "CLICK_SECRET_KEY topilmadi" });
-  else if (env.secretKey.length < 8) issues.push({ level: "warn", message: "CLICK_SECRET_KEY juda qisqa — noto'g'ri nusxalangan bo'lishi mumkin" });
+  const P = env.channel === "miniapp" ? "CLICK_MINIAPP_" : "CLICK_";
+  if (!env.serviceId) issues.push({ level: "error", message: `${P}SERVICE_ID topilmadi` });
+  else if (!/^\d+$/.test(env.serviceId)) issues.push({ level: "error", message: `${P}SERVICE_ID faqat raqamlardan iborat bo'lishi kerak` });
+  if (!env.merchantId) issues.push({ level: "error", message: `${P}MERCHANT_ID topilmadi` });
+  else if (!/^\d+$/.test(env.merchantId)) issues.push({ level: "error", message: `${P}MERCHANT_ID faqat raqamlardan iborat bo'lishi kerak` });
+  if (!env.merchantUserId) issues.push({ level: "warn", message: `${P}MERCHANT_USER_ID yo'q — fiskalizatsiya (chek) ishlamaydi` });
+  if (!env.secretKey) issues.push({ level: "error", message: `${P}SECRET_KEY topilmadi` });
+  else if (env.secretKey.length < 8) issues.push({ level: "warn", message: `${P}SECRET_KEY juda qisqa — noto'g'ri nusxalangan bo'lishi mumkin` });
   return issues;
 }

@@ -58,7 +58,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const click = clickEnv();
+    const channel = body?.channel === "miniapp" ? "miniapp" : "web";
+    const click = clickEnv(channel);
     const configErrors = validateClickConfig(click).filter((issue) => issue.level === "error");
     if (configErrors.length > 0) {
       console.error("click-create-invoice configuration error", configErrors.map((issue) => issue.message));
@@ -104,6 +105,7 @@ Deno.serve(async (req) => {
       .eq("user_id", userId)
       .eq("provider", "click")
       .eq("purpose", purpose)
+      .eq("metadata->>click_channel", channel)
       .eq("amount", amount)
       .eq("status", "pending")
       .is("provider_transaction_id", null)
@@ -126,6 +128,7 @@ Deno.serve(async (req) => {
           status: "pending",
           metadata: {
             return_url,
+            click_channel: channel,
             contract_id: body?.contract_id ? String(body.contract_id) : contractGate.contractId,
             package_code: packageCode,
             org_id: body?.org_id ? String(body.org_id) : undefined,

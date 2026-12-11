@@ -34,6 +34,13 @@ When launching behind a request-aware hosting layer/reverse proxy, insert these 
 
 The placeholders above describe deployment inputs, not credentials to commit. Allow only a UUID for the session, `light`/`dark` for theme, and digits for Service ID; HTML-escape all inserted values. Responses containing sessions must use `Cache-Control: private, no-store` and bypass shared CDN caches. Do not insert Click API keys, merchant secret keys or user profiles into HTML. Session verification/Click auto-login is outside this preparation and requires a guarded server-side integration.
 
+## MiniApp billing (implemented 2026-12-11)
+
+Dedicated credentials are stored only as backend secrets: `CLICK_MINIAPP_SERVICE_ID`, `CLICK_MINIAPP_MERCHANT_ID`, `CLICK_MINIAPP_SECRET_KEY`, `CLICK_MINIAPP_MERCHANT_USER_ID`. Website `CLICK_*` secrets are unchanged.
+- Client sends only `channel: "miniapp"` after a successful native handshake; `click-create-invoice` builds the invoice with MiniApp IDs and stores `metadata.click_channel`.
+- `click-prepare`/`click-complete` select the secret by the callback `service_id`, verify the MD5 signature, and reject a payment whose stored channel differs from the signing service. Unknown service IDs get `-3`.
+- `click-fiscal` uses the payment's channel credentials.
+
 ## Before enabling real MiniApp payments
 
 1. Agree MiniApp billing/fiscalization with Click (Didox). Click requires a **new, separate MiniApp Service ID**; existing website Service IDs cannot be reused.

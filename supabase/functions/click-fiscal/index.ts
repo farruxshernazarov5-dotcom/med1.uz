@@ -40,7 +40,13 @@ Deno.serve(async (req) => {
     const { data: isAdmin } = await admin.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) return json({ error: "Forbidden — admin roli talab qilinadi" }, 403);
 
-    const env = clickEnv();
+    const peek = await req.clone().json().catch(() => ({}));
+    let channel: "web" | "miniapp" = peek?.channel === "miniapp" ? "miniapp" : "web";
+    if (peek?.payment_id) {
+      const { data: pay } = await admin.from("platform_payments").select("metadata").eq("id", String(peek.payment_id)).maybeSingle();
+      channel = (pay?.metadata as { click_channel?: string } | null)?.click_channel === "miniapp" ? "miniapp" : "web";
+    }
+    const env = clickEnv(channel);
     if (!env.merchantUserId || !env.secretKey || !env.serviceId) {
       return json({ error: "Click fiskal konfiguratsiyasi to'liq emas (merchant_user_id / secret_key / service_id)" }, 400);
     }

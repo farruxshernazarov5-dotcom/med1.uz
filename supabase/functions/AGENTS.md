@@ -1,0 +1,1 @@
+- Click MiniApp billing uses separate `CLICK_MINIAPP_*` secrets via `clickEnv("miniapp")`; callbacks pick credentials by incoming `service_id` and must match the payment's `click_channel`, so website and MiniApp signatures never cross.
