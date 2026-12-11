@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ClipboardCheck, LifeBuoy, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -52,7 +52,8 @@ function Runner({ test, onExit }: { test: HealthTest; onExit: () => void }) {
 }
 
 export default function MobileHealthTestsPage() {
-  const [active, setActive] = useState<HealthTest | null>(null);
+  const [params] = useSearchParams();
+  const [active, setActive] = useState<HealthTest | null>(() => HEALTH_TESTS.find((t) => t.id === params.get("test")) ?? null);
   return (
     <main className="mx-auto min-h-screen max-w-2xl bg-background pb-28">
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card/95 px-3 py-2 app-safe-top backdrop-blur-xl">

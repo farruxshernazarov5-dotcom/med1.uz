@@ -26,4 +26,17 @@ describe('Internet verification', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('User-agent: *', { status: 503 })));
     expect(await checkInternetConnection()).toBe(false);
   });
+  it('accepts an opaque reply on Android when the public site sends no CORS headers', async () => {
+    native.enabled = true;
+    const opaque = { type: 'opaque', ok: false } as Response;
+    const fetcher = vi.fn().mockRejectedValueOnce(new TypeError('CORS')).mockResolvedValueOnce(opaque);
+    vi.stubGlobal('fetch', fetcher);
+    expect(await checkInternetConnection()).toBe(true);
+    expect(fetcher.mock.calls[1][1]).toMatchObject({ mode: 'no-cors' });
+  });
+  it('stays offline on Android when even the opaque probe fails', async () => {
+    native.enabled = true;
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    expect(await checkInternetConnection()).toBe(false);
+  });
 });

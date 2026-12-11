@@ -17,6 +17,17 @@ export async function checkInternetConnection(): Promise<boolean> {
       cache: 'no-store', credentials: 'omit', signal: controller.signal,
     });
     return response.ok && /user-agent\s*:/i.test(await response.text());
-  } catch { return false; }
+  } catch {
+    // In the app the WebView origin is https://localhost, and the public site sends no CORS
+    // headers, so a readable fetch always throws. An opaque no-cors reply still proves the
+    // network reached the public HTTPS server.
+    if (!isNativeApp()) return false;
+    try {
+      const opaque = await fetch(`${PUBLIC_SITE}/robots.txt?connection=${Date.now()}`, {
+        mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: controller.signal,
+      });
+      return opaque.type === 'opaque' || opaque.ok;
+    } catch { return false; }
+  }
   finally { window.clearTimeout(timer); }
 }

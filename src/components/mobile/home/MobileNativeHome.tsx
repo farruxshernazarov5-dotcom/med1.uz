@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { newsItems } from "@/data/news";
+import { HEALTH_TESTS } from "@/lib/healthTests";
 import {
-  Bell, BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronRight, ClipboardCheck, Crosshair, FlaskConical,
+  AlertTriangle, Sparkles, Bell, BookOpen, Bot, Droplets, Navigation, Phone, Check, ChevronDown, ChevronRight, ClipboardCheck, Crosshair, FlaskConical,
   Footprints, HeartPulse, Hospital, LayoutGrid, Loader2, MapPin, Megaphone, Moon, Pill, Plus, Stethoscope, Users,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -114,6 +116,7 @@ function useVitals(userId?: string) {
 function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: boolean }) {
   const score = vitals ? wellnessScore(vitals) : null;
   const R = 34, C = 2 * Math.PI * R;
+  const [why, setWhy] = useState(false);
   if (!vitals) return <div className="h-40 animate-pulse rounded-3xl bg-muted" />;
   return (
     <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-4 shadow-sm">
@@ -127,10 +130,11 @@ function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: bool
         </svg>
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Salomatlik darajasi</p>
-          {score != null ? <p className="text-2xl font-bold text-primary">{scoreLabel(score)}</p>
+          {score != null ? <><p className="text-2xl font-bold text-primary">{scoreLabel(score)}</p><button onClick={() => setWhy((w) => !w)} className="text-sm text-primary">Nimadan tuzilgan? →</button></>
             : <><p className="font-semibold">Ma’lumot hali yo‘q</p><Link to={signedIn ? "/ai-vital-signs" : "/auth?next=/"} className="text-sm text-primary">{signedIn ? "O‘lchov qo‘shish yoki Health Connect’ni ulash →" : "Kirib, ko‘rsatkichlarni kuzating →"}</Link></>}
         </div>
       </div>
+      {why && <p className="mt-3 rounded-xl bg-primary/5 p-3 text-xs text-muted-foreground">Ball so‘nggi 7 kundagi uyqu (7–9 soat ideal), tinch puls (55–85) va bugungi qadamlar (8 000 maqsad) o‘rtachasidan hisoblanadi. Bu tashxis emas — o‘zingizni kuzatish uchun yo‘l-yo‘riq.</p>}
       <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
         {[
           [Moon, "Uyqu", vitals.sleepHours != null ? `${Math.floor(vitals.sleepHours)}s ${Math.round((vitals.sleepHours % 1) * 60)}d` : "—"],
@@ -146,7 +150,7 @@ function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: bool
 }
 
 /* ---------------- Classifieds carousel ---------------- */
-type Slide = { id: string; kind: "top" | "organic"; title: string; sub: string; img: string; to: string; external?: boolean };
+type Slide = { id: string; kind: "top" | "organic" | "news"; title: string; sub: string; img: string; to: string; external?: boolean };
 function useSlides(region: string) {
   const [slides, setSlides] = useState<Slide[] | null>(null);
   useEffect(() => {
@@ -166,17 +170,23 @@ function useSlides(region: string) {
       // TOP first, then interleave: paid slides are always labelled "Reklama".
       const mixed: Slide[] = [];
       for (let i = 0; i < Math.max(t.length, o.length); i++) { if (t[i]) mixed.push(t[i]); if (o[i]) mixed.push(o[i]); }
-      setSlides(mixed.slice(0, 8));
+      const news: Slide[] = [...newsItems].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
+        .map((n) => ({ id: `n${n.id}`, kind: "news", title: n.title, sub: n.date, img: n.image, to: `/news/${n.id}` }));
+      setSlides([...mixed.slice(0, 8), ...news]);
     });
     return () => { on = false; };
   }, [region]);
   return slides;
 }
 
+const FILTERS = [["all", "Hammasi"], ["top", "TOP reklama"], ["organic", "E’lonlar"], ["news", "Yangiliklar"]] as const;
 function ClassifiedsCarousel({ region }: { region: string }) {
-  const slides = useSlides(region);
+  const all = useSlides(region);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
+  const slides = all && (filter === "all" ? all : all.filter((s) => s.kind === filter));
   const ref = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
+  useEffect(() => { setIdx(0); ref.current?.scrollTo({ left: 0 }); }, [filter]);
   const paused = useRef(false);
   useEffect(() => {
     if (!slides?.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -191,10 +201,13 @@ function ClassifiedsCarousel({ region }: { region: string }) {
 
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between px-4"><h2 className="text-lg font-bold">E’lonlar</h2><Link to="/mobile-classifieds" className="flex items-center text-sm font-semibold text-primary">Barchasi <ChevronRight className="h-4 w-4" /></Link></div>
+      <div className="mb-2 flex items-center justify-between px-4"><h2 className="text-lg font-bold">E’lonlar doskasi</h2><Link to="/mobile-classifieds" className="flex items-center text-sm font-semibold text-primary">Barchasi <ChevronRight className="h-4 w-4" /></Link></div>
+      <div className="mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+        {FILTERS.map(([id, label]) => <button key={id} onClick={() => setFilter(id)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${filter === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>{label}</button>)}
+      </div>
       {slides === null ? <div className="mx-4 h-44 animate-pulse rounded-3xl bg-muted" /> : !slides.length ? (
         <Link to="/mobile-classifieds" className="mx-4 flex items-center gap-3 rounded-3xl border border-dashed border-primary/40 bg-primary/5 p-5">
-          <Megaphone className="h-8 w-8 text-primary" /><span className="flex-1"><span className="block font-bold">Bu hududda hali e’lon yo‘q</span><span className="text-sm text-muted-foreground">Birinchi bo‘lib e’lon bering — xizmatingizni yaqin bemorlar ko‘radi.</span></span><Plus className="text-primary" />
+          <Megaphone className="h-8 w-8 text-primary" /><span className="flex-1"><span className="block font-bold">{filter === "all" ? "Bu hududda hali e’lon yo‘q" : "Bu bo‘limda hozircha bo‘sh"}</span><span className="text-sm text-muted-foreground">Birinchi bo‘lib e’lon bering — xizmatingizni yaqin bemorlar ko‘radi.</span></span><Plus className="text-primary" />
         </Link>
       ) : (
         <>
@@ -205,7 +218,7 @@ function ClassifiedsCarousel({ region }: { region: string }) {
                 <div className={`relative h-44 overflow-hidden rounded-3xl transition-transform duration-500 ${i === idx ? "scale-100" : "scale-[0.96]"}`}>
                   <img src={s.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-foreground/85 via-foreground/30 to-transparent" />
-                  <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ${s.kind === "top" ? "bg-background text-primary" : "bg-primary text-primary-foreground"}`}>{s.kind === "top" ? "TOP · Reklama" : "E’lon"}</span>
+                  <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ${s.kind === "top" ? "bg-background text-primary" : "bg-primary text-primary-foreground"}`}>{s.kind === "top" ? "Reklama · TOP" : s.kind === "news" ? "Yangilik" : "E’lon"}</span>
                   <div className="absolute inset-x-3 bottom-3 flex items-end gap-2 text-background">
                     <div className="min-w-0 flex-1"><p className="line-clamp-2 font-bold leading-tight">{s.title}</p><p className="truncate text-xs opacity-80">{s.sub}</p></div>
                     <span className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Batafsil</span>
@@ -221,60 +234,6 @@ function ClassifiedsCarousel({ region }: { region: string }) {
           </div>
         </>
       )}
-    </section>
-  );
-}
-
-/* ---------------- Today's plan ---------------- */
-function TodayPlan({ userId, steps }: { userId?: string; steps?: number }) {
-  const [meds, setMeds] = useState<PendingReminder[]>([]);
-  const [visits, setVisits] = useState<PatientVisit[]>([]);
-  const doneKey = `medall_plan_done_${today()}`;
-  const [done, setDone] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(doneKey) || "[]"); } catch { return []; } });
-  useEffect(() => { void listReminders().then((r) => setMeds(r.filter((x) => x.kind === "med" && x.time).sort((a, b) => a.time!.localeCompare(b.time!)).slice(0, 4))); }, []);
-  useEffect(() => { if (userId) void fetchPatientVisits(userId).then((r) => setVisits(r.visits.filter((v) => v.date === today()))); }, [userId]);
-  const toggle = (id: string) => { void hapticTap(); setDone((d) => { const n = d.includes(id) ? d.filter((x) => x !== id) : [...d, id]; try { localStorage.setItem(doneKey, JSON.stringify(n)); } catch { /* */ } return n; }); };
-  const items = [
-    ...meds.map((m) => ({ id: `m${m.id}`, label: m.title.replace(/^💊\s*/, ""), right: m.time!, icon: Pill, accent: false })),
-    ...visits.map((v) => ({ id: `v${v.id}`, label: `Qabul: ${v.title}`, right: v.time?.slice(0, 5) ?? "Bugun", icon: Stethoscope, accent: true })),
-    { id: "steps", label: `${STEP_GOAL.toLocaleString("uz")} qadam`, right: steps != null ? steps.toLocaleString("uz") : "—", icon: Footprints, accent: false },
-  ];
-  const stepsDone = steps != null && steps >= STEP_GOAL;
-  return (
-    <section className="px-4">
-      <h2 className="mb-2 text-lg font-bold">Bugungi reja</h2>
-      <div className="divide-y divide-border rounded-3xl border border-border bg-card">
-        {items.map((it) => {
-          const checked = it.id === "steps" ? stepsDone : done.includes(it.id);
-          return (
-            <button key={it.id} onClick={() => it.id !== "steps" && toggle(it.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
-              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{checked && <Check className="h-3.5 w-3.5" />}</span>
-              <span className={`flex-1 text-sm ${checked ? "text-muted-foreground line-through" : ""}`}>{it.label}</span>
-              <span className={`text-sm ${it.accent ? "font-semibold text-primary" : "text-muted-foreground"}`}>{it.right}</span>
-            </button>
-          );
-        })}
-        {!meds.length && !visits.length && (
-          <div className="flex gap-2 px-4 py-3"><Button asChild size="sm" variant="secondary"><Link to="/mobile-appointments?panel=reminders"><Pill />Dori eslatmasi</Link></Button><Button asChild size="sm" variant="secondary"><Link to="/doctors"><Stethoscope />Qabulga yozilish</Link></Button></div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- Health weather ---------------- */
-function WeatherRow({ loc }: { loc: HomeLocation }) {
-  const [w, setW] = useState<HealthWeather | null>(null);
-  useEffect(() => { let on = true; setW(null); fetchHealthWeather(loc.lat, loc.lng).then((r) => on && setW(r)).catch(() => on && setW({})); return () => { on = false; }; }, [loc.lat, loc.lng]);
-  if (!w) return <div className="mx-4 h-14 animate-pulse rounded-2xl bg-muted" />;
-  const kp = w.kp != null ? kpLevel(w.kp) : null;
-  const aq = w.aqi != null ? aqiLevel(w.aqi) : null;
-  return (
-    <section className="mx-4 flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
-      <span className="font-semibold">{w.temp != null ? `${Math.round(w.temp)}°` : "—"}</span>
-      <span className={`rounded-full px-2 py-0.5 ${aq ? TONE[aq.tone] : ""}`}>AQI <b>{w.aqi ?? "—"}</b></span>
-      <span className={`rounded-full px-2 py-0.5 ${kp ? TONE[kp.tone] : ""}`}>Kp <b>{w.kp ?? "—"}</b>{kp && kp.tone !== "good" ? ` ${kp.label}` : ""}</span>
-      <span>UV <b>{w.uv != null ? Math.round(w.uv) : "—"}</b></span>
     </section>
   );
 }
@@ -302,16 +261,167 @@ function Menus({ loc }: { loc: HomeLocation }) {
   );
 }
 
-/* ---------------- Tests & family teasers ---------------- */
-function Teasers() {
+/* ---------------- Today's plan + 7-day streak ---------------- */
+const dayKey = (d: Date) => `medall_plan_done_${d.toISOString().slice(0, 10)}`;
+function readDone(d: Date): string[] { try { return JSON.parse(localStorage.getItem(dayKey(d)) || "[]"); } catch { return []; } }
+
+function TodayPlan({ steps }: { steps?: number }) {
+  const [meds, setMeds] = useState<PendingReminder[]>([]);
+  const [done, setDone] = useState<string[]>(() => readDone(new Date()));
+  useEffect(() => { void listReminders().then((r) => setMeds(r.filter((x) => x.kind === "med" && x.time).sort((a, b) => a.time!.localeCompare(b.time!)).slice(0, 3))); }, []);
+  const toggle = (id: string) => { void hapticTap(); setDone((d) => { const n = d.includes(id) ? d.filter((x) => x !== id) : [...d, id]; try { localStorage.setItem(dayKey(new Date()), JSON.stringify(n)); } catch { /* */ } return n; }); };
+  const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5); return i === 6 ? done.length > 0 : readDone(d).length > 0; });
+  let streak = 0; for (let i = 6; i >= 0; i--) { if (week[i]) streak++; else if (i < 6) break; }
+  const items = [
+    { id: "pulse", label: "Puls o‘lchash", right: "", to: "/ai-vital-signs" },
+    ...meds.map((m) => ({ id: `m${m.id}`, label: `${m.title.replace(/^💊\s*/, "")}`, right: m.time!, to: "" })),
+    { id: "steps", label: `${STEP_GOAL.toLocaleString("uz")} qadam`, right: steps != null ? steps.toLocaleString("uz") : "—", to: "" },
+    { id: "water", label: "2 l suv", right: "", to: "" },
+  ];
   return (
-    <section className="grid grid-cols-2 gap-3 px-4">
-      <Link to="/mobile-health-tests" className="rounded-3xl bg-gradient-to-br from-primary to-primary/70 p-4 text-primary-foreground">
-        <ClipboardCheck className="h-6 w-6" /><p className="mt-3 font-bold">Salomatlik testlari</p><p className="text-xs opacity-85">PHQ-9 · GAD-7 · FINDRISC</p>
-      </Link>
-      <Link to="/mobile-profile?section=family" className="rounded-3xl border border-border bg-card p-4">
-        <Users className="h-6 w-6 text-primary" /><p className="mt-3 font-bold">Oila salomatligi</p><p className="text-xs text-muted-foreground">Yaqinlaringiz ko‘rsatkichlari</p>
-      </Link>
+    <section className="px-4">
+      <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">Bugungi reja</h2>{streak > 1 && <span className="text-sm font-semibold text-primary">🔥 {streak} kun ketma-ket</span>}</div>
+      <div className="rounded-3xl border border-border bg-card">
+        <div className="divide-y divide-border">
+          {items.map((it) => {
+            const checked = it.id === "steps" ? steps != null && steps >= STEP_GOAL : done.includes(it.id);
+            return (
+              <div key={it.id} className="flex items-center gap-3 px-4 py-3">
+                <button aria-label={`${it.label} bajarildi`} onClick={() => it.id !== "steps" && toggle(it.id)} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${checked ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{checked && <Check className="h-3.5 w-3.5" />}</button>
+                {it.to && !checked ? <Link to={it.to} className="flex-1 text-sm text-primary">{it.label} →</Link> : <span className={`flex-1 text-sm ${checked ? "text-muted-foreground line-through" : ""}`}>{it.label}</span>}
+                <span className="text-sm text-muted-foreground">{it.id === "water" ? <Droplets className="h-4 w-4 text-primary" /> : it.right}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex gap-1.5 px-4 pb-4 pt-1">{week.map((w, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${w ? "bg-primary" : "bg-primary/15"}`} />)}</div>
+        {!meds.length && <div className="px-4 pb-3"><Link to="/mobile-appointments?panel=reminders" className="text-xs text-primary">+ Dori eslatmasini qo‘shish</Link></div>}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- Next appointment ---------------- */
+function NextVisit({ userId }: { userId?: string }) {
+  const [v, setV] = useState<PatientVisit | null>(null);
+  useEffect(() => {
+    if (!userId) return;
+    void fetchPatientVisits(userId).then((r) => setV(r.visits.filter((x) => x.date >= today() && !/cancel/i.test(x.status ?? "")).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))[0] ?? null));
+  }, [userId]);
+  if (!v) return null;
+  const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  const when = `${v.date === today() ? "Bugun" : v.date === tomorrow ? "Ertaga" : v.date}${v.time ? ` ${v.time.slice(0, 5)}` : ""}`;
+  return (
+    <section className="mx-4 flex items-center gap-3 rounded-3xl bg-primary/10 p-3">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Stethoscope /></span>
+      <Link to="/mobile-appointments" className="min-w-0 flex-1"><p className="text-sm font-semibold text-primary">{when}</p><p className="truncate text-sm">{v.title}{v.subtitle ? `, ${v.subtitle}` : ""}</p></Link>
+      {v.address && <Button asChild size="sm"><a href={`https://yandex.uz/maps/?text=${encodeURIComponent(v.address)}`} target="_blank" rel="noopener noreferrer"><Navigation />Yo‘l</a></Button>}
+    </section>
+  );
+}
+
+/* ---------------- Health weather ---------------- */
+function weatherAlert(w: HealthWeather): string | null {
+  if (w.kp != null && w.kp >= 5) return "Magnit bo‘roni — bosim va bosh og‘rig‘iga e’tibor bering, kechqurun bosimni o‘lchang";
+  if (w.aqi != null && w.aqi > 100) return "Havo ifloslangan — tashqarida kamroq bo‘ling, astmada ingalyator yoningizda bo‘lsin";
+  if (w.uv != null && w.uv >= 6) return "UV yuqori — 11:00–16:00 oralig‘ida quyoshdan saqlaning";
+  if (w.temp != null && w.temp <= -5) return "Qattiq sovuq — yurak-qon tomir kasalligida tashqarida uzoq qolmang";
+  if (w.temp != null && w.temp >= 35) return "Jazirama — ko‘proq suv iching, issiq urishidan ehtiyot bo‘ling";
+  return null;
+}
+function WeatherRow({ loc }: { loc: HomeLocation }) {
+  const [w, setW] = useState<HealthWeather | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { let on = true; setW(null); fetchHealthWeather(loc.lat, loc.lng).then((r) => on && setW(r)).catch(() => on && setW({})); return () => { on = false; }; }, [loc.lat, loc.lng]);
+  if (!w) return <div className="mx-4 h-14 animate-pulse rounded-2xl bg-muted" />;
+  const kp = w.kp != null ? kpLevel(w.kp) : null;
+  const aq = w.aqi != null ? aqiLevel(w.aqi) : null;
+  const alert = weatherAlert(w);
+  const chip = "shrink-0 rounded-2xl border border-border bg-card px-3 py-1.5 text-left leading-tight";
+  return (
+    <section className="space-y-2 px-4">
+      <button onClick={() => setOpen(true)} className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Sog‘liq ob-havosi batafsil">
+        <span className={chip}><span className="block text-[10px] text-muted-foreground">Harorat</span><b>{w.temp != null ? `${w.temp > 0 ? "+" : ""}${Math.round(w.temp)}°` : "—"}</b></span>
+        <span className={`${chip} ${aq ? TONE[aq.tone] : ""}`}><span className="block text-[10px] opacity-80">Havo {w.aqi ?? "—"}</span><b className="text-xs">{aq?.label ?? "—"}</b></span>
+        <span className={`${chip} ${kp ? TONE[kp.tone] : ""}`}><span className="block text-[10px] opacity-80">Kp {w.kp ?? "—"}</span><b className="text-xs">{kp?.label ?? "—"}</b></span>
+        <span className={chip}><span className="block text-[10px] text-muted-foreground">UV</span><b>{w.uv != null ? Math.round(w.uv) : "—"}</b></span>
+      </button>
+      {alert && <p className="flex items-start gap-2 rounded-2xl bg-medical-orange/15 px-3 py-2 text-sm text-medical-orange"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{alert}</p>}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-3xl pb-24">
+          <SheetHeader><SheetTitle>Sog‘liq ob-havosi · {shortLabel(loc)}</SheetTitle><SheetDescription>Bugungi ob-havo organizmingizga qanday ta’sir qilishi mumkin.</SheetDescription></SheetHeader>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {[
+              ["Harorat", w.temp != null ? `${Math.round(w.temp)}°` : "—", w.temp != null && w.temp < 0 ? "Sovuqda tomirlar torayadi — issiq kiyining." : "Kun davomida suv ichishni unutmang."],
+              ["Havo sifati (AQI)", w.aqi ?? "—", aq ? `Havo ${aq.label}. ${aq.tone !== "good" ? "Allergiya va astmada ehtiyot bo‘ling." : ""}` : "Ma’lumot yo‘q"],
+              ["Kp indeksi", w.kp ?? "—", kp ? `Geomagnit holat: ${kp.label}. ${kp.tone !== "good" ? "Meteosezgir odamlarda bosh og‘rig‘i bo‘lishi mumkin." : ""}` : "Ma’lumot yo‘q"],
+              ["UV indeksi", w.uv != null ? Math.round(w.uv) : "—", w.uv != null && w.uv >= 3 ? "Quyoshdan himoya kremi tavsiya etiladi." : "Quyosh xavfsiz darajada."],
+            ].map(([t, v, d]) => <div key={t as string} className="rounded-2xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">{t}</p><p className="text-2xl font-bold">{v}</p><p className="mt-1 text-xs">{d}</p></div>)}
+          </div>
+          <p className="mt-4 text-[11px] text-muted-foreground">Manba: Open-Meteo, NOAA SWPC. Ma’lumotlar taxminiy.</p>
+        </SheetContent>
+      </Sheet>
+    </section>
+  );
+}
+
+/* ---------------- Today's test ---------------- */
+function TodayTest() {
+  const t = HEALTH_TESTS[new Date().getDate() % HEALTH_TESTS.length];
+  const cats = [["Ruhiy", "/mobile-health-tests?test=phq9"], ["Xavotir", "/mobile-health-tests?test=gad7"], ["Diabet", "/mobile-health-tests?test=findrisc"], ["Yurak", "/ai-health-risk"]];
+  return (
+    <section className="space-y-3 px-4">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-4">
+        <Sparkles className="absolute right-4 top-4 h-6 w-6 text-primary/30" />
+        <p className="text-xs font-bold uppercase tracking-wider text-primary">Bugungi test</p>
+        <p className="mt-1 text-lg font-bold">{t.title}</p>
+        <p className="text-sm text-muted-foreground">~{t.minutes} daqiqa · {t.questions.length} savol</p>
+        <Button asChild className="mt-3 w-full"><Link to={`/mobile-health-tests?test=${t.id}`}>Boshlash</Link></Button>
+      </div>
+      <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">{cats.map(([l, to]) => <Link key={l} to={to} className="shrink-0 rounded-full border border-border bg-card px-4 py-1.5 text-sm">{l}</Link>)}</div>
+    </section>
+  );
+}
+
+/* ---------------- Family ---------------- */
+function Family({ userId }: { userId?: string }) {
+  const [rows, setRows] = useState<{ id: string; full_name: string; relationship: string }[] | null>(null);
+  useEffect(() => {
+    if (!userId) { setRows([]); return; }
+    void supabase.from("family_members").select("id,full_name,relationship").eq("user_id", userId).limit(4).then(({ data }) => setRows(data ?? []));
+  }, [userId]);
+  if (rows === null) return null;
+  return (
+    <section className="mx-4 rounded-3xl border border-border bg-card p-4">
+      <div className="mb-2 flex items-center justify-between"><h2 className="font-bold">Oilam</h2><Link to="/mobile-profile?section=family" className="text-sm text-primary">{rows.length ? "Barchasi" : "+ Qo‘shish"}</Link></div>
+      {rows.length ? rows.map((r) => (
+        <Link key={r.id} to="/mobile-profile?section=family" className="flex items-center gap-3 py-2">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">{r.full_name.charAt(0)}</span>
+          <span className="flex-1"><span className="block text-sm font-semibold">{r.full_name}</span><span className="text-xs text-muted-foreground">{r.relationship}</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
+      )) : <p className="text-sm text-muted-foreground">Ota-ona va farzandlaringiz salomatligini bir joyda kuzating.</p>}
+    </section>
+  );
+}
+
+/* ---------------- Quick actions ---------------- */
+function QuickActions() {
+  const go = useNavigate();
+  const items = [
+    [HeartPulse, "Puls o‘lchash", "/ai-vital-signs"], [Bot, "Med AI", "/ai-orchestrator"], [Stethoscope, "Shifokor topish", "/doctors"],
+    [ClipboardCheck, "Testlar", "/mobile-health-tests"], [Pill, "Dorixona", "/pharmacies"], [Phone, "Tez yordam 103", "tel:103"],
+  ] as const;
+  return (
+    <section className="px-4">
+      <h2 className="mb-3 text-lg font-bold">Tezkor amallar</h2>
+      <div className="grid grid-cols-3 gap-2">
+        {items.map(([I, l, to]) => (
+          <button key={l} onClick={() => { void hapticTap(); if (to.startsWith("tel:")) window.location.href = to; else go(to); }}
+            className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium active:scale-95 ${to.startsWith("tel:") ? "border-destructive/30 bg-destructive/5 text-destructive" : "border-border bg-card"}`}>
+            <I className="h-5 w-5" />{l}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -323,32 +433,29 @@ export default function MobileNativeHome() {
   const [locOpen, setLocOpen] = useState(false);
   const vitals = useVitals(user?.id);
   const firstName = useMemo(() => (profile?.full_name || "").trim().split(/\s+/)[0], [profile?.full_name]);
+  // pl-8 leaves room for the fixed Med ALL Business edge tab on the left.
   return (
-    <div className="space-y-6 pb-6">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 pb-3 app-safe-top backdrop-blur-xl">
+    <div className="space-y-6 pb-6 pl-8">
+      <header className="sticky top-0 z-30 -ml-8 border-b border-border bg-background/95 pb-3 pl-12 pr-4 app-safe-top backdrop-blur-xl">
         <div className="flex items-center gap-2 pt-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus className="h-5 w-5" strokeWidth={3} /></span>
-          <span className="font-extrabold tracking-wide">MED ALL</span>
-          <span className="mx-1 h-5 w-px bg-border" /><span className="flex-1 font-semibold">Bosh sahifa</span>
-          <Link to="/mobile-appointments?panel=notifications" aria-label="Bildirishnomalar" className="rounded-full p-2"><Bell className="h-5 w-5" /></Link>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus className="h-4 w-4" strokeWidth={3} /></span>
+          <span className="flex-1 text-sm font-extrabold tracking-wide">MED ALL</span>
+          <Link to="/mobile-appointments?panel=notifications" aria-label="Bildirishnomalar" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card"><Bell className="h-5 w-5" /></Link>
         </div>
-        <div className="mt-3 flex gap-2">
-          <button onClick={() => { void hapticTap(); window.dispatchEvent(new Event("medall:open-business")); }} className="flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-md active:scale-95">
-            <BriefcaseBusiness className="h-4 w-4" /> Med ALL Business
-          </button>
-          <button onClick={() => setLocOpen(true)} className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card px-3 py-2.5 text-sm active:scale-95">
-            {loc.gps ? <Crosshair className="h-4 w-4 shrink-0 text-primary" /> : <MapPin className="h-4 w-4 shrink-0 text-primary" />}
-            <span className="flex-1 truncate text-left">{loc.gps ? `${shortLabel(loc)} · GPS` : shortLabel(loc)}</span><ChevronDown className="h-4 w-4 shrink-0" />
-          </button>
-        </div>
+        <h1 className="mt-2 text-2xl font-bold">{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
+        <button onClick={() => setLocOpen(true)} className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground active:opacity-70">
+          {loc.gps ? <Crosshair className="h-4 w-4 text-primary" /> : <MapPin className="h-4 w-4 text-primary" />}{shortLabel(loc)}{loc.gps ? " · GPS" : ""}<ChevronDown className="h-4 w-4" />
+        </button>
       </header>
-      <p className="px-4 text-base text-muted-foreground">{greeting()}{firstName ? <>, <b className="text-foreground">{firstName}</b></> : null}</p>
-      <div className="px-4"><ScoreCard vitals={vitals} signedIn={!!user} /></div>
-      <ClassifiedsCarousel region={loc.region} />
-      <TodayPlan userId={user?.id} steps={vitals?.steps} />
       <WeatherRow loc={loc} />
+      <div className="px-4"><ScoreCard vitals={vitals} signedIn={!!user} /></div>
+      <TodayPlan steps={vitals?.steps} />
+      <NextVisit userId={user?.id} />
+      <ClassifiedsCarousel region={loc.region} />
+      <TodayTest />
+      <Family userId={user?.id} />
+      <QuickActions />
       <Menus loc={loc} />
-      <Teasers />
       <LocationSheet open={locOpen} onOpenChange={setLocOpen} current={loc} />
     </div>
   );
