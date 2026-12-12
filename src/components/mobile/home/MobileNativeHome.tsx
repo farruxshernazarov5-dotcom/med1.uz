@@ -24,6 +24,7 @@ import { hapticTap } from "@/lib/nativeApp";
 import c1 from "@/assets/mobile-features/classifieds-1.webp";
 import c2 from "@/assets/mobile-features/classifieds-2.webp";
 import c3 from "@/assets/mobile-features/classifieds-3.webp";
+import logoImg from "@/assets/logo.webp";
 
 const STEP_GOAL = 8000;
 const TONE = { good: "bg-medical-green/15 text-medical-green", warn: "bg-medical-orange/15 text-medical-orange", bad: "bg-destructive/15 text-destructive" };
@@ -443,8 +444,13 @@ export default function MobileNativeHome() {
     <div className="space-y-5 pl-7 bg-gradient-to-b from-secondary/5 via-background to-background pb-6">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 pb-3 app-safe-top backdrop-blur-xl">
         <div className="flex items-center gap-2 pt-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus className="h-4 w-4" strokeWidth={3} /></span>
-          <span className="flex-1 text-sm font-extrabold tracking-wide">MED ALL</span>
+          <Link to="/" className="flex items-center gap-2">
+            <img src={logoImg} alt="Med1.uz logotipi" className="h-8 w-8 rounded-xl object-contain" />
+            <span className="font-heading text-lg font-bold text-foreground">
+              Med1<span className="text-gradient">.uz</span>
+            </span>
+          </Link>
+          <span className="flex-1" />
           <Link to="/mobile-appointments?panel=notifications" aria-label="Bildirishnomalar" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card"><Bell className="h-5 w-5" /></Link>
         </div>
         <h1 className="mt-2 text-2xl font-bold">{greeting()}{firstName ? `, ${firstName}` : ""}</h1>

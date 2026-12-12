@@ -14,5 +14,6 @@
 - The animated launch screen (LaunchSplash) renders at the app root; it plays on every native launch and once per web session, and skips /click, so it never blocks partner entries.
 - Hosted safety image pointers resolve through assetUrl in bundled native apps, because the device's localhost does not serve Lovable CDN paths.
 - The shared mobile home (`home/MobileNativeHome.tsx`) renders in the native app and on phone-web viewports below 1024 px; the desktop website home stays untouched, and its location (`homeLocation.ts`) drives ads, health weather and directory links.
+- Mobile brand positions (home header, first-launch onboarding) show the Med1.uz logo asset with the "Med1.uz" wordmark, matching the desktop header; the MED ALL wordmark stays only where it names the app itself.
 
 - Mobile home partner advertisements reuse `paymentGuides` and its canonical detail routes, remaining labelled and separate from organic classifieds so service availability is not invented.
