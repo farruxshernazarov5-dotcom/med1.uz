@@ -53,8 +53,8 @@ export const newsItems: NewsItem[] = [
   {
     id: APP_RELEASE.newsId,
     categoryId: "platform",
-    title: `MED ALL ${APP_RELEASE.version}: Android kirish, cheklar va xabarlar`,
-    summary: "A4 va 80 mm cheklar, barmoq bilan kirish, internet holati va yopiq ilovadagi bildirishnomalar yangilandi. Android o‘zgarishlari yangi ilova versiyasida qo‘llanadi.",
+    title: `MED ALL ${APP_RELEASE.version}: yagona mobil bosh sahifa`,
+    summary: "Yangi mobil bosh sahifa Android ilovasi va telefon brauzerida bir xil ishlaydi; kompyuter sayti o‘zgarmagan.",
     content: [
       "MED ALL ilovasi va med1.uz saytidagi so‘nggi funksiyalar endi shu yagona yangiliklar lentasida ham ko‘rsatiladi.",
       ...APP_RELEASE.items.map(item => `${item.title}: ${item.text}`),

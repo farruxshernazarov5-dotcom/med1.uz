@@ -13,4 +13,4 @@
 - Native back and the restored last screen go through `goBackSafe` and a once-per-launch restore, so Home and back never bounce to a saved screen.
 - The animated launch screen (LaunchSplash) renders at the app root; it plays on every native launch and once per web session, and skips /click, so it never blocks partner entries.
 - Hosted safety image pointers resolve through assetUrl in bundled native apps, because the device's localhost does not serve Lovable CDN paths.
-- The native home (`home/MobileNativeHome.tsx`) renders only when `isNativeApp()`; the website home stays untouched, and its location (`homeLocation.ts`) drives ads, health weather and directory links.
+- The shared mobile home (`home/MobileNativeHome.tsx`) renders in the native app and on phone-web viewports below 1024 px; the desktop website home stays untouched, and its location (`homeLocation.ts`) drives ads, health weather and directory links.

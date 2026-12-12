@@ -1,5 +1,5 @@
 import { isNativeApp } from "@/lib/nativeApp";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
 import SectionTicker from "@/components/SectionTicker";
@@ -39,13 +39,27 @@ const MobileNativeHome = lazy(() => import("@/components/mobile/home/MobileNativ
 const NearbyMap = lazy(() => import("@/components/geo/NearbyMap").then(m => ({ default: m.NearbyMap })));
 
 const Fallback = () => <div className="h-24" aria-hidden />;
+const MOBILE_HOME_QUERY = "(max-width: 1023px)";
+
+/** Use the same compact home as the app on phone browsers, without mounting the desktop page underneath. */
+function useMobileHomeViewport() {
+  const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_HOME_QUERY).matches);
+  useEffect(() => {
+    const query = window.matchMedia(MOBILE_HOME_QUERY);
+    const update = () => setMobile(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return mobile;
+}
 
 const Index = () => {
-  // Native app (Med ALL) gets its own home layout; the website home stays unchanged.
-  if (isNativeApp()) {
+  const mobileViewport = useMobileHomeViewport();
+  // The desktop website stays unchanged; native and phone-web visitors share the mobile home.
+  if (isNativeApp() || mobileViewport) {
     return (
       <div className="min-h-screen bg-background text-foreground pb-24">
-        <SEO title="Med ALL — Bosh sahifa" description="Med ALL mobil ilovasi" path="/" ogType="website" />
+        <SEO title="Med ALL — Bosh sahifa" description="Med ALL mobil bosh sahifasi" path="/" ogType="website" />
         <Suspense fallback={<div className="h-screen" aria-hidden />}><MobileNativeHome /></Suspense>
         <div className="pl-8"><MobileHomeQuickServices />
         <MobileRoleCenter />
