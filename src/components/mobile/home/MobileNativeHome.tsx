@@ -4,7 +4,7 @@ import { newsItems } from "@/data/news";
 import { HEALTH_TESTS } from "@/lib/healthTests";
 import {
   AlertTriangle, Sparkles, Bell, BookOpen, Bot, Droplets, Navigation, Phone, Check, ChevronDown, ChevronRight, ClipboardCheck, Crosshair, FlaskConical,
-  Footprints, HeartPulse, Hospital, LayoutGrid, Loader2, MapPin, Megaphone, Moon, Pill, Plus, Stethoscope, Users,
+  ArrowUpRight, Footprints, HeartPulse, Hospital, LayoutGrid, Loader2, MapPin, Megaphone, Moon, Pill, Plus, Stethoscope, Users,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { uzbekistanRegions } from "@/data/uzbekistanRegions";
 import { loadHomeLocation, saveHomeLocation, nearestRegion, regionCenter, shortLabel, type HomeLocation } from "@/lib/homeLocation";
-import { fetchHealthWeather, aqiLevel, kpLevel, type HealthWeather } from "@/lib/healthWeather";
+import { fetchHealthWeather, aqiLevel, kpLevel, emptyHealthWeather, type HealthWeather } from "@/lib/healthWeather";
 import { wellnessScore, scoreLabel } from "@/lib/healthScore";
+import { HealthScoreGauge } from "./HealthScoreGauge";
+import { HealthWeatherExperience, type WeatherMetric } from "./HealthWeatherExperience";
 import { fetchTopAds, type AdCampaign } from "@/lib/med1Top";
 import { listReminders, type PendingReminder } from "@/lib/nativeHealth";
 import { fetchPatientVisits, type PatientVisit } from "@/lib/patientRecords";
@@ -115,34 +117,28 @@ function useVitals(userId?: string) {
 
 function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: boolean }) {
   const score = vitals ? wellnessScore(vitals) : null;
-  const R = 34, C = 2 * Math.PI * R;
   const [why, setWhy] = useState(false);
-  if (!vitals) return <div className="h-40 animate-pulse rounded-3xl bg-muted" />;
+  if (!vitals) return <div className="h-80 animate-pulse rounded-[2rem] bg-muted" />;
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-4 shadow-sm">
-      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/10 blur-2xl" />
-      <div className="flex items-center gap-4">
-        <svg viewBox="0 0 80 80" className="h-24 w-24 shrink-0 -rotate-90">
-          <circle cx="40" cy="40" r={R} className="fill-none stroke-primary/15" strokeWidth="8" />
-          <circle cx="40" cy="40" r={R} className="fill-none stroke-primary transition-[stroke-dashoffset] duration-1000" strokeWidth="8" strokeLinecap="round"
-            strokeDasharray={C} strokeDashoffset={C * (1 - (score ?? 0) / 100)} />
-          <text x="40" y="44" transform="rotate(90 40 40)" textAnchor="middle" className="fill-foreground text-[20px] font-bold">{score ?? "—"}</text>
-        </svg>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">Salomatlik darajasi</p>
-          {score != null ? <><p className="text-2xl font-bold text-primary">{scoreLabel(score)}</p><button onClick={() => setWhy((w) => !w)} className="text-sm text-primary">Nimadan tuzilgan? →</button></>
-            : <><p className="font-semibold">Ma’lumot hali yo‘q</p><Link to={signedIn ? "/ai-vital-signs" : "/auth?next=/"} className="text-sm text-primary">{signedIn ? "O‘lchov qo‘shish yoki Health Connect’ni ulash →" : "Kirib, ko‘rsatkichlarni kuzating →"}</Link></>}
-        </div>
+    <section className="relative overflow-hidden rounded-[2rem] bg-hero-gradient px-5 pb-5 pt-4 text-primary-foreground shadow-hero">
+      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/25 blur-3xl" />
+      <div className="pointer-events-none absolute -left-20 bottom-0 h-40 w-40 rounded-full bg-secondary/20 blur-3xl" />
+      <div className="relative text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/60">Salomatlik darajasi</p>
+        <HealthScoreGauge score={score} />
+        <p className="-mt-1 text-xl font-bold">{score != null ? scoreLabel(score) : "Ma’lumot hali yo‘q"}</p>
+        {score != null ? <button onClick={() => setWhy((w) => !w)} className="mt-1 text-sm font-medium text-primary-foreground/75 underline decoration-primary-foreground/30 underline-offset-4">Nimadan tuzilgan?</button>
+          : <Link to={signedIn ? "/ai-vital-signs" : "/auth?next=/"} className="mt-2 inline-block rounded-full bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary">{signedIn ? "O‘lchov qo‘shish" : "Kirib, kuzatishni boshlash"}</Link>}
       </div>
-      {why && <p className="mt-3 rounded-xl bg-primary/5 p-3 text-xs text-muted-foreground">Ball so‘nggi 7 kundagi uyqu (7–9 soat ideal), tinch puls (55–85) va bugungi qadamlar (8 000 maqsad) o‘rtachasidan hisoblanadi. Bu tashxis emas — o‘zingizni kuzatish uchun yo‘l-yo‘riq.</p>}
-      <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
+      {why && <p className="relative mt-3 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 p-3 text-xs leading-relaxed text-primary-foreground/75">Ball so‘nggi 7 kundagi uyqu (7–9 soat ideal), tinch puls (55–85) va bugungi qadamlar (8 000 maqsad) o‘rtachasidan hisoblanadi. Bu tashxis emas — o‘zingizni kuzatish uchun yo‘l-yo‘riq.</p>}
+      <div className="relative mt-4 grid grid-cols-3 gap-2 text-sm">
         {[
           [Moon, "Uyqu", vitals.sleepHours != null ? `${Math.floor(vitals.sleepHours)}s ${Math.round((vitals.sleepHours % 1) * 60)}d` : "—"],
           [HeartPulse, "Puls", vitals.pulse != null ? String(Math.round(vitals.pulse)) : "—"],
           [Footprints, "Qadam", vitals.steps != null ? vitals.steps.toLocaleString("uz") : "—"],
         ].map(([Icon, label, value]) => {
           const I = Icon as typeof Moon;
-          return <div key={label as string} className="rounded-xl bg-muted/60 px-2 py-2"><p className="flex items-center gap-1 text-[11px] text-muted-foreground"><I className="h-3 w-3" />{label as string}</p><p className="font-semibold">{value as string}</p></div>;
+          return <div key={label as string} className="rounded-2xl border border-primary-foreground/10 bg-primary-foreground/10 px-2 py-3"><p className="flex items-center gap-1 text-[11px] text-primary-foreground/60"><I className="h-3 w-3" />{label as string}</p><p className="mt-1 font-semibold">{value as string}</p></div>;
         })}
       </div>
     </section>
@@ -242,18 +238,25 @@ function ClassifiedsCarousel({ region }: { region: string }) {
 function Menus({ loc }: { loc: HomeLocation }) {
   const r = encodeURIComponent(loc.region);
   const items = [
-    [Users, "Shifokorlar", `/doctors?region=${r}`], [Hospital, "Klinikalar", `/clinics?region=${r}`], [Pill, "Dorixona", `/pharmacies?region=${r}`],
-    [FlaskConical, "Tahlillar", `/diagnostics?region=${r}`], [ClipboardCheck, "Testlar", "/mobile-health-tests"], [HeartPulse, "Tibbiy karta", "/mobile-profile?section=documents"],
-    [BookOpen, "Ensiklopediya", "/medicine"], [LayoutGrid, "Barchasi", "/mobile-services"],
-  ] as const;
+    { icon: Users, label: "Shifokorlar", desc: "Mutaxassis va qabul", to: `/doctors?region=${r}`, tone: "border-secondary/20 bg-gradient-to-br from-secondary/15 to-secondary/5 text-secondary" },
+    { icon: Hospital, label: "Klinikalar", desc: "Yaqin tibbiy markaz", to: `/clinics?region=${r}`, tone: "border-accent/20 bg-gradient-to-br from-accent/15 to-accent/5 text-accent" },
+    { icon: Pill, label: "Dorixona", desc: "Dori va dorixonalar", to: `/pharmacies?region=${r}`, tone: "border-medical-green/20 bg-gradient-to-br from-medical-green/15 to-medical-green/5 text-medical-green" },
+    { icon: FlaskConical, label: "Tahlillar", desc: "LIS va diagnostika", to: `/diagnostics?region=${r}`, tone: "border-medical-orange/20 bg-gradient-to-br from-medical-orange/15 to-medical-orange/5 text-medical-orange" },
+    { icon: ClipboardCheck, label: "Testlar", desc: "Validatsiyalangan savol", to: "/mobile-health-tests", tone: "border-medical-purple/20 bg-gradient-to-br from-medical-purple/15 to-medical-purple/5 text-medical-purple" },
+    { icon: HeartPulse, label: "Tibbiy karta", desc: "Hujjat va natijalar", to: "/mobile-profile?section=documents", tone: "border-destructive/20 bg-gradient-to-br from-destructive/15 to-destructive/5 text-destructive" },
+    { icon: BookOpen, label: "Ensiklopediya", desc: "Ishonchli ma’lumot", to: "/medicine", tone: "border-primary/20 bg-gradient-to-br from-primary/15 to-primary/5 text-primary" },
+    { icon: LayoutGrid, label: "Barchasi", desc: "Barcha xizmatlar", to: "/mobile-services", tone: "border-secondary/20 bg-gradient-to-br from-secondary/20 via-accent/10 to-medical-green/10 text-secondary" },
+  ];
   return (
     <section className="px-4">
-      <h2 className="mb-3 text-lg font-bold">Menyular</h2>
-      <div className="grid grid-cols-4 gap-y-4">
-        {items.map(([I, label, to], i) => (
-          <Link key={label} to={to} onClick={() => void hapticTap()} className="flex flex-col items-center gap-1.5 text-center">
-            <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${i === 7 ? "border border-border bg-card" : "bg-primary/10"} text-primary transition-transform active:scale-90`}><I className="h-6 w-6" /></span>
-            <span className="text-[11px] leading-tight">{label}</span>
+      <div className="mb-3 flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Med ALL markazi</p><h2 className="mt-0.5 text-xl font-bold">Menyular</h2></div><Link to="/mobile-services" className="text-sm font-semibold text-primary">Barchasi</Link></div>
+      <div className="grid grid-cols-2 gap-3">
+        {items.map(({ icon: I, label, desc, to, tone }) => (
+          <Link key={label} to={to} onClick={() => void hapticTap()} className={`group relative min-h-[126px] overflow-hidden rounded-3xl border p-4 shadow-sm transition-transform active:scale-[0.97] ${tone}`}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-card/80 shadow-sm"><I className="h-5 w-5" /></span>
+            <ArrowUpRight className="absolute right-4 top-4 h-4 w-4 opacity-50 transition-transform group-active:translate-x-0.5" />
+            <span className="mt-3 block font-bold text-foreground">{label}</span>
+            <span className="mt-0.5 block text-[11px] leading-tight text-muted-foreground">{desc}</span>
           </Link>
         ))}
       </div>
@@ -332,35 +335,25 @@ function weatherAlert(w: HealthWeather): string | null {
 function WeatherRow({ loc }: { loc: HomeLocation }) {
   const [w, setW] = useState<HealthWeather | null>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => { let on = true; setW(null); fetchHealthWeather(loc.lat, loc.lng).then((r) => on && setW(r)).catch(() => on && setW({})); return () => { on = false; }; }, [loc.lat, loc.lng]);
+  const [metric, setMetric] = useState<WeatherMetric>("weather");
+  useEffect(() => { let on = true; setW(null); fetchHealthWeather(loc.lat, loc.lng).then((r) => on && setW(r)).catch(() => on && setW(emptyHealthWeather())); return () => { on = false; }; }, [loc.lat, loc.lng]);
   if (!w) return <div className="mx-4 h-14 animate-pulse rounded-2xl bg-muted" />;
   const kp = w.kp != null ? kpLevel(w.kp) : null;
   const aq = w.aqi != null ? aqiLevel(w.aqi) : null;
   const alert = weatherAlert(w);
-  const chip = "shrink-0 rounded-2xl border border-border bg-card px-3 py-1.5 text-left leading-tight";
+  const show = (next: WeatherMetric) => { void hapticTap(); setMetric(next); setOpen(true); };
+  const chip = "shrink-0 rounded-2xl border border-border bg-card px-3 py-2 text-left leading-tight shadow-sm transition-transform active:scale-95";
   return (
     <section className="space-y-2 px-4">
-      <button onClick={() => setOpen(true)} className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Sog‘liq ob-havosi batafsil">
-        <span className={chip}><span className="block text-[10px] text-muted-foreground">Harorat</span><b>{w.temp != null ? `${w.temp > 0 ? "+" : ""}${Math.round(w.temp)}°` : "—"}</b></span>
-        <span className={`${chip} ${aq ? TONE[aq.tone] : ""}`}><span className="block text-[10px] opacity-80">Havo {w.aqi ?? "—"}</span><b className="text-xs">{aq?.label ?? "—"}</b></span>
-        <span className={`${chip} ${kp ? TONE[kp.tone] : ""}`}><span className="block text-[10px] opacity-80">Kp {w.kp ?? "—"}</span><b className="text-xs">{kp?.label ?? "—"}</b></span>
-        <span className={chip}><span className="block text-[10px] text-muted-foreground">UV</span><b>{w.uv != null ? Math.round(w.uv) : "—"}</b></span>
-      </button>
-      {alert && <p className="flex items-start gap-2 rounded-2xl bg-medical-orange/15 px-3 py-2 text-sm text-medical-orange"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{alert}</p>}
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-3xl pb-24">
-          <SheetHeader><SheetTitle>Sog‘liq ob-havosi · {shortLabel(loc)}</SheetTitle><SheetDescription>Bugungi ob-havo organizmingizga qanday ta’sir qilishi mumkin.</SheetDescription></SheetHeader>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {[
-              ["Harorat", w.temp != null ? `${Math.round(w.temp)}°` : "—", w.temp != null && w.temp < 0 ? "Sovuqda tomirlar torayadi — issiq kiyining." : "Kun davomida suv ichishni unutmang."],
-              ["Havo sifati (AQI)", w.aqi ?? "—", aq ? `Havo ${aq.label}. ${aq.tone !== "good" ? "Allergiya va astmada ehtiyot bo‘ling." : ""}` : "Ma’lumot yo‘q"],
-              ["Kp indeksi", w.kp ?? "—", kp ? `Geomagnit holat: ${kp.label}. ${kp.tone !== "good" ? "Meteosezgir odamlarda bosh og‘rig‘i bo‘lishi mumkin." : ""}` : "Ma’lumot yo‘q"],
-              ["UV indeksi", w.uv != null ? Math.round(w.uv) : "—", w.uv != null && w.uv >= 3 ? "Quyoshdan himoya kremi tavsiya etiladi." : "Quyosh xavfsiz darajada."],
-            ].map(([t, v, d]) => <div key={t as string} className="rounded-2xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">{t}</p><p className="text-2xl font-bold">{v}</p><p className="mt-1 text-xs">{d}</p></div>)}
-          </div>
-          <p className="mt-4 text-[11px] text-muted-foreground">Manba: Open-Meteo, NOAA SWPC. Ma’lumotlar taxminiy.</p>
-        </SheetContent>
-      </Sheet>
+      <div className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Sog‘liq ob-havosi">
+        <button onClick={() => show("weather")} className={chip}><span className="block text-[10px] text-muted-foreground">Harorat</span><b>{w.temp != null ? `${w.temp > 0 ? "+" : ""}${Math.round(w.temp)}°` : "—"}</b></button>
+        <button onClick={() => show("aqi")} className={`${chip} ${aq ? TONE[aq.tone] : ""}`}><span className="block text-[10px] opacity-80">Havo {w.aqi ?? "—"}</span><b className="text-xs">{aq?.label ?? "—"}</b></button>
+        <button onClick={() => show("kp")} className={`${chip} ${kp ? TONE[kp.tone] : ""}`}><span className="block text-[10px] opacity-80">Kp {w.kp?.toFixed(1) ?? "—"}</span><b className="text-xs">{kp?.label ?? "—"}</b></button>
+        <button onClick={() => show("weather")} className={chip}><span className="block text-[10px] text-muted-foreground">UV</span><b>{w.uv != null ? w.uv.toFixed(1) : "—"}</b></button>
+        <button onClick={() => show("forecast")} className={`${chip} text-primary`}><span className="block text-[10px] opacity-70">Prognoz</span><b className="text-xs">10 kun →</b></button>
+      </div>
+      {alert && <button onClick={() => show(w.aqi != null && w.aqi > 100 ? "aqi" : w.kp != null && w.kp >= 5 ? "kp" : "weather")} className="flex w-full items-start gap-2 rounded-2xl border border-medical-orange/20 bg-medical-orange/15 px-3 py-2 text-left text-sm text-medical-orange"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{alert}</button>}
+      <HealthWeatherExperience open={open} onOpenChange={setOpen} weather={w} location={loc} initialMetric={metric} />
     </section>
   );
 }
@@ -433,10 +426,9 @@ export default function MobileNativeHome() {
   const [locOpen, setLocOpen] = useState(false);
   const vitals = useVitals(user?.id);
   const firstName = useMemo(() => (profile?.full_name || "").trim().split(/\s+/)[0], [profile?.full_name]);
-  // pl-8 leaves room for the fixed Med ALL Business edge tab on the left.
   return (
-    <div className="space-y-6 pb-6 pl-8">
-      <header className="sticky top-0 z-30 -ml-8 border-b border-border bg-background/95 pb-3 pl-12 pr-4 app-safe-top backdrop-blur-xl">
+    <div className="space-y-6 bg-gradient-to-b from-secondary/5 via-background to-background pb-6">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 pb-3 app-safe-top backdrop-blur-xl">
         <div className="flex items-center gap-2 pt-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus className="h-4 w-4" strokeWidth={3} /></span>
           <span className="flex-1 text-sm font-extrabold tracking-wide">MED ALL</span>

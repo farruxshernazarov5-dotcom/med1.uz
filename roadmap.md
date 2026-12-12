@@ -1,3 +1,10 @@
+## 2026-12-12 — Premium mobil bosh sahifa
+- [x] Bosh sahifadagi Med ALL Business rollari va chekka tugmasini olib tashlash; boshqa sahifalar va desktopga tegmaslik
+- [x] Premium rangli menyular, haqiqiy 94 ball sinovida harakatlanuvchi salomatlik spidometri
+- [x] Open-Meteo/NOAA ma’lumotlari bilan ob-havo, AQI, Kp va 10 kunlik to‘liq ekranlar
+- [x] 16 test, telefon/ilova/desktop brauzer tekshiruvi, jonli manbalar va yangiliklar katalogi
+- [ ] Haqiqiy Android qurilmasida yakuniy sinov — yangilangan `npx cap sync android` va qurilma kerak
+
 ## 2026-12-10 — Android va chek tuzatishlari
 - [x] A4 uzun ID/rekvizit matni, rasmiy muhrning native HTTPS manzili; muhrsiz chekni muvaffaqiyat deb bermaslik
 - [x] Internetni ichki fayl emas haqiqiy HTTPS bilan tekshirish

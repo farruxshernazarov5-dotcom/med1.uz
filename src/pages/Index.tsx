@@ -61,8 +61,7 @@ const Index = () => {
       <div className="min-h-screen bg-background text-foreground pb-24">
         <SEO title="Med ALL — Bosh sahifa" description="Med ALL mobil bosh sahifasi" path="/" ogType="website" />
         <Suspense fallback={<div className="h-screen" aria-hidden />}><MobileNativeHome /></Suspense>
-        <div className="pl-8"><MobileHomeQuickServices />
-        <MobileRoleCenter />
+        <div><MobileHomeQuickServices />
         <Suspense fallback={<Fallback />}><HomeNewsSection /></Suspense></div>
       </div>
     );
