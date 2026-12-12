@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Button } from '@/components/ui/button';
 import { RoleGrid, RoleStoryDialog } from '@/components/mobile/MobileRoleCenter';
 import type { MobileRole } from '@/data/mobileRoleCatalog';
-import { hapticTap, isNativeApp } from '@/lib/nativeApp';
+import { hapticTap } from '@/lib/nativeApp';
 import classifiedsImage from '@/assets/mobile-features/classifieds-1.webp';
 
 const HIDDEN = /^\/(?:auth|app-bridge|reset-password|forgot-password|dashboard|admin|hms|check-in|payme)/;
@@ -15,16 +15,8 @@ export function BusinessEdgeTab() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<MobileRole | null>(null);
-  const [phoneViewport, setPhoneViewport] = useState(() => window.matchMedia('(max-width: 1023px)').matches);
   useEffect(() => { const on = () => setOpen(true); window.addEventListener('medall:open-business', on); return () => window.removeEventListener('medall:open-business', on); }, []);
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 1023px)');
-    const update = () => setPhoneViewport(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  const mobileHome = (pathname === '/' || pathname === '/index') && (isNativeApp() || phoneViewport);
-  if (HIDDEN.test(pathname) || mobileHome) return null;
+  if (HIDDEN.test(pathname)) return null;
   return (
     <>
       <button

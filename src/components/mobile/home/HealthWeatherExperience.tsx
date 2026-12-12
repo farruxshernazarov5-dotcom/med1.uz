@@ -143,8 +143,8 @@ export function HealthWeatherExperience({ open, onOpenChange, weather, location,
             <div className="min-w-0 flex-1 text-center"><SheetTitle className="truncate text-lg text-primary-foreground">{title}</SheetTitle><SheetDescription className="mt-0.5 flex items-center justify-center gap-1 truncate text-xs text-primary-foreground/65"><MapPin className="h-3 w-3" />{shortLabel(location)}</SheetDescription></div>
             <span className="w-11" aria-hidden />
           </div>
-          <div className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none]">
-            {TABS.map((tab) => <button key={tab.id} onClick={() => setMetric(tab.id)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${metric === tab.id ? "bg-primary-foreground text-primary" : "bg-primary-foreground/10 text-primary-foreground"}`}>{tab.label}</button>)}
+          <div className="grid grid-cols-4 gap-1 px-3 pb-3">
+            {TABS.map((tab) => <button key={tab.id} onClick={() => setMetric(tab.id)} className={`min-w-0 rounded-2xl px-1 py-2.5 text-[11px] leading-tight font-semibold transition-colors min-h-11 ${metric === tab.id ? "bg-primary-foreground text-primary" : "bg-primary-foreground/10 text-primary-foreground"}`}>{tab.label}</button>)}
           </div>
         </SheetHeader>
 

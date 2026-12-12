@@ -40,11 +40,11 @@ export function HealthScoreGauge({ score }: { score: number | null }) {
     };
   });
   return (
-    <div className="relative mx-auto w-full max-w-[270px]" role="img" aria-label={score == null ? "Salomatlik bali hali yo‘q" : `Salomatlik bali ${score} dan 100`}>
+    <div className="relative mx-auto w-full max-w-[144px]" role="img" aria-label={score == null ? "Salomatlik bali hali yo‘q" : `Salomatlik bali ${score} dan 100`}>
       <svg viewBox="0 0 240 150" className="block w-full overflow-visible">
         <path d="M24 116 A96 96 0 0 1 216 116" fill="none" className="stroke-primary-foreground/15" strokeWidth="12" strokeLinecap="round" />
         <path d="M24 116 A96 96 0 0 1 216 116" fill="none" className="stroke-secondary transition-[stroke-dashoffset] duration-1000 ease-out" strokeWidth="12" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - value} />
-        {ticks.map((tick, i) => <line key={i} {...tick} className={tick.major ? "stroke-primary-foreground/60" : "stroke-primary-foreground/25"} strokeWidth={tick.major ? 1.8 : 1} />)}
+        {ticks.map((tick, i) => <line key={i} x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} className={tick.major ? "stroke-primary-foreground/60" : "stroke-primary-foreground/25"} strokeWidth={tick.major ? 1.8 : 1} />)}
         <g className="transition-transform duration-1000 ease-out" style={{ transform: `rotate(${angle}deg)`, transformOrigin: "120px 116px" }}>
           <line x1="120" y1="116" x2="120" y2="40" className="stroke-accent" strokeWidth="3" strokeLinecap="round" />
           <circle cx="120" cy="116" r="8" className="fill-accent stroke-primary-foreground" strokeWidth="3" />

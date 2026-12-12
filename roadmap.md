@@ -1,3 +1,10 @@
+## 2026-12-12 — Mobil aniqlashtirishlar
+- [x] Chap Business panelini barcha funksiyalari bilan tiklash; pastdagi takroriy rol bloki qaytmaydi
+- [x] 228px spidometr kartasi, sig‘adigan 10 kun tanlovi, premium reja va tezkor amallar
+- [x] Yetti hamkor reklama kartasini mavjud qo‘llanmalarga ulash
+- [ ] Bepul manbaga o‘tish — MET Norway 9 kun va alohida AQI variantiga foydalanuvchi javobi kerak; Open-Meteo tijoriy free API cheklovi aniqlangan, pullik AccuWeather rad etildi
+- [x] 384px mobil/1280px desktop Business, yetti hamkor, spidometr va ob-havo tanlovlari; 10 test va build OK
+
 ## 2026-12-12 — Premium mobil bosh sahifa
 - [x] Bosh sahifadagi Med ALL Business rollari va chekka tugmasini olib tashlash; boshqa sahifalar va desktopga tegmaslik
 - [x] Premium rangli menyular, haqiqiy 94 ball sinovida harakatlanuvchi salomatlik spidometri

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { paymentGuides } from "@/data/paymentGuides";
 import { newsItems } from "@/data/news";
 import { HEALTH_TESTS } from "@/lib/healthTests";
 import {
@@ -118,27 +119,27 @@ function useVitals(userId?: string) {
 function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: boolean }) {
   const score = vitals ? wellnessScore(vitals) : null;
   const [why, setWhy] = useState(false);
-  if (!vitals) return <div className="h-80 animate-pulse rounded-[2rem] bg-muted" />;
+  if (!vitals) return <div className="h-56 animate-pulse rounded-[2rem] bg-muted" />;
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-hero-gradient px-5 pb-5 pt-4 text-primary-foreground shadow-hero">
+    <section className="relative overflow-hidden rounded-[2rem] bg-hero-gradient px-4 pb-2 pt-2 text-primary-foreground shadow-hero">
       <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/25 blur-3xl" />
       <div className="pointer-events-none absolute -left-20 bottom-0 h-40 w-40 rounded-full bg-secondary/20 blur-3xl" />
       <div className="relative text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/60">Salomatlik darajasi</p>
         <HealthScoreGauge score={score} />
-        <p className="-mt-1 text-xl font-bold">{score != null ? scoreLabel(score) : "Ma’lumot hali yo‘q"}</p>
+        <p className="-mt-2 text-base font-bold">{score != null ? scoreLabel(score) : "Ma’lumot hali yo‘q"}</p>
         {score != null ? <button onClick={() => setWhy((w) => !w)} className="mt-1 text-sm font-medium text-primary-foreground/75 underline decoration-primary-foreground/30 underline-offset-4">Nimadan tuzilgan?</button>
-          : <Link to={signedIn ? "/ai-vital-signs" : "/auth?next=/"} className="mt-2 inline-block rounded-full bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary">{signedIn ? "O‘lchov qo‘shish" : "Kirib, kuzatishni boshlash"}</Link>}
+          : <Link to={signedIn ? "/ai-vital-signs" : "/auth?next=/"} className="mt-1 inline-block rounded-full bg-primary-foreground px-3 py-1.5 text-xs font-semibold text-primary">{signedIn ? "O‘lchov qo‘shish" : "Kirib, kuzatishni boshlash"}</Link>}
       </div>
       {why && <p className="relative mt-3 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 p-3 text-xs leading-relaxed text-primary-foreground/75">Ball so‘nggi 7 kundagi uyqu (7–9 soat ideal), tinch puls (55–85) va bugungi qadamlar (8 000 maqsad) o‘rtachasidan hisoblanadi. Bu tashxis emas — o‘zingizni kuzatish uchun yo‘l-yo‘riq.</p>}
-      <div className="relative mt-4 grid grid-cols-3 gap-2 text-sm">
+      <div className="relative mt-2 grid grid-cols-3 gap-2 text-xs">
         {[
           [Moon, "Uyqu", vitals.sleepHours != null ? `${Math.floor(vitals.sleepHours)}s ${Math.round((vitals.sleepHours % 1) * 60)}d` : "—"],
           [HeartPulse, "Puls", vitals.pulse != null ? String(Math.round(vitals.pulse)) : "—"],
           [Footprints, "Qadam", vitals.steps != null ? vitals.steps.toLocaleString("uz") : "—"],
         ].map(([Icon, label, value]) => {
           const I = Icon as typeof Moon;
-          return <div key={label as string} className="rounded-2xl border border-primary-foreground/10 bg-primary-foreground/10 px-2 py-3"><p className="flex items-center gap-1 text-[11px] text-primary-foreground/60"><I className="h-3 w-3" />{label as string}</p><p className="mt-1 font-semibold">{value as string}</p></div>;
+          return <div key={label as string} className="rounded-2xl border border-primary-foreground/10 bg-primary-foreground/10 px-2 py-1.5"><p className="flex items-center gap-1 text-[11px] text-primary-foreground/60"><I className="h-3 w-3" />{label as string}</p><p className="mt-1 font-semibold">{value as string}</p></div>;
         })}
       </div>
     </section>
@@ -146,7 +147,7 @@ function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: bool
 }
 
 /* ---------------- Classifieds carousel ---------------- */
-type Slide = { id: string; kind: "top" | "organic" | "news"; title: string; sub: string; img: string; to: string; external?: boolean };
+type Slide = { id: string; kind: "top" | "organic" | "news" | "partner"; title: string; sub: string; img: string; to: string; external?: boolean };
 function useSlides(region: string) {
   const [slides, setSlides] = useState<Slide[] | null>(null);
   useEffect(() => {
@@ -168,14 +169,18 @@ function useSlides(region: string) {
       for (let i = 0; i < Math.max(t.length, o.length); i++) { if (t[i]) mixed.push(t[i]); if (o[i]) mixed.push(o[i]); }
       const news: Slide[] = [...newsItems].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
         .map((n) => ({ id: `n${n.id}`, kind: "news", title: n.title, sub: n.date, img: n.image, to: `/news/${n.id}` }));
-      setSlides([...mixed.slice(0, 8), ...news]);
+      const partners: Slide[] = paymentGuides.filter((g) => g.brand !== "anor").map((g) => ({
+        id: `partner-${g.slug}`, kind: "partner", title: g.name === "Click" ? "Click to‘lovlar" : g.name,
+        sub: `${g.category} · Qo‘llanma`, img: g.image, to: `/payment-guides/${g.slug}`,
+      }));
+      setSlides([...partners, ...mixed.slice(0, 8), ...news]);
     });
     return () => { on = false; };
   }, [region]);
   return slides;
 }
 
-const FILTERS = [["all", "Hammasi"], ["top", "TOP reklama"], ["organic", "E’lonlar"], ["news", "Yangiliklar"]] as const;
+const FILTERS = [["all", "Hammasi"], ["top", "TOP reklama"], ["organic", "E’lonlar"], ["news", "Yangiliklar"], ["partner", "Hamkorlar"]] as const;
 function ClassifiedsCarousel({ region }: { region: string }) {
   const all = useSlides(region);
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
@@ -214,7 +219,7 @@ function ClassifiedsCarousel({ region }: { region: string }) {
                 <div className={`relative h-44 overflow-hidden rounded-3xl transition-transform duration-500 ${i === idx ? "scale-100" : "scale-[0.96]"}`}>
                   <img src={s.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-foreground/85 via-foreground/30 to-transparent" />
-                  <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ${s.kind === "top" ? "bg-background text-primary" : "bg-primary text-primary-foreground"}`}>{s.kind === "top" ? "Reklama · TOP" : s.kind === "news" ? "Yangilik" : "E’lon"}</span>
+                  <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ${s.kind === "top" ? "bg-background text-primary" : "bg-primary text-primary-foreground"}`}>{s.kind === "top" ? "Reklama · TOP" : s.kind === "partner" ? "Reklama · Hamkor" : s.kind === "news" ? "Yangilik" : "E’lon"}</span>
                   <div className="absolute inset-x-3 bottom-3 flex items-end gap-2 text-background">
                     <div className="min-w-0 flex-1"><p className="line-clamp-2 font-bold leading-tight">{s.title}</p><p className="truncate text-xs opacity-80">{s.sub}</p></div>
                     <span className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Batafsil</span>
@@ -284,12 +289,12 @@ function TodayPlan({ steps }: { steps?: number }) {
   return (
     <section className="px-4">
       <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">Bugungi reja</h2>{streak > 1 && <span className="text-sm font-semibold text-primary">🔥 {streak} kun ketma-ket</span>}</div>
-      <div className="rounded-3xl border border-border bg-card">
-        <div className="divide-y divide-border">
+      <div className="overflow-hidden rounded-3xl border border-secondary/20 bg-gradient-to-br from-secondary/10 via-card to-accent/10 shadow-sm">
+        <div className="space-y-2 p-2">
           {items.map((it) => {
             const checked = it.id === "steps" ? steps != null && steps >= STEP_GOAL : done.includes(it.id);
             return (
-              <div key={it.id} className="flex items-center gap-3 px-4 py-3">
+              <div key={it.id} className={`flex items-center gap-3 rounded-2xl border px-3 py-3 ${it.id === "pulse" ? "border-destructive/15 bg-destructive/5" : it.id === "steps" ? "border-medical-green/15 bg-medical-green/10" : it.id === "water" ? "border-secondary/15 bg-secondary/10" : "border-accent/15 bg-accent/10"}`}>
                 <button aria-label={`${it.label} bajarildi`} onClick={() => it.id !== "steps" && toggle(it.id)} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${checked ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{checked && <Check className="h-3.5 w-3.5" />}</button>
                 {it.to && !checked ? <Link to={it.to} className="flex-1 text-sm text-primary">{it.label} →</Link> : <span className={`flex-1 text-sm ${checked ? "text-muted-foreground line-through" : ""}`}>{it.label}</span>}
                 <span className="text-sm text-muted-foreground">{it.id === "water" ? <Droplets className="h-4 w-4 text-primary" /> : it.right}</span>
@@ -404,14 +409,22 @@ function QuickActions() {
     [HeartPulse, "Puls o‘lchash", "/ai-vital-signs"], [Bot, "Med AI", "/ai-orchestrator"], [Stethoscope, "Shifokor topish", "/doctors"],
     [ClipboardCheck, "Testlar", "/mobile-health-tests"], [Pill, "Dorixona", "/pharmacies"], [Phone, "Tez yordam 103", "tel:103"],
   ] as const;
+  const tones = [
+    "border-destructive/20 from-destructive/15 to-destructive/5 text-destructive",
+    "border-accent/20 from-accent/20 to-accent/5 text-accent",
+    "border-secondary/20 from-secondary/20 to-secondary/5 text-secondary",
+    "border-medical-orange/20 from-medical-orange/20 to-medical-orange/5 text-medical-orange",
+    "border-medical-green/20 from-medical-green/20 to-medical-green/5 text-medical-green",
+    "border-destructive/30 from-destructive/20 to-destructive/5 text-destructive",
+  ];
   return (
     <section className="px-4">
       <h2 className="mb-3 text-lg font-bold">Tezkor amallar</h2>
       <div className="grid grid-cols-3 gap-2">
-        {items.map(([I, l, to]) => (
+        {items.map(([I, l, to], i) => (
           <button key={l} onClick={() => { void hapticTap(); if (to.startsWith("tel:")) window.location.href = to; else go(to); }}
-            className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium active:scale-95 ${to.startsWith("tel:") ? "border-destructive/30 bg-destructive/5 text-destructive" : "border-border bg-card"}`}>
-            <I className="h-5 w-5" />{l}
+            className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium active:scale-95 ${tones[i]} bg-gradient-to-br shadow-sm`}>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-card/80 shadow-sm"><I className="h-5 w-5" /></span>{l}
           </button>
         ))}
       </div>
@@ -427,7 +440,7 @@ export default function MobileNativeHome() {
   const vitals = useVitals(user?.id);
   const firstName = useMemo(() => (profile?.full_name || "").trim().split(/\s+/)[0], [profile?.full_name]);
   return (
-    <div className="space-y-6 bg-gradient-to-b from-secondary/5 via-background to-background pb-6">
+    <div className="space-y-5 pl-7 bg-gradient-to-b from-secondary/5 via-background to-background pb-6">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 pb-3 app-safe-top backdrop-blur-xl">
         <div className="flex items-center gap-2 pt-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus className="h-4 w-4" strokeWidth={3} /></span>
