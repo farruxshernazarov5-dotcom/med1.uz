@@ -17,3 +17,4 @@
 - Mobile brand positions (home header, first-launch onboarding) show the Med1.uz logo asset with the "Med1.uz" wordmark, matching the desktop header; the MED ALL wordmark stays only where it names the app itself.
 
 - Mobile home partner advertisements reuse `paymentGuides` and its canonical detail routes, remaining labelled and separate from organic classifieds so service availability is not invented.
+- Mobile home uses symmetric section gutters without a page-wide Business offset; its edge tab fits inside the gutter on phones, keeping cards wide and text unobstructed.

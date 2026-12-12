@@ -23,7 +23,7 @@ export function BusinessEdgeTab() {
         type="button"
         onClick={() => { void hapticTap(); setOpen(true); }}
         aria-label="Med ALL Business: rollar va e’lonlar"
-        className="fixed left-0 top-[38%] z-40 flex items-center gap-1.5 rounded-r-2xl border border-l-0 border-border bg-card px-2 py-3 text-xs font-bold shadow-lg transition-transform active:scale-95 [writing-mode:vertical-rl] rotate-180"
+        className={`fixed left-0 top-[38%] z-40 flex items-center gap-1.5 rounded-r-2xl border border-l-0 border-border bg-card py-3 font-bold shadow-lg transition-transform active:scale-95 [writing-mode:vertical-rl] rotate-180 ${pathname === '/' || pathname === '/index' ? 'w-4 px-0 text-[10px] lg:w-auto lg:px-2 lg:text-xs' : 'px-2 text-xs'}`}
       >
         <span className="h-2 w-2 rounded-full bg-primary" />
         <span className="text-primary">Med ALL</span>

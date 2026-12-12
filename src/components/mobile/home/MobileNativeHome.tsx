@@ -262,7 +262,7 @@ function Menus({ loc }: { loc: HomeLocation }) {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-card/80 shadow-sm"><I className="h-5 w-5" /></span>
             <ArrowUpRight className="absolute right-4 top-4 h-4 w-4 opacity-50 transition-transform group-active:translate-x-0.5" />
             <span className="mt-3 block font-bold text-foreground">{label}</span>
-            <span className="mt-0.5 block text-[11px] leading-tight text-muted-foreground">{desc}</span>
+            <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{desc}</span>
           </Link>
         ))}
       </div>
@@ -424,8 +424,8 @@ function QuickActions() {
       <div className="grid grid-cols-3 gap-2">
         {items.map(([I, l, to], i) => (
           <button key={l} onClick={() => { void hapticTap(); if (to.startsWith("tel:")) window.location.href = to; else go(to); }}
-            className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium active:scale-95 ${tones[i]} bg-gradient-to-br shadow-sm`}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-card/80 shadow-sm"><I className="h-5 w-5" /></span>{l}
+            className={`flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center text-[13px] leading-snug font-medium active:scale-95 ${tones[i]} bg-gradient-to-br shadow-sm`}>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-card/80 shadow-sm"><I className="h-5 w-5" /></span>{l}
           </button>
         ))}
       </div>
@@ -441,7 +441,7 @@ export default function MobileNativeHome() {
   const vitals = useVitals(user?.id);
   const firstName = useMemo(() => (profile?.full_name || "").trim().split(/\s+/)[0], [profile?.full_name]);
   return (
-    <div className="space-y-5 pl-7 bg-gradient-to-b from-secondary/5 via-background to-background pb-6">
+    <div className="w-full min-w-0 space-y-5 bg-gradient-to-b from-secondary/5 via-background to-background pb-6">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 pb-3 app-safe-top backdrop-blur-xl">
         <div className="flex items-center gap-2 pt-2">
           <Link to="/" className="flex items-center gap-2">
