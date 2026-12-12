@@ -1,5 +1,6 @@
+import { availableRoles } from "@/lib/accountRoles";
 import { publicOrigin } from "@/lib/nativeApp";
-import { useState, useEffect, createContext, useContext, ReactNode } from "react";
+import { useState, useEffect, useRef, createContext, useContext, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import { captureReferralFromUrl, getStoredReferralCode, getStoredReferralMeta, clearReferralCode } from "@/lib/referralCapture";
@@ -10,6 +11,8 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   userRole: string | null;
+  userRoles: string[];
+  selectRole: (role: string) => boolean;
   profile: { full_name: string; phone: string; avatar_url: string; cover_url?: string | null } | null;
   signUp: (email: string, password: string, fullName: string, role?: string, phone?: string) => Promise<{ error: any; alreadyRegistered?: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
@@ -25,15 +28,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [userRoles, setUserRoles] = useState<string[]>([]);
+  const activeRole = useRef<{ userId: string; role: string } | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [profile, setProfile] = useState<{ full_name: string; phone: string; avatar_url: string; cover_url?: string | null } | null>(null);
 
   const fetchUserData = async (userId: string) => {
     const [roleRes, profileRes] = await Promise.all([
-      supabase.from("user_roles").select("role").eq("user_id", userId).limit(1).maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", userId),
       supabase.from("profiles").select("full_name, phone, avatar_url, cover_url").eq("user_id", userId).maybeSingle(),
     ]);
-    let role = roleRes.data?.role ?? null;
+    const assigned = availableRoles(roleRes.data ?? []);
+    setUserRoles(assigned);
+    let role = activeRole.current?.userId === userId && assigned.includes(activeRole.current.role)
+      ? activeRole.current.role : assigned[0] ?? null;
 
     // Google / Microsoft OAuth va telefon orqali yangi ro'yxatdan o'tganda referal kodni biriktirish.
     const pendingRef = captureReferralFromUrl() || getStoredReferralCode();
@@ -55,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const pending = getPendingRole();
     if (pending) {
       // Rol ilgari biriktirilganmi? Agar ha — bu qayta kirish, ro'yxatdan o'tishga yubormaymiz.
-      const alreadyHadRole = !!role && role !== "patient";
+      const alreadyHadRole = assigned.some(r => r !== "patient");
       let justClaimed = false;
       if (pending !== "patient" && !alreadyHadRole) {
         const { data: claimed } = await supabase.rpc("claim_initial_role" as any, { _role: pending });
@@ -92,6 +100,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (sess?.user) {
         await fetchUserData(sess.user.id);
       } else {
+        setUserRoles([]);
+        activeRole.current = null;
         setUserRole(null);
         setProfile(null);
       }
@@ -156,16 +166,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error };
   };
 
+  const selectRole = (role: string) => {
+    if (!user || !userRoles.includes(role)) return false;
+    activeRole.current = { userId: user.id, role };
+    setUserRole(role);
+    return true;
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
+    setUserRoles([]);
+    activeRole.current = null;
     setUserRole(null);
     setProfile(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, userRole, profile, signUp, signIn, signInWithPhone, verifyPhoneOtp, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, session, loading, userRole, userRoles, selectRole, profile, signUp, signIn, signInWithPhone, verifyPhoneOtp, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -447,3 +447,8 @@
 - [ ] Tasdiqlangan qabul/xizmat to‘lovi uchun bir martalik 5 000 so‘m referal bonusi; server sinovi
 - [ ] Uzum Nasiya 3 oylik +13% hisob va to‘lov oynasi
 - [ ] Uzum Bank/Nasiya haqiqiy to‘lov — provayder kalitlari va sinov tasdig‘i kerak
+
+## 2026-12-12 — Rolga asoslangan telefon kirishi
+- [x] SMS/Telegram uchun tasdiqlangan koddan keyin xavfsiz hisob va rol tanlash
+- [x] Barcha hisob rollari, kabinet almashtirish va ro‘yxatdan o‘tishga noto‘g‘ri yo‘naltirishni tuzatish
+- [x] Xavfsizlik testlari, brauzer sinovi va funksiyalarni joylash (SMS/Telegram tanlov javoblari sinovda taqlid qilindi; haqiqiy SMS yetkazilishi tekshirilmadi)

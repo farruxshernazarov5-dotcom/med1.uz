@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { signInDestination } from "@/lib/authDestination";
@@ -13,7 +13,8 @@ const DoctorDashboard = lazy(() => import("@/components/dashboard/DoctorDashboar
 const PharmacyDashboard = lazy(() => import("@/components/dashboard/PharmacyDashboard"));
 const BloodBankDashboard = lazy(() => import("@/components/dashboard/BloodBankDashboard"));
 const DentalDashboard = lazy(() => import("@/components/dashboard/DentalDashboard"));
-import { getDashboardPath, normalizeDashboardRole } from "@/lib/dashboard";
+import { getDashboardPath } from "@/lib/dashboard";
+import { canOpenRole } from "@/lib/accountRoles";
 import PaymentSuccessBanner from "@/components/payments/PaymentSuccessBanner";
 
 const DASHBOARD_MAP: Record<string, React.ComponentType> = {
@@ -31,9 +32,12 @@ const DASHBOARD_MAP: Record<string, React.ComponentType> = {
 };
 
 const DashboardPage = () => {
-  const { user, loading, userRole } = useAuth();
+  const { user, loading, userRole, userRoles, selectRole } = useAuth();
   const { type } = useParams<{ type?: string }>();
   const location = useLocation();
+  useEffect(() => {
+    if (type && userRoles.includes(type.toLowerCase()) && userRole !== type.toLowerCase()) selectRole(type.toLowerCase());
+  }, [type, userRoles, userRole, selectRole]);
 
   if (loading) {
     return (
@@ -56,7 +60,6 @@ const DashboardPage = () => {
 
   const dashboardType = type.toLowerCase();
   const DashboardComponent = DASHBOARD_MAP[dashboardType];
-  const effectiveUserRole = normalizeDashboardRole(userRole);
 
   // Agar dashboard turi mavjud emas bo'lsa — o'z dashboardiga
   if (!DashboardComponent) {
@@ -65,7 +68,7 @@ const DashboardPage = () => {
 
   // QAT'IY ROLE GUARD: Agar URL roli foydalanuvchi roliga mos kelmasa
   // (admin'dan tashqari — admin barcha dashboardlarni ko'ra oladi)
-  if (effectiveUserRole !== "admin" && dashboardType !== effectiveUserRole) {
+  if (!canOpenRole(userRoles, dashboardType)) {
     return <Navigate to={userDashboardPath} replace />;
   }
 

@@ -1,3 +1,4 @@
+import AccountRoleSwitcher from "@/components/AccountRoleSwitcher";
 import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -389,6 +390,7 @@ const PatientDashboard = () => {
             </h1>
           </div>
 
+          <AccountRoleSwitcher />
           {/* Theme toggle (kun/tun) */}
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}

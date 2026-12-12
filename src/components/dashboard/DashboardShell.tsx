@@ -1,3 +1,4 @@
+import AccountRoleSwitcher from "@/components/AccountRoleSwitcher";
 import { useState, ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -227,6 +228,7 @@ const DashboardShell = ({
               )}
             </div>
           )}
+          <AccountRoleSwitcher />
           <ReferralNotificationBell />
           {headerActions}
         </header>

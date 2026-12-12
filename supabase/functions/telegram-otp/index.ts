@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { beginAccountLogin, selectAccountLogin } from "../_shared/phoneAccountLogin.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -177,10 +178,15 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (path === "select-account" && req.method === "POST") {
+      const result = await selectAccountLogin(supabase, await req.json(), "telegram", SUPABASE_SERVICE_ROLE_KEY);
+      return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     // Verify OTP
     if (path === "verify-otp" && req.method === "POST") {
       const { phone, otp } = await req.json();
-      if (!phone || !otp) {
+      if (typeof phone !== "string" || !/^\+998\d{9}$/.test(phone) || typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
         return new Response(JSON.stringify({ error: "Phone and OTP required" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -207,35 +213,14 @@ Deno.serve(async (req) => {
         });
       }
 
-      await supabase.from("telegram_otp").update({
+      const { data: consumed, error: consumeError } = await supabase.from("telegram_otp").update({
         is_verified: true, otp_code: null, updated_at: new Date().toISOString(),
-      }).eq("phone", phone);
-
-      // Find user by phone in profiles
-      const { data: profile } = await supabase
-        .from("profiles").select("user_id").eq("phone", phone).maybeSingle();
-
-      if (profile?.user_id) {
-        const { data: userData } = await supabase.auth.admin.getUserById(profile.user_id);
-        if (userData?.user?.email) {
-          const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
-            type: "magiclink",
-            email: userData.user.email,
-          });
-          if (linkData && !linkError) {
-            return new Response(JSON.stringify({
-              success: true, verified: true, has_account: true,
-              email: userData.user.email,
-              hashed_token: linkData.properties.hashed_token,
-            }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-          }
-        }
-      }
-
-      return new Response(JSON.stringify({
-        success: true, verified: true, has_account: false,
-        message: "Kod tasdiqlandi. Bu raqam bilan hisob topilmadi."
-      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }).eq("phone", phone).eq("otp_code", otp).select("phone").maybeSingle();
+      if (consumeError || !consumed) return new Response(JSON.stringify({ error: "Kod allaqachon ishlatilgan. Yangi kod so‘rang." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+      const result = await beginAccountLogin(supabase, phone, "telegram", SUPABASE_SERVICE_ROLE_KEY);
+      return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Sign up with a verified phone number (no email required)
@@ -276,7 +261,7 @@ Deno.serve(async (req) => {
 
       // Already registered with this phone?
       const { data: existing } = await supabase
-        .from("profiles").select("user_id").eq("phone", phone).maybeSingle();
+        .from("profiles").select("user_id").eq("phone", phone).limit(1).maybeSingle();
       if (existing?.user_id) {
         return new Response(JSON.stringify({ error: "Bu telefon raqam bilan hisob allaqachon mavjud. Kirish bo'limidan foydalaning." }), {
           status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },

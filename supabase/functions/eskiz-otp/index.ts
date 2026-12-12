@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { sendEskizSms } from "../_shared/eskiz.ts";
+import { beginAccountLogin, selectAccountLogin } from "../_shared/phoneAccountLogin.ts";
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -30,6 +31,10 @@ Deno.serve(async (req) => {
   const path = new URL(req.url).pathname.split("/").pop();
   let body: { phone?: unknown; otp?: unknown };
   try { body = await req.json(); } catch { return reply({ error: "Noto‘g‘ri so‘rov" }, 400); }
+  if (path === "select-account") {
+    try { return reply(await selectAccountLogin(supabase, body, "sms", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)); }
+    catch { return reply({ error: "Hisoblarni tekshirib bo‘lmadi. Qayta urinib ko‘ring." }); }
+  }
   const phone = String(body.phone ?? "").replace(/[\s()-]/g, "");
   if (!PHONE_RE.test(phone)) return reply({ error: "Telefon raqam +998XXXXXXXXX ko‘rinishida bo‘lsin" }, 400);
 
@@ -83,16 +88,13 @@ Deno.serve(async (req) => {
       ).eq("phone", phone);
       return reply({ error: attempts >= MAX_ATTEMPTS ? "Urinishlar tugadi. Yangi kod so‘rang." : "Noto‘g‘ri kod" });
     }
-    await supabase.from("sms_otp").update({ code_hash: null, attempts: 0, updated_at: new Date().toISOString() }).eq("phone", phone);
-    const userId = await findProfileUser(phone);
-    if (userId) {
-      const { data: u } = await supabase.auth.admin.getUserById(userId);
-      if (u?.user?.email) {
-        const { data: link, error } = await supabase.auth.admin.generateLink({ type: "magiclink", email: u.user.email });
-        if (link && !error) return reply({ success: true, verified: true, has_account: true, hashed_token: link.properties.hashed_token });
-      }
-    }
-    return reply({ success: true, verified: true, has_account: false });
+    const { data: consumed, error: consumeError } = await supabase.from("sms_otp")
+      .update({ code_hash: null, attempts: 0, updated_at: new Date().toISOString() })
+      .eq("phone", phone).eq("code_hash", rec.code_hash).select("phone").maybeSingle();
+    if (consumeError || !consumed) return reply({ error: "Kod allaqachon ishlatilgan. Yangi kod so‘rang." });
+    try { return reply(await beginAccountLogin(supabase, phone, "sms", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)); }
+    catch { return reply({ error: "Hisoblarni tekshirib bo‘lmadi. Qayta urinib ko‘ring." }); }
   }
+
   return reply({ error: "Not found" }, 404);
 });

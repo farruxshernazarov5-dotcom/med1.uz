@@ -1,3 +1,5 @@
+import { ROLE_LABELS, phoneLoginOutcome } from "@/lib/accountRoles";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useEffect, useRef, useState } from "react";
 import { isNativeApp, publicOrigin } from "@/lib/nativeApp";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
@@ -70,6 +72,8 @@ const AuthPage = () => {
   const [phoneChannel, setPhoneChannel] = useState<"sms" | "telegram">("sms");
   const [otpCode, setOtpCode] = useState("");
   const otpInput = useRef<HTMLInputElement>(null);
+  const loginDestination = useRef<string | null>(null);
+  const [accountSelection, setAccountSelection] = useState<{ token: string; fn: string; choices: { user_id: string; full_name: string; role: string }[] } | null>(null);
 
   // Phone verification during registration
   const [regPhone, setRegPhone] = useState("+998");
@@ -113,7 +117,7 @@ const AuthPage = () => {
     if (authLoading || !user || inviteCode) return;
     let active = true;
     void supabase.auth.getUser().then(({ data, error }) => {
-      if (active && !error && data.user) navigate(safeNext ?? "/dashboard", { replace: true });
+      if (active && !error && data.user) navigate(loginDestination.current ?? safeNext ?? "/dashboard", { replace: true });
     });
     return () => { active = false; };
   }, [authLoading, user, safeNext, navigate, inviteCode]);
@@ -200,6 +204,31 @@ const AuthPage = () => {
     }
   };
 
+  const completePhoneLogin = async (data: { hashed_token: string; selected_role?: string }) => {
+    loginDestination.current = safeNext && !safeNext.startsWith("/dashboard") ? safeNext : getDashboardPath(data.selected_role);
+    const { error } = await supabase.auth.verifyOtp({ token_hash: data.hashed_token, type: "magiclink" });
+    if (error) { loginDestination.current = null; throw error; }
+    setAccountSelection(null);
+    toast({ title: "Xush kelibsiz!" });
+    navigate(loginDestination.current, { replace: true });
+  };
+
+  const handleSelectAccount = async (choice: { user_id: string; role: string }) => {
+    if (!accountSelection || submitting) return;
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke(`${accountSelection.fn}/select-account`, {
+        body: { selection_token: accountSelection.token, user_id: choice.user_id, role: choice.role },
+      });
+      if (error || data?.error) throw error || new Error(data.error);
+      if (phoneLoginOutcome(data ?? {}) !== "login") throw new Error("Kirishni yakunlab bo‘lmadi. Yangi kod so‘rang.");
+      await completePhoneLogin(data);
+    } catch (err: any) {
+      toast({ title: "Kirish yakunlanmadi", description: err.message, variant: "destructive" });
+      setAccountSelection(null); setOtpSent(false); setOtpCode("");
+    } finally { setSubmitting(false); }
+  };
+
   const handlePhoneVerifyOtp = async () => {
     setSubmitting(true);
     try {
@@ -212,24 +241,14 @@ const AuthPage = () => {
         setOtpCode("");
         otpInput.current?.focus();
         toast({ title: "Xatolik", description: data.error, variant: "destructive" });
-      } else if (data?.has_account && data?.hashed_token) {
-        const { error: verifyErr } = await supabase.auth.verifyOtp({
-          token_hash: data.hashed_token,
-          type: "magiclink",
-        });
-        if (verifyErr) {
-          toast({ title: "Xatolik", description: verifyErr.message, variant: "destructive" });
-        } else {
-          toast({ title: "Xush kelibsiz!" });
-           navigate(safeNext ?? "/dashboard");
-        }
+      } else if (phoneLoginOutcome(data ?? {}) === "choose") {
+        setAccountSelection({ token: data.selection_token, fn: otpFn, choices: data.choices });
+      } else if (phoneLoginOutcome(data ?? {}) === "login") {
+        await completePhoneLogin(data);
       } else {
-        toast({
-          title: "Kod tasdiqlandi",
-          description: "Bu raqam bilan bog'langan hisob topilmadi. Email orqali ro'yxatdan o'ting.",
-        });
-        setMode("register");
+        toast({ title: "Kirish yakunlanmadi", description: data?.message || "Hisobni aniqlab bo‘lmadi. Email orqali kiring yoki yangi kod bilan urinib ko‘ring.", variant: "destructive" });
         setOtpSent(false);
+        setOtpCode("");
       }
     } catch (err: any) {
       toast({ title: "Xatolik", description: err.message, variant: "destructive" });
@@ -460,6 +479,18 @@ const AuthPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <Dialog open={!!accountSelection} onOpenChange={open => { if (!open && !submitting) { setAccountSelection(null); setOtpSent(false); setOtpCode(""); } }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Kabinetni tanlang</DialogTitle><DialogDescription>Kod tasdiqlandi. Mavjud hisob va rollaringizdan birini tanlang; qayta ro‘yxatdan o‘tish kerak emas.</DialogDescription></DialogHeader>
+          <div className="grid gap-3">
+            {accountSelection?.choices.map(choice => <Button key={`${choice.user_id}:${choice.role}`} variant="outline" disabled={submitting}
+              className="h-auto min-h-20 justify-start whitespace-normal rounded-xl border-primary/20 bg-primary/5 text-left"
+              onClick={() => void handleSelectAccount(choice)}>
+              <User className="mr-3 h-6 w-6 shrink-0 text-primary"/><span><span className="block font-bold">{ROLE_LABELS[choice.role] ?? choice.role}</span><span className="block text-xs text-muted-foreground">{choice.full_name}</span></span>
+            </Button>)}
+          </div>
+        </DialogContent>
+      </Dialog>
       <section className="py-16 md:py-24">
         <div className="container mx-auto px-4 max-w-md">
           <div className="text-center mb-8">

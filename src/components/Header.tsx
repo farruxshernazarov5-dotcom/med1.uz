@@ -1,3 +1,4 @@
+import AccountRoleSwitcher from "@/components/AccountRoleSwitcher";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, Search, User, LogOut, Shield, Coins, ScanLine } from "lucide-react";
@@ -123,6 +124,7 @@ const Header = () => {
 
               {user ? (
                 <div className="hidden sm:flex items-center gap-2">
+                  <AccountRoleSwitcher />
                   <Link to="/ai-subscription" className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-xs font-medium hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors">
                     <Coins className="w-3.5 h-3.5" />
                     🪙 {balance}
@@ -171,6 +173,7 @@ const Header = () => {
                 </div>
                 {user ? (
                   <div className="flex flex-1 gap-2 flex-wrap">
+                    <AccountRoleSwitcher />
                     <Button asChild variant="outline" className="flex-1 min-w-[140px]">
                       <Link to="/check-in" onClick={() => setIsOpen(false)}><ScanLine className="w-4 h-4 mr-1" /> Keldi-Ketdi</Link>
                     </Button>
