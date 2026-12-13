@@ -18,3 +18,4 @@
 
 - Mobile home partner advertisements reuse `paymentGuides` and its canonical detail routes, remaining labelled and separate from organic classifieds so service availability is not invented.
 - Mobile home uses symmetric section gutters without a page-wide Business offset; its edge tab fits inside the gutter on phones, keeping cards wide and text unobstructed.
+- Home engagement additions preserve existing blocks; symptom drafts use navigation state, public Reels load on approach and playback only on selection, and referral reads reuse existing owner codes without creating them on page view, preventing sensitive URL/storage leakage and unnecessary work.

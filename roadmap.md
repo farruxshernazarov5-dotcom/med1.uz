@@ -452,3 +452,9 @@
 - [x] SMS/Telegram uchun tasdiqlangan koddan keyin xavfsiz hisob va rol tanlash
 - [x] Barcha hisob rollari, kabinet almashtirish va ro‘yxatdan o‘tishga noto‘g‘ri yo‘naltirishni tuzatish
 - [x] Xavfsizlik testlari, brauzer sinovi va funksiyalarni joylash (SMS/Telegram tanlov javoblari sinovda taqlid qilindi; haqiqiy SMS yetkazilishi tekshirilmadi)
+
+## 2026-12-13 — Jalb qiluvchi bosh sahifa
+- [x] Mavjud bloklarni saqlab simptom tanlovini va Vital AI chaqiruvini qo‘shish
+- [x] Haqiqiy ommaviy Med Reels, materiallar soni va referral kartasi; onlayn shifokorlar yoki yangi Med Coin mukofoti o‘ylab topilmadi
+- [x] 320/384/430px va desktop brauzer; real hisobdagi simptom uzatilishi, real 3 ommaviy material, taqlid qilingan video oynasi va 5 test
+- [ ] Haqiqiy APK kamera sinovi — yangilangan APK va telefon kerak

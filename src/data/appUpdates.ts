@@ -6,11 +6,14 @@ export interface AppUpdateItem {
 
 /** Single product-release catalogue used by the mobile NEW dialog and /news. */
 export const APP_RELEASE = {
-  version: '2026.12.12.2',
-  releasedAt: '2026-12-12',
-  newsId: 'med-all-release-2026-12-12-2',
+  version: '2026.12.13.1',
+  releasedAt: '2026-12-13',
+  newsId: 'med-all-release-2026-12-13-1',
   items: [
-    { title: 'Premium salomatlik markazi', text: 'Harakatlanuvchi salomatlik spidometri, rangli menyular va Open-Meteo/NOAA ma’lumotlari bilan ob-havo, AQI, Kp hamda 10 kunlik prognoz to‘liq ekranda ochildi. Bosh sahifadagi Business rollari olib tashlandi.', path: '/' },
+    { title: 'Simptomdan AI xizmatiga', text: 'Bosh sahifada beshta tezkor simptom tanlovi va izoh yozish oynasi. Kirgan foydalanuvchi tayyor so‘rovni AI Orchestrator sahifasida tekshirib, o‘zi yuboradi.', path: '/' },
+    { title: 'Vital AI va Med Reels bosh sahifada', text: 'Kamera o‘lchoviga tezkor kirish va ommaviy mutaxassis materiallari karuseli qo‘shildi. Video faqat tanlanganda ochiladi; mavjud menyular saqlandi.', path: '/' },
+    { title: 'Do‘stlarni taklif qilish', text: 'Bosh sahifadagi kartadan mavjud shaxsiy referral havolasini ulashish va bonus shartlarini ko‘rish mumkin.', path: '/referral' },
+    { title: 'Premium salomatlik markazi', text: 'Harakatlanuvchi salomatlik spidometri, rangli menyular va Open-Meteo/NOAA ma’lumotlari bilan ob-havo, AQI, Kp hamda 10 kunlik prognoz to‘liq ekranda ochiladi. Chapdagi Business paneli saqlanadi; faqat pastdagi takroriy rollar bloki olib tashlangan.', path: '/' },
     { title: 'Mobil bosh sahifa', text: 'Joylashuv, salomatlik darajasi, ob-havo, e’lonlar, bugungi reja, testlar va oila bloki endi Android ilovasi bilan birga telefon brauzerida ham ochiladi. Kompyuter ko‘rinishi o‘zgarmadi.', path: '/' },
     { title: 'A4 va 80 mm cheklar', text: 'Rasmiy muhrning ilovada yuklanishi, uzun ID va rekvizitlarning A4 chegarasida chiqishi tuzatildi.', path: '/mobile-profile?section=documents' },
     { title: 'Android kirish va aloqa', text: 'Barmoq izi oynasi takroran ochilmaydi; Google xatosida Chrome avtomatik ochilmaydi; internet holati haqiqiy HTTPS aloqa orqali tekshiriladi. Yangi Android versiyasi talab qilinadi.', path: '/mobile-profile?section=security' },

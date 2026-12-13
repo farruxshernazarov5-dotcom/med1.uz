@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { paymentGuides } from "@/data/paymentGuides";
 import { newsItems } from "@/data/news";
@@ -25,6 +25,11 @@ import c1 from "@/assets/mobile-features/classifieds-1.webp";
 import c2 from "@/assets/mobile-features/classifieds-2.webp";
 import c3 from "@/assets/mobile-features/classifieds-3.webp";
 import logoImg from "@/assets/logo.webp";
+import LazySection from "@/components/perf/LazySection";
+import SymptomQuickPicker from "./SymptomQuickPicker";
+
+const HomeReelsCarousel = lazy(() => import("./HomeReelsCarousel"));
+const ReferralGiftBanner = lazy(() => import("./ReferralGiftBanner"));
 
 const STEP_GOAL = 8000;
 const TONE = { good: "bg-medical-green/15 text-medical-green", warn: "bg-medical-orange/15 text-medical-orange", bad: "bg-destructive/15 text-destructive" };
@@ -143,6 +148,9 @@ function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: bool
           return <div key={label as string} className="rounded-2xl border border-primary-foreground/10 bg-primary-foreground/10 px-2 py-1.5"><p className="flex items-center gap-1 text-[11px] text-primary-foreground/60"><I className="h-3 w-3" />{label as string}</p><p className="mt-1 font-semibold">{value as string}</p></div>;
         })}
       </div>
+      <Link to="/ai-vital-signs" className="relative mt-2 flex items-center gap-2 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 p-2.5">
+        <HeartPulse className="h-5 w-5 shrink-0" /><span className="flex-1 text-left"><span className="block text-xs font-bold">Bir daqiqa o‘zingiz uchun · Vital AI</span><span className="block text-[10px] text-primary-foreground/70">Kamera o‘lchovi 20–25 soniya · AI tahlili alohida</span></span><ChevronRight className="h-4 w-4 shrink-0" />
+      </Link>
     </section>
   );
 }
@@ -460,6 +468,7 @@ export default function MobileNativeHome() {
       </header>
       <WeatherRow loc={loc} />
       <div className="px-4"><ScoreCard vitals={vitals} signedIn={!!user} /></div>
+      <SymptomQuickPicker />
       <TodayPlan steps={vitals?.steps} />
       <NextVisit userId={user?.id} />
       <ClassifiedsCarousel region={loc.region} />
@@ -467,6 +476,8 @@ export default function MobileNativeHome() {
       <Family userId={user?.id} />
       <QuickActions />
       <Menus loc={loc} />
+      <LazySection minHeight={280}><Suspense fallback={<div className="mx-4 h-48 rounded-3xl bg-muted" />}><HomeReelsCarousel /></Suspense></LazySection>
+      <LazySection minHeight={200}><Suspense fallback={<div className="mx-4 h-40 rounded-3xl bg-muted" />}><ReferralGiftBanner /></Suspense></LazySection>
       <LocationSheet open={locOpen} onOpenChange={setLocOpen} current={loc} />
     </div>
   );

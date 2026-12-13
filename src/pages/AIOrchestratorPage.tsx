@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { homeSymptomDraft } from "@/lib/homeEngagement";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -65,7 +66,8 @@ const confidenceLabel = (c: number) =>
 
 export default function AIOrchestratorPage() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const location = useLocation();
+  const [query, setQuery] = useState(() => homeSymptomDraft(location.state));
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RouteResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
