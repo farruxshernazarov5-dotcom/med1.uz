@@ -6,6 +6,7 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { aqiLevel, kpLevel, uvLevel, weatherLabel, type HealthWeather, type KpPoint } from "@/lib/healthWeather";
 import { shortLabel, type HomeLocation } from "@/lib/homeLocation";
+import { HealthWeatherAdviceList } from "./HealthWeatherAdviceList";
 
 export type WeatherMetric = "weather" | "aqi" | "kp" | "forecast";
 
@@ -150,6 +151,7 @@ export function HealthWeatherExperience({ open, onOpenChange, weather, location,
 
         <div className="mx-auto w-full max-w-xl px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-1">
           {metric !== "forecast" && <WeatherHero weather={weather} metric={metric} />}
+          <div className="mt-5"><HealthWeatherAdviceList weather={weather} inverse /></div>
 
           {metric === "weather" && (
             <>

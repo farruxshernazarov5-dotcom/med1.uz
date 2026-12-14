@@ -133,7 +133,7 @@ export const NativeHealthSettings = () => {
         <CardContent className="space-y-3">
           <p role="status" className="text-sm">{pushStatus === 'ready' ? 'Qurilma xabarlarni qabul qilish uchun ro‘yxatdan o‘tdi.' : pushStatus === 'denied' ? 'Bildirishnoma ruxsati o‘chirilgan. Telefon sozlamalarida Med ALL uchun yoqing.' : pushStatus === 'registering' ? 'Qurilma ulanmoqda…' : 'Qurilma xabarlar xizmatiga ulanmagan. Internetni tekshirib, qayta ulang.'}</p>
           <Button variant="outline" className="w-full" disabled={pushStatus === 'registering'} onClick={() => void initNativePush()}>Bildirishnomalarni qayta ulash</Button>
-          <p className="text-xs text-muted-foreground">Internet va bildirishnoma ruxsati kerak. Batareya cheklovlarini olib tashlang va avtomatik ishga tushishga ruxsat bering. Android sozlamalaridan “Majburan to‘xtatish” bosilsa, ilovani qayta ochmaguncha xabar kelmaydi.</p>
+          <p className="text-xs text-muted-foreground">Gapiradigan xabar uchun telefon sozlamalarida Med ALL → Bildirishnomalar → “Med ALL ovozli xabar” kanalining ovozi yoqilganini tekshiring. Internet va bildirishnoma ruxsati kerak. Batareya cheklovlarini olib tashlang va avtomatik ishga tushishga ruxsat bering. “Majburan to‘xtatish” bosilsa, ilovani qayta ochmaguncha xabar kelmaydi.</p>
         </CardContent>
       </Card>
       <SoundPicker />

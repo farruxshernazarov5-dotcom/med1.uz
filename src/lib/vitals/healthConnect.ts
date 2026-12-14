@@ -5,7 +5,7 @@ import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
 import type { HealthDataType } from "@capgo/capacitor-health";
 
-const READ: HealthDataType[] = ["heartRate", "oxygenSaturation", "sleep", "steps"];
+const READ: HealthDataType[] = ["heartRate", "oxygenSaturation", "sleep", "steps", "calories", "bloodPressure", "heartRateVariability"];
 const PREF = "med1.healthAutoSync";
 export const SOURCE = "health_connect";
 
@@ -79,7 +79,7 @@ async function lastImport(userId: string, type: string): Promise<Date> {
   return data?.recorded_at ? new Date(new Date(data.recorded_at).getTime() + 1000) : fallback;
 }
 
-export type SyncResult = { imported: number; latest: { bpm?: number; spo2?: number; sleepHours?: number; steps?: number }; failed: string[] };
+export type SyncResult = { imported: number; latest: { bpm?: number; spo2?: number; sleepHours?: number; steps?: number; calories?: number; hrv?: number; systolic?: number; diastolic?: number }; failed: string[] };
 
 /** Imports new samples since the previous import (first run: last 7 days). */
 export async function syncHealthData(userId: string): Promise<SyncResult> {
@@ -114,6 +114,28 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
   } catch { failed.push("oxygenSaturation"); }
 
   try {
+    const bpFrom = await lastImport(userId, "vital_bp");
+    const bp = await p.readSamples({ dataType: "bloodPressure", startDate: bpFrom.toISOString(), endDate: end, limit: 100, ascending: true });
+    for (const s of bp.samples ?? []) {
+      const systolic = Math.round(s.systolic ?? 0), diastolic = Math.round(s.diastolic ?? 0);
+      if (!systolic || !diastolic) continue;
+      rows.push({ user_id: userId, record_type: "vital_bp", recorded_at: s.startDate, value: { systolic, diastolic, source: SOURCE, device: s.sourceName } });
+      latest.systolic = systolic; latest.diastolic = diastolic;
+    }
+  } catch { failed.push("bloodPressure"); }
+
+  try {
+    const hrvFrom = await lastImport(userId, "vital_hrv");
+    const hrv = await p.readSamples({ dataType: "heartRateVariability", startDate: hrvFrom.toISOString(), endDate: end, limit: 100, ascending: true });
+    for (const s of hrv.samples ?? []) {
+      const rmssd = Math.round(s.value);
+      if (!rmssd) continue;
+      rows.push({ user_id: userId, record_type: "vital_hrv", recorded_at: s.startDate, value: { rmssd, source: SOURCE, device: s.sourceName } });
+      latest.hrv = rmssd;
+    }
+  } catch { failed.push("heartRateVariability"); }
+
+  try {
     const stFrom = await lastImport(userId, "activity_steps");
     const st = await p.queryAggregated({ dataType: "steps", startDate: stFrom.toISOString(), endDate: end, bucket: "day", aggregation: "sum" });
     for (const s of st.samples ?? []) {
@@ -124,6 +146,17 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
       latest.steps = v;
     }
   } catch { failed.push("steps"); }
+
+  try {
+    const calFrom = await lastImport(userId, "activity_calories");
+    const calories = await p.queryAggregated({ dataType: "calories", startDate: calFrom.toISOString(), endDate: end, bucket: "day", aggregation: "sum" });
+    for (const s of calories.samples ?? []) {
+      const value = Math.round(s.values?.sum ?? s.value);
+      if (!value || new Date(s.endDate) > new Date()) { if (value) latest.calories = value; continue; }
+      rows.push({ user_id: userId, record_type: "activity_calories", recorded_at: s.startDate, value: { calories: value, source: SOURCE } });
+      latest.calories = value;
+    }
+  } catch { failed.push("calories"); }
 
   try {
     const slFrom = await lastImport(userId, "sleep_session");

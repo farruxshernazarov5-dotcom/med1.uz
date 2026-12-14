@@ -10,7 +10,8 @@
 - Mobile Profile security exposes real Auth password updates and other-session sign-out; never present mock devices or mock login history as account security records.
 - Mobile role education reads one role catalogue and generated triptych per role, so registration choices, destinations, plans, and help stories cannot drift.
 - The Med ALL Business edge tab (`BusinessEdgeTab`) is the single entry to the 10 roles and the classifieds board on web and app, reusing `RoleGrid`/`RoleStoryDialog`; it stays available on the shared mobile home, which omits only the duplicate inline role grid.
-- Native back and the restored last screen go through `goBackSafe` and a once-per-launch restore, so Home and back never bounce to a saved screen.
+- Native back goes through `goBackSafe`; cold native launches stay on Home without a last-screen redirect, while explicit deep links and notification taps still open their requested route.
+- Native screenshot protection has a process-wide holder in `secureScreen.ts`, and phone/video calls or app switching show `InterruptionSecurityGate` before automatically resuming the preserved route.
 - The animated launch screen (LaunchSplash) renders at the app root; it plays on every native launch and once per web session, and skips /click, so it never blocks partner entries.
 - Hosted safety image pointers resolve through assetUrl in bundled native apps, because the device's localhost does not serve Lovable CDN paths.
 - The shared mobile home (`home/MobileNativeHome.tsx`) renders in the native app and on phone-web viewports below 1024 px; the desktop website home stays untouched, and its location (`homeLocation.ts`) drives ads, health weather and directory links.

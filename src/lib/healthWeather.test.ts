@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aqiLevel, parseKpForecast, parseWeather, uvLevel, weatherLabel } from "./healthWeather";
+import { aqiLevel, healthWeatherAdvice, parseKpForecast, parseWeather, uvLevel, weatherLabel } from "./healthWeather";
 
 describe("health weather sources and scales", () => {
   it("uses all six US AQI bands", () => {
@@ -38,5 +38,15 @@ describe("health weather sources and scales", () => {
     expect(uvLevel(6)).toBe("yuqori");
     expect(weatherLabel(3)).toBe("Bulutli");
     expect(weatherLabel(undefined)).toBe("Ob-havo ma’lumoti yo‘q");
+  });
+
+  it("shows advice for every abnormal indicator instead of hiding lower-priority alerts", () => {
+    const advice = healthWeatherAdvice({ temp: 31, uv: 3, aqi: 51, kp: 4, hourly: [], daily: [], kpForecast: [] });
+    expect(advice.map(item => item.metric)).toEqual(["weather", "weather", "aqi", "kp"]);
+    expect(advice).toHaveLength(4);
+  });
+
+  it("does not invent warnings at normal values", () => {
+    expect(healthWeatherAdvice({ temp: 20, uv: 2, aqi: 50, kp: 3.9, hourly: [], daily: [], kpForecast: [] })).toEqual([]);
   });
 });

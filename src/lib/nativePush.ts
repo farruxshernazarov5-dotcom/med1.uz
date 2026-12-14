@@ -12,6 +12,26 @@ export const getNativePushStatus = () => status;
 export const subscribeNativePush = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const setStatus = (next: NativePushStatus) => { status = next; listeners.forEach(fn => fn()); };
 
+export const pushVoiceChannelId = (voice: string, kind: string) => `medall_voice_v2_${voice}_${kind}`;
+type PushPlugin = typeof import('@capacitor/push-notifications').PushNotifications;
+
+/** v2 IDs replace any old channel whose sound or importance the user/OS had fixed. */
+async function ensurePushChannels(p: PushPlugin) {
+  await p.createChannel({ id: 'med_all_push', name: 'Med ALL xabarlari', importance: 5, visibility: 0, vibration: true, lights: true });
+  for (const v of ['kore', 'aoede', 'leda', 'zephyr']) for (const k of ['message', 'transfer', 'wallet', 'ai', 'coin']) {
+    await p.createChannel({
+      id: pushVoiceChannelId(v, k),
+      name: `Med ALL ovozli xabar (${v}, ${k})`,
+      description: 'Yangi xabar va to‘lov holati uchun tanlangan gapiradigan ovoz',
+      importance: 5,
+      visibility: 0,
+      vibration: true,
+      lights: true,
+      sound: `medall_${v}_${k}.mp3`,
+    });
+  }
+}
+
 async function claimToken() {
   if (!token) return;
   const { data: { session } } = await supabase.auth.getSession();
@@ -27,7 +47,12 @@ export async function initNativePush(): Promise<void> {
   if (!isNativeApp()) return;
   if (initializing) return initializing;
   // Reclaim the same OS token after an account change or a failed database write.
-  if (started && token) { await claimToken(); return; }
+  if (started && token) {
+    const { PushNotifications: p } = await import('@capacitor/push-notifications');
+    await ensurePushChannels(p);
+    await claimToken();
+    return;
+  }
   initializing = (async () => {
     const handles: { remove: () => Promise<void> }[] = [];
     try {
@@ -37,9 +62,7 @@ export async function initNativePush(): Promise<void> {
       if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await p.requestPermissions();
       if (perm.receive !== 'granted') { setStatus('denied'); return; }
       if (!started) {
-        await p.createChannel({ id: 'med_all_push', name: 'Med ALL xabarlari', importance: 5, visibility: 0, vibration: true });
-        for (const v of ['kore', 'aoede', 'leda', 'zephyr']) for (const k of ['message', 'transfer', 'wallet', 'ai', 'coin'])
-          await p.createChannel({ id: `medall_voice_${v}_${k}`, name: `Med ALL ovozli xabar (${v}, ${k})`, importance: 5, visibility: 0, vibration: true, sound: `medall_${v}_${k}` });
+        await ensurePushChannels(p);
         handles.push(await p.addListener('registration', async ({ value }) => { token = value; await claimToken(); }));
         handles.push(await p.addListener('registrationError', () => { setStatus('failed'); }));
         handles.push(await p.addListener('pushNotificationReceived', ({ id, title, body }) => {

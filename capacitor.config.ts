@@ -22,6 +22,10 @@ const config: CapacitorConfig = {
     Keyboard: {
       resize: 'native'
     },
+    PrivacyScreen: {
+      enable: true,
+      preventScreenshots: true
+    },
     LocalNotifications: {
       iconColor: '#2F80ED'
     },

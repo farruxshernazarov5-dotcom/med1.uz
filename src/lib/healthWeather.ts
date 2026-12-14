@@ -67,6 +67,23 @@ export function uvLevel(uv: number): string {
   return "ekstremal";
 }
 
+export type WeatherAdvice = {
+  metric: "weather" | "aqi" | "kp";
+  title: string;
+  text: string;
+};
+
+/** Every abnormal current indicator gets advice; higher-priority alerts never hide the rest. */
+export function healthWeatherAdvice(weather: HealthWeather): WeatherAdvice[] {
+  const advice: WeatherAdvice[] = [];
+  if (weather.temp != null && weather.temp <= 0) advice.push({ metric: "weather", title: "Sovuqdan himoyalaning", text: "Issiq kiyining, shamol va namkiyadan saqlaning. Yurak yoki nafas kasalligida tashqarida uzoq qolmang." });
+  else if (weather.temp != null && weather.temp >= 30) advice.push({ metric: "weather", title: "Issiqda suyuqlik va soyani tanlang", text: "Suv iching, 11:00–16:00 da uzoq jismoniy yuklamani kamaytiring. Bosh aylanishi yoki holsizlik kuchaysa salqin joyga o‘ting." });
+  if (weather.uv != null && weather.uv >= 3) advice.push({ metric: "weather", title: `UV himoyasi kerak · ${weather.uv.toFixed(1)}`, text: "Quyoshdan himoyalovchi kiyim, shlyapa va kremdan foydalaning; UV yuqori bo‘lsa tush paytidagi bevosita quyoshni qisqartiring." });
+  if (weather.aqi != null && weather.aqi > 50) advice.push({ metric: "aqi", title: `Havo sifati pasaygan · AQI ${Math.round(weather.aqi)}`, text: weather.aqi > 100 ? "Tashqaridagi uzoq va og‘ir faollikni kamaytiring. Astma yoki allergiyada shifokor tavsiya qilgan dorilarni yoningizda saqlang." : "Sezgir odamlar uzoq va og‘ir tashqi faollikni qisqartirishi, xonani havo toza paytda shamollatishi mumkin." });
+  if (weather.kp != null && weather.kp >= 4) advice.push({ metric: "kp", title: weather.kp >= 5 ? `Geomagnit bo‘ron · Kp ${weather.kp.toFixed(1)}` : `Magnit maydon faol · Kp ${weather.kp.toFixed(1)}`, text: "Meteosezgir bo‘lsangiz dam olish va uyqu rejimiga rioya qiling, holatingizni kuzating. Kuchli yoki yangi simptomlar bo‘lsa shifokorga murojaat qiling." });
+  return advice;
+}
+
 export function weatherLabel(code?: number): string {
   if (code == null) return "Ob-havo ma’lumoti yo‘q";
   if (code === 0) return "Ochiq osmon";

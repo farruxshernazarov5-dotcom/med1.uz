@@ -6,10 +6,15 @@ export interface AppUpdateItem {
 
 /** Single product-release catalogue used by the mobile NEW dialog and /news. */
 export const APP_RELEASE = {
-  version: '2026.12.13.1',
-  releasedAt: '2026-12-13',
-  newsId: 'med-all-release-2026-12-13-1',
+  version: '2026.12.14.1',
+  releasedAt: '2026-12-14',
+  newsId: 'med-all-release-2026-12-14-1',
   items: [
+    { title: 'To‘liq salomatlik spidometri', text: 'Spidometr ekran kengligiga moslandi. Uyqu, puls, qadamlar, SpO2, bosim, HRV va kaloriya kartalari faqat haqiqiy qiymatlarni ko‘rsatadi va ishlaydigan ichki sahifalarga o‘tadi.', path: '/' },
+    { title: 'Butun ilovada skrinshot himoyasi', text: 'Android skrinshot va ekran yozib olish himoyasi barcha sahifalarda yoqiladi; bir sahifadan chiqish himoyani o‘chirib qo‘ymaydi. Telefon/video qo‘ng‘iroq yoki ekran almashishda rangli pauza chiqadi va oldingi sahifa avtomatik davom etadi.', path: '/mobile-profile?section=security' },
+    { title: 'Gapiradigan xabarlarning yangi ovoz kanali', text: 'Yopiq ilova xabarlari uchun Android ovoz kanallari yangilandi. Qurilmada bildirishnoma ruxsati va Med ALL ovozli xabar kanalining ovozi yoqilgan bo‘lishi kerak.', path: '/mobile-profile?section=notifications' },
+    { title: 'Har ochilishda bosh sahifa', text: 'Ilova oxirgi tasodifiy sahifani avtomatik tiklamaydi; yangi ochilishda bosh sahifa chiqadi. Bildirishnoma va maxsus havola belgilangan sahifani ochishda davom etadi.', path: '/' },
+    { title: 'Ob-havo va magnit maydon tavsiyalari', text: 'Harorat, UV, AQI yoki Kp normadan oshganda barcha faol ogohlantirishlar uchun alohida tavsiyalar bosh sahifa va to‘liq ob-havo oynasida ko‘rsatiladi.', path: '/' },
     { title: 'Simptomdan AI xizmatiga', text: 'Bosh sahifada beshta tezkor simptom tanlovi va izoh yozish oynasi. Kirgan foydalanuvchi tayyor so‘rovni AI Orchestrator sahifasida tekshirib, o‘zi yuboradi.', path: '/' },
     { title: 'Vital AI va Med Reels bosh sahifada', text: 'Kamera o‘lchoviga tezkor kirish va ommaviy mutaxassis materiallari karuseli qo‘shildi. Video faqat tanlanganda ochiladi; mavjud menyular saqlandi.', path: '/' },
     { title: 'Do‘stlarni taklif qilish', text: 'Bosh sahifadagi kartadan mavjud shaxsiy referral havolasini ulashish va bonus shartlarini ko‘rish mumkin.', path: '/referral' },

@@ -467,7 +467,7 @@ async function pushToUsers(userIds: string[], title: string, body: string, path:
   const kind = pushVoiceKind(`${title} ${body}`);
   for (const row of (rows ?? []) as { id: string; token: string; voice_id?: string }[]) {
     const v = row.voice_id && row.voice_id !== "off" && kind !== "appointment" ? row.voice_id : null;
-    const androidNote = v ? { channel_id: `medall_voice_${v}_${kind}`, sound: `medall_${v}_${kind}` } : { channel_id: "med_all_push", sound: "default" };
+    const androidNote = v ? { channel_id: `medall_voice_v2_${v}_${kind}`, sound: `medall_${v}_${kind}` } : { channel_id: "med_all_push", sound: "default" };
     const res = await fetch(FCM_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${lovKey}`, "X-Connection-Api-Key": fcmKey, "Content-Type": "application/json" },

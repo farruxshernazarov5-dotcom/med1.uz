@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, WifiOff } from "lucide-react";
 import MobileBottomNav from "./MobileBottomNav";
@@ -10,14 +10,13 @@ import { HealthAutoSync } from "./HealthAutoSync";
 import { AppLockScreen } from "./AppLockScreen";
 import { MobileSmartSearch } from "./MobileSmartSearch";
 import { OfflineScreen } from "./OfflineScreen";
+import { InterruptionSecurityGate } from "./InterruptionSecurityGate";
+import { initGlobalScreenProtection } from "@/lib/secureScreen";
 import { isExternalPickerOpen } from "@/lib/appLock";
 import { registerNotificationTaps, lockNow, registerForegroundReminderSound } from "@/lib/nativeHealth";
 import { initNativeChrome, isNativeApp, registerBackButton, registerDeepLinks, watchNetwork } from "@/lib/nativeApp";
 import { goBackSafe } from "@/lib/safeBack";
 import { completeNativeOAuth, consumeLaunchAuthUrl } from "@/lib/nativeOAuth";
-
-const LAST_MOBILE_PATH = "med1_mobile_last_path_v1";
-const SAFE_RESTORE_PATH = /^\/(?:mobile-profile|mobile-services|mobile-appointments|mobile-tips|mobile-classifieds|clinic-link|news|health|medicine|diseases|articles|knowledge|clinics|doctors|pharmacies|diagnostics|dental|blood-banks|maternity|med-tech|verify|legal-center|med1-top|partnership|otm|dashboard\/[a-z-]+|ai-[a-z-]+|symptom-checker)(?:\/[^?#]*)?(?:[?#].*)?$/;
 
 /**
  * Mobile/native shell: safe-area padding, bottom navigation, hardware back
@@ -33,6 +32,7 @@ const MobileAppShell = () => {
 
   useEffect(() => {
     void initNativeChrome();
+    void initGlobalScreenProtection();
     if (isNativeApp()) document.documentElement.classList.add("is-native-app");
     document.documentElement.classList.add("has-bottom-nav");
     return () => document.documentElement.classList.remove("has-bottom-nav");
@@ -97,23 +97,8 @@ const MobileAppShell = () => {
     return () => { dispose(); disposeSound(); document.removeEventListener("visibilitychange", onHide); };
   }, [navigate]);
 
-  // Restore the last screen only once, at cold start. Restoring on every visit
-  // to "/" made the Home tab and the back button bounce away from the home screen.
-  const restoreChecked = useRef(false);
-  useEffect(() => {
-    if (!isNativeApp()) return;
-    const current = `${location.pathname}${location.search}${location.hash}`;
-    if (!restoreChecked.current) {
-      restoreChecked.current = true;
-      if (location.pathname === "/") {
-        const saved = localStorage.getItem(LAST_MOBILE_PATH);
-        if (saved && SAFE_RESTORE_PATH.test(saved)) navigate(saved);
-        return;
-      }
-    }
-    if (location.pathname === "/") localStorage.removeItem(LAST_MOBILE_PATH);
-    else if (SAFE_RESTORE_PATH.test(current)) localStorage.setItem(LAST_MOBILE_PATH, current);
-  }, [location.hash, location.pathname, location.search, navigate]);
+  // A cold native launch starts at Home. Explicit deep links and notification
+  // taps still navigate to their requested route; no last-screen redirect remains.
 
   // Scroll to top on route change — native apps never keep the old scroll.
   useEffect(() => {
@@ -146,6 +131,7 @@ const MobileAppShell = () => {
       <HealthAutoSync />
       <AppLockScreen />
       <MobileSmartSearch />
+      <InterruptionSecurityGate />
       <MobileBottomNav />
     </>
   );

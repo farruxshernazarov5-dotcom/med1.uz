@@ -4,7 +4,7 @@ import { paymentGuides } from "@/data/paymentGuides";
 import { newsItems } from "@/data/news";
 import { HEALTH_TESTS } from "@/lib/healthTests";
 import {
-  AlertTriangle, Sparkles, Bell, BookOpen, Bot, Droplets, Navigation, Phone, Check, ChevronDown, ChevronRight, ClipboardCheck, Crosshair, FlaskConical,
+  Sparkles, Bell, BookOpen, Bot, Droplets, Navigation, Phone, Check, ChevronDown, ChevronRight, ClipboardCheck, Crosshair, FlaskConical,
   ArrowUpRight, Footprints, HeartPulse, Hospital, LayoutGrid, Loader2, MapPin, Megaphone, Moon, Pill, Plus, Stethoscope, Users,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -16,6 +16,8 @@ import { loadHomeLocation, saveHomeLocation, nearestRegion, regionCenter, shortL
 import { fetchHealthWeather, aqiLevel, kpLevel, emptyHealthWeather, type HealthWeather } from "@/lib/healthWeather";
 import { wellnessScore, scoreLabel } from "@/lib/healthScore";
 import { HealthScoreGauge } from "./HealthScoreGauge";
+import { HealthMetricsGrid, type HomeVitals } from "./HealthMetricsGrid";
+import { HealthWeatherAdviceList } from "./HealthWeatherAdviceList";
 import { HealthWeatherExperience, type WeatherMetric } from "./HealthWeatherExperience";
 import { fetchTopAds, type AdCampaign } from "@/lib/med1Top";
 import { listReminders, type PendingReminder } from "@/lib/nativeHealth";
@@ -96,7 +98,7 @@ function LocationSheet({ open, onOpenChange, current }: { open: boolean; onOpenC
 }
 
 /* ---------------- Health score ---------------- */
-type Vitals = { sleepHours?: number; pulse?: number; steps?: number };
+type Vitals = HomeVitals;
 function useVitals(userId?: string) {
   const [v, setV] = useState<Vitals | null>(null);
   useEffect(() => {
@@ -104,7 +106,7 @@ function useVitals(userId?: string) {
     let on = true;
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     supabase.from("health_records").select("record_type,recorded_at,value").eq("user_id", userId)
-      .in("record_type", ["sleep_session", "vital_pulse", "activity_steps"]).gte("recorded_at", since)
+      .in("record_type", ["sleep_session", "vital_pulse", "activity_steps", "vital_spo2", "vital_bp", "blood_pressure", "vital_hrv", "activity_calories"]).gte("recorded_at", since)
       .order("recorded_at", { ascending: false }).limit(60)
       .then(({ data }) => {
         if (!on) return;
@@ -113,6 +115,11 @@ function useVitals(userId?: string) {
           const val = r.value as Record<string, number>;
           if (r.record_type === "sleep_session" && out.sleepHours == null) out.sleepHours = Number(val.hours);
           if (r.record_type === "vital_pulse" && out.pulse == null) out.pulse = Number(val.pulse);
+          if (r.record_type === "vital_pulse" && out.hrv == null && Number(val.rmssd) > 0) out.hrv = Number(val.rmssd);
+          if (r.record_type === "vital_spo2" && out.spo2 == null) out.spo2 = Number(val.spo2);
+          if (["vital_bp", "blood_pressure"].includes(r.record_type) && out.bloodPressure == null && Number(val.systolic) > 0 && Number(val.diastolic) > 0) out.bloodPressure = `${Math.round(Number(val.systolic))}/${Math.round(Number(val.diastolic))}`;
+          if (r.record_type === "vital_hrv" && out.hrv == null) out.hrv = Number(val.rmssd ?? val.hrv);
+          if (r.record_type === "activity_calories" && out.calories == null && r.recorded_at.slice(0, 10) === today()) out.calories = Number(val.calories);
           if (r.record_type === "activity_steps" && out.steps == null && r.recorded_at.slice(0, 10) === today()) out.steps = Number(val.steps);
         }
         setV(out);
@@ -127,7 +134,7 @@ function ScoreCard({ vitals, signedIn }: { vitals: Vitals | null; signedIn: bool
   const [why, setWhy] = useState(false);
   if (!vitals) return <div className="h-56 animate-pulse rounded-[2rem] bg-muted" />;
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-hero-gradient px-4 pb-2 pt-2 text-primary-foreground shadow-hero">
+    <section className="relative w-full overflow-hidden rounded-[2rem] bg-hero-gradient px-4 pb-3 pt-3 text-primary-foreground shadow-hero">
       <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/25 blur-3xl" />
       <div className="pointer-events-none absolute -left-20 bottom-0 h-40 w-40 rounded-full bg-secondary/20 blur-3xl" />
       <div className="relative text-center">
@@ -338,14 +345,6 @@ function NextVisit({ userId }: { userId?: string }) {
 }
 
 /* ---------------- Health weather ---------------- */
-function weatherAlert(w: HealthWeather): string | null {
-  if (w.kp != null && w.kp >= 5) return "Magnit bo‘roni — bosim va bosh og‘rig‘iga e’tibor bering, kechqurun bosimni o‘lchang";
-  if (w.aqi != null && w.aqi > 100) return "Havo ifloslangan — tashqarida kamroq bo‘ling, astmada ingalyator yoningizda bo‘lsin";
-  if (w.uv != null && w.uv >= 6) return "UV yuqori — 11:00–16:00 oralig‘ida quyoshdan saqlaning";
-  if (w.temp != null && w.temp <= -5) return "Qattiq sovuq — yurak-qon tomir kasalligida tashqarida uzoq qolmang";
-  if (w.temp != null && w.temp >= 35) return "Jazirama — ko‘proq suv iching, issiq urishidan ehtiyot bo‘ling";
-  return null;
-}
 function WeatherRow({ loc }: { loc: HomeLocation }) {
   const [w, setW] = useState<HealthWeather | null>(null);
   const [open, setOpen] = useState(false);
@@ -354,7 +353,6 @@ function WeatherRow({ loc }: { loc: HomeLocation }) {
   if (!w) return <div className="mx-4 h-14 animate-pulse rounded-2xl bg-muted" />;
   const kp = w.kp != null ? kpLevel(w.kp) : null;
   const aq = w.aqi != null ? aqiLevel(w.aqi) : null;
-  const alert = weatherAlert(w);
   const show = (next: WeatherMetric) => { void hapticTap(); setMetric(next); setOpen(true); };
   const chip = "shrink-0 rounded-2xl border border-border bg-card px-3 py-2 text-left leading-tight shadow-sm transition-transform active:scale-95";
   return (
@@ -366,7 +364,7 @@ function WeatherRow({ loc }: { loc: HomeLocation }) {
         <button onClick={() => show("weather")} className={chip}><span className="block text-[10px] text-muted-foreground">UV</span><b>{w.uv != null ? w.uv.toFixed(1) : "—"}</b></button>
         <button onClick={() => show("forecast")} className={`${chip} text-primary`}><span className="block text-[10px] opacity-70">Prognoz</span><b className="text-xs">10 kun →</b></button>
       </div>
-      {alert && <button onClick={() => show(w.aqi != null && w.aqi > 100 ? "aqi" : w.kp != null && w.kp >= 5 ? "kp" : "weather")} className="flex w-full items-start gap-2 rounded-2xl border border-medical-orange/20 bg-medical-orange/15 px-3 py-2 text-left text-sm text-medical-orange"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{alert}</button>}
+      <HealthWeatherAdviceList weather={w} onSelect={show} />
       <HealthWeatherExperience open={open} onOpenChange={setOpen} weather={w} location={loc} initialMetric={metric} />
     </section>
   );
@@ -467,7 +465,8 @@ export default function MobileNativeHome() {
         </button>
       </header>
       <WeatherRow loc={loc} />
-      <div className="px-4"><ScoreCard vitals={vitals} signedIn={!!user} /></div>
+      <ScoreCard vitals={vitals} signedIn={!!user} />
+      {vitals && <HealthMetricsGrid vitals={vitals} />}
       <SymptomQuickPicker />
       <TodayPlan steps={vitals?.steps} />
       <NextVisit userId={user?.id} />

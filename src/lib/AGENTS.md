@@ -4,3 +4,5 @@
 - Native Google failures stay in the app; never silently replace account-picker errors with browser login.
 - Native push reclaims the OS token on account hydration and exposes permission/claim failures; OS FCM delivery replaces a perpetually running WebView.
 - Account role helpers distinguish authorized role lists from the active display choice; phone login failures stay on login rather than implying registration.
+- Global native screen protection must not be disabled by the last sensitive screen unmounting; call interruptions preserve the route and resume automatically after the security overlay.
+- Closed-app spoken notifications use matching v2 channel IDs in `nativePush.ts` and `emedinfo-bot`, with MP3 resources copied by `scripts/patch-android.mjs`; changing one side requires changing and testing both.

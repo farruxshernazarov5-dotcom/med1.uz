@@ -1,3 +1,12 @@
+## 2026-12-14 — Spidometr, ilova xavfsizligi va muhim bildirishnomalar
+- [x] Sog‘liq spidometrini telefon ekranining to‘liq kengligiga moslash va ichki amallarini ishga tushirish
+- [x] Har yangi ilova ochilishida bosh sahifadan boshlash; deep-link/bildirishnoma va orqaga navigatsiyani saqlash
+- [x] Play ilovasidagi gapiradigan bildirishnomalar uchun v2 ovoz kanallari va butun ilova skrinshot himoyasi
+- [x] Telefon/video qo‘ng‘iroqda rangli xavfsizlik qatlami va vaqtinchalik pauza; qaytishda avtomatik davom etish
+- [x] Ob-havo, UV, AQI va Kp normadan oshganda barcha faol tavsiyalar bloki
+- [x] 28 test, kirgan/kirmagan mobil va desktop brauzer, AI/Vital ichki oqimlari, build va server joylash
+- [ ] Haqiqiy Play APK/AAB’da skrinshot, qo‘ng‘iroq, Health Connect va yopiq ilova ovozi — yangi build va telefon kerak
+
 ## 2026-12-12 — Mobil aniqlashtirishlar
 - [x] Chap Business panelini barcha funksiyalari bilan tiklash; pastdagi takroriy rol bloki qaytmaydi
 - [x] 228px spidometr kartasi, sig‘adigan 10 kun tanlovi, premium reja va tezkor amallar
