@@ -1,3 +1,8 @@
+## 2026-12-14 — Ixcham joylashuv va bosh sahifa tartibi
+- [x] Joylashuv yonida harorat/Kp va mavjud ob-havo oynalariga ulanish
+- [x] Spidometr va sog‘liq kartalaridan keyin tavsiyalar; barcha qolgan bloklarni saqlash
+- [x] 320/384/430px telefon kengliklari, tugmalar va 1280px desktop tekshiruvi
+
 ## 2026-12-14 — Spidometr, ilova xavfsizligi va muhim bildirishnomalar
 - [x] Sog‘liq spidometrini telefon ekranining to‘liq kengligiga moslash va ichki amallarini ishga tushirish
 - [x] Har yangi ilova ochilishida bosh sahifadan boshlash; deep-link/bildirishnoma va orqaga navigatsiyani saqlash

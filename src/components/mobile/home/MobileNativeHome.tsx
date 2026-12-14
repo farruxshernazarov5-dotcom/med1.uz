@@ -5,7 +5,7 @@ import { newsItems } from "@/data/news";
 import { HEALTH_TESTS } from "@/lib/healthTests";
 import {
   Sparkles, Bell, BookOpen, Bot, Droplets, Navigation, Phone, Check, ChevronDown, ChevronRight, ClipboardCheck, Crosshair, FlaskConical,
-  ArrowUpRight, Footprints, HeartPulse, Hospital, LayoutGrid, Loader2, MapPin, Megaphone, Moon, Pill, Plus, Stethoscope, Users,
+  ArrowUpRight, Footprints, HeartPulse, Hospital, LayoutGrid, Loader2, MapPin, Megaphone, Moon, Pill, Plus, Stethoscope, Thermometer, Users, Zap,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -345,27 +345,18 @@ function NextVisit({ userId }: { userId?: string }) {
 }
 
 /* ---------------- Health weather ---------------- */
-function WeatherRow({ loc }: { loc: HomeLocation }) {
-  const [w, setW] = useState<HealthWeather | null>(null);
-  const [open, setOpen] = useState(false);
-  const [metric, setMetric] = useState<WeatherMetric>("weather");
-  useEffect(() => { let on = true; setW(null); fetchHealthWeather(loc.lat, loc.lng).then((r) => on && setW(r)).catch(() => on && setW(emptyHealthWeather())); return () => { on = false; }; }, [loc.lat, loc.lng]);
+function WeatherRow({ w, show }: { w: HealthWeather | null; show: (metric: WeatherMetric) => void }) {
   if (!w) return <div className="mx-4 h-14 animate-pulse rounded-2xl bg-muted" />;
-  const kp = w.kp != null ? kpLevel(w.kp) : null;
   const aq = w.aqi != null ? aqiLevel(w.aqi) : null;
-  const show = (next: WeatherMetric) => { void hapticTap(); setMetric(next); setOpen(true); };
-  const chip = "shrink-0 rounded-2xl border border-border bg-card px-3 py-2 text-left leading-tight shadow-sm transition-transform active:scale-95";
+  const chip = "min-w-0 rounded-2xl border border-border bg-card px-3 py-2 text-left leading-tight shadow-sm transition-transform active:scale-95";
   return (
     <section className="space-y-2 px-4">
-      <div className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Sog‘liq ob-havosi">
-        <button onClick={() => show("weather")} className={chip}><span className="block text-[10px] text-muted-foreground">Harorat</span><b>{w.temp != null ? `${w.temp > 0 ? "+" : ""}${Math.round(w.temp)}°` : "—"}</b></button>
+      <div className="grid w-full grid-cols-3 gap-2" aria-label="Sog‘liq ob-havosi">
         <button onClick={() => show("aqi")} className={`${chip} ${aq ? TONE[aq.tone] : ""}`}><span className="block text-[10px] opacity-80">Havo {w.aqi ?? "—"}</span><b className="text-xs">{aq?.label ?? "—"}</b></button>
-        <button onClick={() => show("kp")} className={`${chip} ${kp ? TONE[kp.tone] : ""}`}><span className="block text-[10px] opacity-80">Kp {w.kp?.toFixed(1) ?? "—"}</span><b className="text-xs">{kp?.label ?? "—"}</b></button>
         <button onClick={() => show("weather")} className={chip}><span className="block text-[10px] text-muted-foreground">UV</span><b>{w.uv != null ? w.uv.toFixed(1) : "—"}</b></button>
         <button onClick={() => show("forecast")} className={`${chip} text-primary`}><span className="block text-[10px] opacity-70">Prognoz</span><b className="text-xs">10 kun →</b></button>
       </div>
       <HealthWeatherAdviceList weather={w} onSelect={show} />
-      <HealthWeatherExperience open={open} onOpenChange={setOpen} weather={w} location={loc} initialMetric={metric} />
     </section>
   );
 }
@@ -444,6 +435,12 @@ export default function MobileNativeHome() {
   const { user, profile } = useAuth();
   const loc = useHomeLocation();
   const [locOpen, setLocOpen] = useState(false);
+  const [weather, setWeather] = useState<HealthWeather | null>(null);
+  const [weatherOpen, setWeatherOpen] = useState(false);
+  const [weatherMetric, setWeatherMetric] = useState<WeatherMetric>("weather");
+  useEffect(() => { let on = true; setWeather(null); fetchHealthWeather(loc.lat, loc.lng).then((w) => on && setWeather(w)).catch(() => on && setWeather(emptyHealthWeather())); return () => { on = false; }; }, [loc.lat, loc.lng]);
+  const showWeather = (metric: WeatherMetric) => { void hapticTap(); setWeatherMetric(metric); setWeatherOpen(true); };
+  const kp = weather?.kp != null ? kpLevel(weather.kp) : null;
   const vitals = useVitals(user?.id);
   const firstName = useMemo(() => (profile?.full_name || "").trim().split(/\s+/)[0], [profile?.full_name]);
   return (
@@ -460,13 +457,17 @@ export default function MobileNativeHome() {
           <Link to="/mobile-appointments?panel=notifications" aria-label="Bildirishnomalar" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card"><Bell className="h-5 w-5" /></Link>
         </div>
         <h1 className="mt-2 text-2xl font-bold">{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
-        <button onClick={() => setLocOpen(true)} className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground active:opacity-70">
-          {loc.gps ? <Crosshair className="h-4 w-4 text-primary" /> : <MapPin className="h-4 w-4 text-primary" />}{shortLabel(loc)}{loc.gps ? " · GPS" : ""}<ChevronDown className="h-4 w-4" />
-        </button>
+        <div className="mt-2 flex min-w-0 items-center gap-1.5" aria-label="Joylashuv va ob-havo">
+          <button onClick={() => setLocOpen(true)} aria-label="Joylashuvni tanlash" className="flex min-w-0 flex-1 items-center gap-1 text-sm text-muted-foreground active:opacity-70">
+            {loc.gps ? <Crosshair className="h-4 w-4 shrink-0 text-primary" /> : <MapPin className="h-4 w-4 shrink-0 text-primary" />}<span className="truncate">{shortLabel(loc)}{loc.gps ? " · GPS" : ""}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" />
+          </button>
+          <button onClick={() => showWeather("weather")} aria-label="Harorat va ob-havo" className="flex shrink-0 items-center gap-1 rounded-full border border-secondary/20 bg-secondary/10 px-2 py-2 text-xs font-bold text-secondary active:scale-95"><Thermometer className="h-3.5 w-3.5" />{weather?.temp != null ? `${weather.temp > 0 ? "+" : ""}${Math.round(weather.temp)}°C` : "—°C"}</button>
+          <button onClick={() => showWeather("kp")} aria-label="Kp magnit maydoni" className={`flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-2 text-xs font-bold active:scale-95 ${kp ? TONE[kp.tone] : "bg-muted text-muted-foreground"}`}><Zap className="h-3.5 w-3.5" />Kp {weather?.kp?.toFixed(1) ?? "—"}</button>
+        </div>
       </header>
-      <WeatherRow loc={loc} />
       <ScoreCard vitals={vitals} signedIn={!!user} />
       {vitals && <HealthMetricsGrid vitals={vitals} />}
+      <WeatherRow w={weather} show={showWeather} />
       <SymptomQuickPicker />
       <TodayPlan steps={vitals?.steps} />
       <NextVisit userId={user?.id} />
@@ -478,6 +479,7 @@ export default function MobileNativeHome() {
       <LazySection minHeight={280}><Suspense fallback={<div className="mx-4 h-48 rounded-3xl bg-muted" />}><HomeReelsCarousel /></Suspense></LazySection>
       <LazySection minHeight={200}><Suspense fallback={<div className="mx-4 h-40 rounded-3xl bg-muted" />}><ReferralGiftBanner /></Suspense></LazySection>
       <LocationSheet open={locOpen} onOpenChange={setLocOpen} current={loc} />
+      <HealthWeatherExperience open={weatherOpen} onOpenChange={setWeatherOpen} weather={weather ?? emptyHealthWeather()} location={loc} initialMetric={weatherMetric} />
     </div>
   );
 }
