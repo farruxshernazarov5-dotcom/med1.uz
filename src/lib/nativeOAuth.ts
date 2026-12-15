@@ -29,6 +29,7 @@ export async function startNativeOAuth(provider: NativeOAuthProvider, next: stri
   // where Google blocks OAuth with 403 disallowed_useragent.
   try {
     const { Browser } = await import("@capacitor/browser");
+    (await import("./resumeHome")).beginExternalFlow();
     await Browser.open({ url, presentationStyle: "popover" });
     return;
   } catch {

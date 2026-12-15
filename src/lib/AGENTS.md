@@ -6,3 +6,4 @@
 - Account role helpers distinguish authorized role lists from the active display choice; phone login failures stay on login rather than implying registration.
 - Global native screen protection must not be disabled by the last sensitive screen unmounting; call interruptions preserve the route and resume automatically after the security overlay.
 - Closed-app spoken notifications use matching v2 channel IDs in `nativePush.ts` and `emedinfo-bot`, with MP3 resources copied by `scripts/patch-android.mjs`; changing one side requires changing and testing both.
+- The Android `CallState` plugin is generated and registered in MainActivity by `scripts/patch-android.mjs` and reads only the audio mode, because phone-state permissions are not justified for Play review; `interruptionSecurity.ts` ignores internet-call mode during the app's own microphone use or Jitsi visit.

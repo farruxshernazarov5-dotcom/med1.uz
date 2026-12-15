@@ -10,6 +10,8 @@ export function jitsiLinks(value: string) {
 export async function openJitsiMeeting(value: string): Promise<void> {
   const links = jitsiLinks(value);
   if (isNativeApp()) {
+    (await import("./resumeHome")).beginExternalFlow();
+    (await import("./interruptionSecurity")).markOwnCall();
     const { AppLauncher } = await import("@capacitor/app-launcher");
     try {
       const target = nativePlatform() === "android" ? "org.jitsi.meet" : links.app;

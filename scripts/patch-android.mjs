@@ -75,6 +75,139 @@ if (!xml.includes('com.google.firebase.messaging.default_notification_channel_id
 writeFileSync(file, xml);
 console.log(`✓ AndroidManifest yangilandi (${missing.length} ta ruxsat qo‘shildi, Google qaytish havolasi tayyor).`);
 
+// Call detection: the app locks while the phone rings or a call is in progress.
+// Reads only the audio mode, so no phone permission is requested from the user.
+const findMainActivity = (dir) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) { const found = findMainActivity(full); if (found) return found; }
+    else if (entry.name === "MainActivity.java") return full;
+  }
+  return null;
+};
+const javaRoot = "android/app/src/main/java";
+const mainActivity = existsSync(javaRoot) ? findMainActivity(javaRoot) : null;
+if (!mainActivity) {
+  console.warn("⚠ MainActivity.java topilmadi — qo‘ng‘iroq paytidagi qulf qo‘shilmadi.");
+} else {
+  let main = readFileSync(mainActivity, "utf8");
+  const pkg = main.match(/^\s*package\s+([\w.]+)\s*;/m)?.[1];
+  let registered = main.includes("CallStatePlugin.class");
+  if (pkg && !registered) {
+    if (/super\.onCreate\(/.test(main)) {
+      main = main.replace(/([ \t]*)super\.onCreate\(/, "$1registerPlugin(CallStatePlugin.class);\n$1super.onCreate(");
+      registered = true;
+    } else if (/extends\s+BridgeActivity\s*\{/.test(main)) {
+      main = main.replace(/extends\s+BridgeActivity\s*\{/, `extends BridgeActivity {
+    @Override
+    public void onCreate(android.os.Bundle savedInstanceState) {
+        registerPlugin(CallStatePlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+`);
+      registered = true;
+    }
+    if (registered) writeFileSync(mainActivity, main);
+  }
+  if (pkg && registered) {
+    writeFileSync(mainActivity.replace(/MainActivity\.java$/, "CallStatePlugin.java"), `package ${pkg};
+
+import android.content.Context;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+/** Reports ringing / phone call / internet call from the audio mode (no permission needed). */
+@CapacitorPlugin(name = "CallState")
+public class CallStatePlugin extends Plugin {
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private String last = "";
+    private boolean watching = false;
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (!watching) return;
+            publish();
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    private String read() {
+        try {
+            AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            if (audio == null) return "idle";
+            int mode = audio.getMode();
+            if (mode == AudioManager.MODE_RINGTONE || mode == 4) return "ringing";
+            if (mode == AudioManager.MODE_IN_CALL) return "call";
+            if (mode == AudioManager.MODE_IN_COMMUNICATION) return "voip";
+            return "idle";
+        } catch (Exception e) {
+            return "idle";
+        }
+    }
+
+    private void publish() {
+        String state = read();
+        if (state.equals(last)) return;
+        last = state;
+        JSObject data = new JSObject();
+        data.put("state", state);
+        notifyListeners("callStateChange", data, true);
+    }
+
+    private void start() {
+        if (watching) return;
+        watching = true;
+        handler.post(tick);
+    }
+
+    private void stop() {
+        watching = false;
+        handler.removeCallbacks(tick);
+    }
+
+    @Override
+    public void load() {
+        start();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        start();
+    }
+
+    @Override
+    protected void handleOnPause() {
+        super.handleOnPause();
+        stop();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        stop();
+        super.handleOnDestroy();
+    }
+
+    @PluginMethod
+    public void getState(PluginCall call) {
+        JSObject data = new JSObject();
+        data.put("state", read());
+        call.resolve(data);
+    }
+}
+`);
+    console.log("✓ Qo‘ng‘iroq paytidagi qulf (CallState) qo‘shildi.");
+  } else {
+    console.warn("⚠ MainActivity.java kutilgan ko‘rinishda emas — qo‘ng‘iroq paytidagi qulf qo‘shilmadi.");
+  }
+}
+
 // Custom reminder sounds (Android reads them from res/raw by file name).
 const rawDir = "android/app/src/main/res/raw";
 mkdirSync(rawDir, { recursive: true });

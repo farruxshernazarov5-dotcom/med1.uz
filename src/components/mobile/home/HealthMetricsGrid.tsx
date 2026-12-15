@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
+import { sleepBand } from "@/lib/vitals/sleepScore";
 import { Activity, ArrowUpRight, Droplets, Flame, Footprints, Gauge, HeartPulse, Moon, Sparkles } from "lucide-react";
 
 export type HomeVitals = {
   sleepHours?: number;
+  /** Sleep index 0–100 of the latest night. */
+  sleepScore?: number;
   pulse?: number;
   steps?: number;
   spo2?: number;
@@ -16,7 +19,7 @@ const trackingPath = "/mobile-profile?section=health&detail=tracking";
 /** Real measurements and working destinations only — no locked demo metrics. */
 export function HealthMetricsGrid({ vitals }: { vitals: HomeVitals }) {
   const items = [
-    { icon: Moon, label: "Uyqu", value: vitals.sleepHours != null ? `${vitals.sleepHours.toFixed(1)} soat` : "Monitoring", to: trackingPath, tone: "text-medical-purple bg-medical-purple/10" },
+    { icon: Moon, label: "Uyqu indeksi", value: vitals.sleepScore != null ? `${vitals.sleepScore} ball · ${sleepBand(vitals.sleepScore).label}${vitals.sleepHours != null ? ` · ${vitals.sleepHours.toFixed(1)} s` : ""}` : "Aniqlash", to: "/sleep", tone: "text-medical-purple bg-medical-purple/10" },
     { icon: HeartPulse, label: "Puls", value: vitals.pulse != null ? `${Math.round(vitals.pulse)} bpm` : "Kamera bilan", to: "/ai-vital-signs", tone: "text-destructive bg-destructive/10" },
     { icon: Footprints, label: "Qadamlar", value: vitals.steps != null ? vitals.steps.toLocaleString("uz") : "Health Connect", to: trackingPath, tone: "text-secondary bg-secondary/10" },
     { icon: Droplets, label: "Kislorod SpO₂", value: vitals.spo2 != null ? `${Math.round(vitals.spo2)}%` : "O‘lchash", to: "/ai-vital-signs", tone: "text-medical-green bg-medical-green/10" },

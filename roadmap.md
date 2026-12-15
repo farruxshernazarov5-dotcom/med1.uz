@@ -472,3 +472,10 @@
 - [x] Haqiqiy ommaviy Med Reels, materiallar soni va referral kartasi; onlayn shifokorlar yoki yangi Med Coin mukofoti o‘ylab topilmadi
 - [x] 320/384/430px va desktop brauzer; real hisobdagi simptom uzatilishi, real 3 ommaviy material, taqlid qilingan video oynasi va 5 test
 - [ ] Haqiqiy APK kamera sinovi — yangilangan APK va telefon kerak
+
+## 2026-12-15 — Uyqu indeksi, qo‘ng‘iroq qulfi, bosh sahifaga qaytish
+- [x] Uyqu indeksi hisobi, soatdan avtomatik import (fazalar, tungi puls), qo‘lda kiritish, /sleep sahifasi va bosh sahifa kartasi
+- [x] Qo‘ng‘iroq paytidagi haqiqiy qulf (Android CallState) va oddiy chiqib-kirishdagi miltillashni olib tashlash
+- [x] Ilovaga qaytganda bosh sahifa; to‘lov, kirish, kamera va bildirishnoma manzillari saqlanadi
+- [ ] Haqiqiy telefonda qo‘ng‘iroq qulfi va soat ma’lumoti sinovi — yangi AAB va qurilma kerak
+- [ ] 22:00 uyqu eslatmasi — hali qo‘shilmagan

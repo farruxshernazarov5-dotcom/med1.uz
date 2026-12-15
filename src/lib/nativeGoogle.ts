@@ -41,6 +41,7 @@ export async function nativeGoogleSignIn(): Promise<NativeGoogleResult> {
   try {
     const rawNonce = randomNonce();
     const hashed = await sha256Hex(rawNonce);
+    (await import("./resumeHome")).beginExternalFlow();
     const res = await SocialLogin.login({ provider: "google", options: { scopes: ["email", "profile"], nonce: hashed, style: "standard" } });
     const idToken = (res.result as { idToken?: string | null }).idToken;
     if (!idToken) return { ok: false, reason: "failed", message: "Google ID token qaytarmadi" };

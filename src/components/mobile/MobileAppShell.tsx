@@ -13,6 +13,8 @@ import { OfflineScreen } from "./OfflineScreen";
 import { InterruptionSecurityGate } from "./InterruptionSecurityGate";
 import { initGlobalScreenProtection } from "@/lib/secureScreen";
 import { isExternalPickerOpen } from "@/lib/appLock";
+import { isBiometricPromptActive } from "@/lib/nativeBiometric";
+import { consumeExternalFlow, hasUnsavedInput, shouldReturnHome } from "@/lib/resumeHome";
 import { registerNotificationTaps, lockNow, registerForegroundReminderSound } from "@/lib/nativeHealth";
 import { initNativeChrome, isNativeApp, registerBackButton, registerDeepLinks, watchNetwork } from "@/lib/nativeApp";
 import { goBackSafe } from "@/lib/safeBack";
@@ -97,8 +99,36 @@ const MobileAppShell = () => {
     return () => { dispose(); disposeSound(); document.removeEventListener("visibilitychange", onHide); };
   }, [navigate]);
 
-  // A cold native launch starts at Home. Explicit deep links and notification
-  // taps still navigate to their requested route; no last-screen redirect remains.
+  // A cold native launch starts at Home, and so does every later return to the
+  // app. Deep links and notification taps still open their own screen, and a
+  // payment, sign-in, camera or half-written message keeps the current one.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let disposed = false;
+    let timer: number | undefined;
+    let left: { at: number; path: string; busy: boolean; editing: boolean } | null = null;
+    const removers: Array<() => void> = [];
+    void import("@capacitor/app").then(async ({ App }) => {
+      const pause = await App.addListener("pause", () => {
+        left = { at: Date.now(), path: window.location.pathname, busy: isExternalPickerOpen() || isBiometricPromptActive(), editing: hasUnsavedInput() };
+      });
+      const resume = await App.addListener("resume", () => {
+        const was = left;
+        left = null;
+        if (!was) return;
+        const busy = consumeExternalFlow() || was.busy || isExternalPickerOpen() || isBiometricPromptActive();
+        window.clearTimeout(timer);
+        // Wait briefly so a notification tap or deep link can choose the screen first.
+        timer = window.setTimeout(() => {
+          const path = window.location.pathname;
+          if (shouldReturnHome({ path, awayMs: Date.now() - was.at, busy, editing: was.editing, explicitNavigation: path !== was.path })) navigate("/", { replace: true });
+        }, 600);
+      });
+      removers.push(() => void pause.remove(), () => void resume.remove());
+      if (disposed) removers.forEach((remove) => remove());
+    }).catch(() => { /* plugin missing in an old app build */ });
+    return () => { disposed = true; window.clearTimeout(timer); removers.forEach((remove) => remove()); };
+  }, [navigate]);
 
   // Scroll to top on route change — native apps never keep the old scroll.
   useEffect(() => {

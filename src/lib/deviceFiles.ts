@@ -73,6 +73,7 @@ export async function saveDeviceFiles(files: DeviceFile[], title: string): Promi
     uris.push(saved.uri);
   }
 
+  (await import("./resumeHome")).beginExternalFlow();
   await Share.share({
     title,
     dialogTitle: `${title} — saqlash yoki ulashish`,

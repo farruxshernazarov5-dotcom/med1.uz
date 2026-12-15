@@ -182,6 +182,7 @@ export async function openCheckout(url: string, onClosed?: () => void): Promise<
       window.dispatchEvent(new CustomEvent("med1:checkout-closed"));
       onClosed?.();
     });
+    (await import("./resumeHome")).beginExternalFlow();
     await Browser.open({ url, presentationStyle: "popover", toolbarColor: "#0A2540" });
   } catch {
     window.location.href = url;

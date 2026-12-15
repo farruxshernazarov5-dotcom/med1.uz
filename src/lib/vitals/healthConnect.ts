@@ -31,12 +31,13 @@ export async function healthStatus(): Promise<HealthStatus> {
 /** Opens the Health Connect permission sheet. Returns the granted types. */
 export async function requestHealthAccess(): Promise<HealthDataType[]> {
   const { p } = await plugin();
+  (await import("@/lib/resumeHome")).beginExternalFlow();
   const s = await p.requestAuthorization({ read: READ });
   return s.readAuthorized ?? [];
 }
 
 export async function openHealthSettings() {
-  try { const { p } = await plugin(); await (p as any).openHealthConnectSettings?.(); } catch { /* ignore */ }
+  try { const { p } = await plugin(); (await import("@/lib/resumeHome")).beginExternalFlow(); await (p as any).openHealthConnectSettings?.(); } catch { /* ignore */ }
 }
 
 export type HealthDiagnostics = {
@@ -162,13 +163,29 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
     const slFrom = await lastImport(userId, "sleep_session");
     const sl = await p.readSamples({ dataType: "sleep", startDate: slFrom.toISOString(), endDate: end, limit: 60, ascending: true });
     for (const s of sl.samples ?? []) {
-      const minutes = Math.round((new Date(s.endDate).getTime() - new Date(s.startDate).getTime()) / 60000);
-      const asleep = s.stages?.filter((x: any) => x.stage !== "awake" && x.stage !== "inBed")
-        .reduce((a: number, x: any) => a + x.durationMinutes, 0);
-      const hours = Math.round(((asleep || minutes) / 60) * 10) / 10;
+      const inBedMin = Math.round((new Date(s.endDate).getTime() - new Date(s.startDate).getTime()) / 60000);
+      const sum = (...kinds: string[]) => Math.round((s.stages ?? []).filter((x: any) => kinds.includes(x.stage)).reduce((a: number, x: any) => a + x.durationMinutes, 0));
+      const deepMin = sum("deep"), remMin = sum("rem"), lightMin = sum("light"), awakeMin = sum("awake");
+      const asleepMin = deepMin + remMin + lightMin + sum("asleep") || inBedMin;
+      const hours = Math.round((asleepMin / 60) * 10) / 10;
       if (hours < 0.5) continue;
-      rows.push({ user_id: userId, record_type: "sleep_session", recorded_at: s.startDate,
-        value: { hours, start: s.startDate, end: s.endDate, source: SOURCE, device: s.sourceName } });
+      const value: Record<string, unknown> = { hours, asleepMin, inBedMin, start: s.startDate, end: s.endDate, source: SOURCE, device: s.sourceName };
+      // Stage minutes are stored only when the watch really reported them.
+      if (deepMin + remMin + lightMin > 0) Object.assign(value, { deepMin, remMin, lightMin, awakeMin });
+      // Night recovery: pulse during sleep against the 12 hours before it. Skipped when either is missing.
+      if (inBedMin >= 180) {
+        try {
+          const avg = async (from: string, to: string) => {
+            const r = await p.queryAggregated({ dataType: "heartRate", startDate: from, endDate: to, bucket: "hour", aggregation: "average" });
+            const values = (r.samples ?? []).map((x: any) => Number(x.values?.average ?? x.value)).filter((n: number) => n > 0);
+            return values.length ? Math.round(values.reduce((a: number, n: number) => a + n, 0) / values.length) : 0;
+          };
+          const nightPulse = await avg(s.startDate, s.endDate);
+          const dayPulse = await avg(new Date(new Date(s.startDate).getTime() - 12 * 3600e3).toISOString(), s.startDate);
+          if (nightPulse && dayPulse) Object.assign(value, { nightPulse, dayPulse });
+        } catch { /* heart rate not shared */ }
+      }
+      rows.push({ user_id: userId, record_type: "sleep_session", recorded_at: s.startDate, value });
       latest.sleepHours = hours;
     }
   } catch { failed.push("sleep"); }

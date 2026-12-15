@@ -21,3 +21,5 @@
 - Mobile home uses symmetric section gutters without a page-wide Business offset; its edge tab fits inside the gutter on phones, keeping cards wide and text unobstructed.
 - Home engagement additions preserve existing blocks; symptom drafts use navigation state, public Reels load on approach and playback only on selection, and referral reads reuse existing owner codes without creating them on page view, preventing sensitive URL/storage leakage and unnecessary work.
 - Home header weather shortcuts and below-gauge advice share one weather state and detail sheet, preventing duplicate requests and mismatched location data.
+- Returning to the native app opens Home through `resumeHome.ts` (pure `shouldReturnHome`); app-started external flows call `beginExternalFlow()` and unsent input, pickers, auth/Click routes and notification destinations keep their screen, because a blanket redirect loses codes, payments and photos.
+- `InterruptionSecurityGate` locks only for a real ringing/active call reported by the native `CallState` plugin, never for plain pause/resume, because pause events cannot tell a call from app switching and flashed on every return.

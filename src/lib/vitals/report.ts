@@ -257,5 +257,6 @@ export async function downloadVitalReport({ summary, conclusion, name, title = "
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
   const saved = await Filesystem.writeFile({ path: file, data, directory: Directory.Cache });
   const { Share } = await import("@capacitor/share");
+  (await import("@/lib/resumeHome")).beginExternalFlow();
   await Share.share({ title: "Med AI xulosasi", url: saved.uri, dialogTitle: "Xulosani saqlash yoki yuborish" });
 }

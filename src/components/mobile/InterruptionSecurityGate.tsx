@@ -16,7 +16,6 @@ export function InterruptionSecurityGate() {
       pausedMedia.current = Array.from(document.querySelectorAll<HTMLMediaElement>("audio,video")).filter((media) => !media.paused);
       pausedMedia.current.forEach((media) => media.pause());
       window.speechSynthesis?.cancel();
-      navigator.vibrate?.([150, 80, 150]);
       window.dispatchEvent(new Event("med1:security-pause"));
       setPhase("paused");
     };
@@ -35,7 +34,7 @@ export function InterruptionSecurityGate() {
 
   if (phase === "hidden") return null;
   return (
-    <div role="alertdialog" aria-modal="true" aria-label="Ilova xavfsizlik uchun vaqtincha to‘xtatildi" className="fixed inset-0 z-[300] flex items-center justify-center overflow-hidden bg-destructive px-6 text-center text-primary-foreground app-safe-top">
+    <div role="alertdialog" aria-modal="true" aria-label="Qo‘ng‘iroq paytida ilova qulflangan" className="fixed inset-0 z-[300] flex items-center justify-center overflow-hidden bg-destructive px-6 text-center text-primary-foreground app-safe-top">
       <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-medical-orange/50 blur-3xl motion-safe:animate-pulse" />
       <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-accent/35 blur-3xl motion-safe:animate-pulse" />
       <div className="relative w-full max-w-sm">
@@ -45,9 +44,9 @@ export function InterruptionSecurityGate() {
           <PhoneCall className="absolute -left-3 top-0 h-7 w-7" />
           <Video className="absolute -right-3 bottom-1 h-7 w-7" />
         </div>
-        <h2 className="mt-8 text-2xl font-extrabold">Xavfsizlik uchun pauza</h2>
-        <p className="mt-3 text-base leading-relaxed text-primary-foreground/85">Telefon/video qo‘ng‘iroq yoki ekran almashish paytida Med ALL vaqtincha to‘xtatildi.</p>
-        <p role="status" className="mt-6 rounded-2xl border border-primary-foreground/20 bg-primary-foreground/10 px-4 py-3 text-sm font-semibold">{phase === "resuming" ? "Sahifangiz saqlandi · avtomatik davom etilmoqda…" : "Shaxsiy ma’lumotlar himoyalangan"}</p>
+        <h2 className="mt-8 text-2xl font-extrabold">Qo‘ng‘iroq paytida qulflangan</h2>
+        <p className="mt-3 text-base leading-relaxed text-primary-foreground/85">Telefon yoki video qo‘ng‘iroq paytida Med ALL qulflandi. Qo‘ng‘iroq tugagach, sahifangiz avtomatik ochiladi.</p>
+        <p role="status" className="mt-6 rounded-2xl border border-primary-foreground/20 bg-primary-foreground/10 px-4 py-3 text-sm font-semibold">{phase === "resuming" ? "Qo‘ng‘iroq tugadi · sahifangiz ochilmoqda…" : "Shaxsiy ma’lumotlar yashirilgan"}</p>
       </div>
     </div>
   );

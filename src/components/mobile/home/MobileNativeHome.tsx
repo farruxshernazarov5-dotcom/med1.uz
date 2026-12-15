@@ -1,3 +1,4 @@
+import { nightsFromRecords } from "@/lib/vitals/sleepScore";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { paymentGuides } from "@/data/paymentGuides";
@@ -111,6 +112,8 @@ function useVitals(userId?: string) {
       .then(({ data }) => {
         if (!on) return;
         const out: Vitals = {};
+        const night = nightsFromRecords((data ?? []).filter((r) => r.record_type === "sleep_session"))[0];
+        if (night) { out.sleepScore = night.score; out.sleepHours = Math.round((night.asleepMin / 60) * 10) / 10; }
         for (const r of data ?? []) {
           const val = r.value as Record<string, number>;
           if (r.record_type === "sleep_session" && out.sleepHours == null) out.sleepHours = Number(val.hours);
