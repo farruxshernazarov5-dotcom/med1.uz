@@ -106,17 +106,18 @@ function useVitals(userId?: string) {
     if (!userId) { setV({}); return; }
     let on = true;
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
-    supabase.from("health_records").select("record_type,recorded_at,value").eq("user_id", userId)
-      .in("record_type", ["sleep_session", "vital_pulse", "activity_steps", "vital_spo2", "vital_bp", "blood_pressure", "vital_hrv", "activity_calories"]).gte("recorded_at", since)
-      .order("recorded_at", { ascending: false }).limit(60)
-      .then(({ data }) => {
+    // Sleep is read on its own: frequent pulse/SpO₂ rows would otherwise push last night out of the limit.
+    const base = () => supabase.from("health_records").select("record_type,recorded_at,value").eq("user_id", userId).gte("recorded_at", since).order("recorded_at", { ascending: false });
+    Promise.all([
+      base().in("record_type", ["vital_pulse", "activity_steps", "vital_spo2", "vital_bp", "blood_pressure", "vital_hrv", "activity_calories"]).limit(200),
+      base().eq("record_type", "sleep_session").limit(30),
+    ]).then(([{ data }, { data: sleepRows }]) => {
         if (!on) return;
         const out: Vitals = {};
-        const night = nightsFromRecords((data ?? []).filter((r) => r.record_type === "sleep_session"))[0];
+        const night = nightsFromRecords(sleepRows ?? [])[0];
         if (night) { out.sleepScore = night.score; out.sleepHours = Math.round((night.asleepMin / 60) * 10) / 10; }
         for (const r of data ?? []) {
           const val = r.value as Record<string, number>;
-          if (r.record_type === "sleep_session" && out.sleepHours == null) out.sleepHours = Number(val.hours);
           if (r.record_type === "vital_pulse" && out.pulse == null) out.pulse = Number(val.pulse);
           if (r.record_type === "vital_pulse" && out.hrv == null && Number(val.rmssd) > 0) out.hrv = Number(val.rmssd);
           if (r.record_type === "vital_spo2" && out.spo2 == null) out.spo2 = Number(val.spo2);

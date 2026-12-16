@@ -71,27 +71,120 @@ const localDate = (iso: string) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+type Entry = { input: SleepNightInput; start: string; end?: string; source?: string };
+const MERGE_GAP_MS = 60 * 60000;
+const plus = (a?: number, b?: number) => (a == null && b == null ? undefined : (a ?? 0) + (b ?? 0));
+
+/** Joins watch sessions of one night that were split by a short awakening (gap up to 60 minutes). */
+function joinSplitSessions(entries: Entry[]): Entry[] {
+  const out: Entry[] = [];
+  for (const e of [...entries].sort((x, y) => x.start.localeCompare(y.start))) {
+    const prev = out[out.length - 1];
+    const gap = prev?.end ? new Date(e.start).getTime() - new Date(prev.end).getTime() : NaN;
+    if (!prev || !e.end || !prev.source || prev.source === "manual" || prev.source !== e.source || !(gap >= 0 && gap <= MERGE_GAP_MS)) { out.push(e); continue; }
+    const longer = prev.input.asleepMin >= e.input.asleepMin ? prev.input : e.input;
+    const gapMin = Math.round(gap / 60000);
+    const staged = prev.input.deepMin != null || e.input.deepMin != null;
+    out[out.length - 1] = {
+      start: prev.start, end: e.end, source: prev.source,
+      input: {
+        asleepMin: prev.input.asleepMin + e.input.asleepMin,
+        inBedMin: Math.round((new Date(e.end).getTime() - new Date(prev.start).getTime()) / 60000),
+        deepMin: plus(prev.input.deepMin, e.input.deepMin), remMin: plus(prev.input.remMin, e.input.remMin), lightMin: plus(prev.input.lightMin, e.input.lightMin),
+        awakeMin: staged ? (plus(prev.input.awakeMin, e.input.awakeMin) ?? 0) + gapMin : undefined,
+        nightPulse: longer.nightPulse, dayPulse: longer.dayPulse,
+      },
+    };
+  }
+  return out;
+}
+
 /** One scored night per wake-up date (the longest session wins over naps), newest first. */
 export function nightsFromRecords(rows: { recorded_at: string; value: unknown }[]): SleepNight[] {
-  const byDate = new Map<string, SleepNight>();
+  const entries: Entry[] = [];
   for (const r of rows) {
     const v = (r.value ?? {}) as Record<string, unknown>;
     const asleepMin = num(v.asleepMin) ?? (num(v.hours) ? Math.round((v.hours as number) * 60) : undefined);
     if (!asleepMin) continue;
-    const input: SleepNightInput = {
-      asleepMin, inBedMin: num(v.inBedMin), deepMin: num(v.deepMin), remMin: num(v.remMin), lightMin: num(v.lightMin),
-      awakeMin: num(v.awakeMin), nightPulse: num(v.nightPulse), dayPulse: num(v.dayPulse), quality: num(v.quality),
-    };
-    const scored = sleepScore(input);
+    entries.push({
+      input: {
+        asleepMin, inBedMin: num(v.inBedMin), deepMin: num(v.deepMin), remMin: num(v.remMin), lightMin: num(v.lightMin),
+        awakeMin: num(v.awakeMin), nightPulse: num(v.nightPulse), dayPulse: num(v.dayPulse), quality: num(v.quality),
+      },
+      start: typeof v.start === "string" ? v.start : r.recorded_at,
+      end: typeof v.end === "string" ? v.end : undefined,
+      source: typeof v.source === "string" ? v.source : undefined,
+    });
+  }
+  const byDate = new Map<string, SleepNight>();
+  for (const e of joinSplitSessions(entries)) {
+    const scored = sleepScore(e.input);
     if (!scored) continue;
-    const end = typeof v.end === "string" ? v.end : undefined;
-    const date = localDate(end ?? r.recorded_at);
+    const date = localDate(e.end ?? e.start);
     const prev = byDate.get(date);
-    if (!prev || prev.asleepMin < asleepMin) {
-      byDate.set(date, { ...input, ...scored, date, end, start: typeof v.start === "string" ? v.start : r.recorded_at, source: typeof v.source === "string" ? v.source : undefined });
-    }
+    if (!prev || prev.asleepMin < e.input.asleepMin) byDate.set(date, { ...e.input, ...scored, date, start: e.start, end: e.end, source: e.source });
   }
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Raw sleep sample as the health plugin returns it (one session on Android, one stage segment on iOS). */
+export type SleepSample = { startDate: string; endDate: string; sourceName?: string; stages?: { stage: string; durationMinutes: number }[] };
+export type SleepSession = {
+  start: string; end: string; device?: string; asleepMin: number;
+  /** Present only when time awake in bed was really measured. */
+  inBedMin?: number;
+  /** Present only when the watch reported deep, REM or light stages. */
+  stages?: { deepMin: number; remMin: number; lightMin: number; awakeMin: number };
+};
+
+/**
+ * Builds one session per night from raw samples: pieces from the same app separated by up to
+ * 60 minutes are joined, awake time is never counted as sleep, and when two apps recorded the
+ * same night only the more detailed record is kept.
+ */
+export function sessionsFromSamples(samples: SleepSample[]): SleepSession[] {
+  const ms = (iso: string) => new Date(iso).getTime();
+  const bySource = new Map<string, SleepSample[]>();
+  for (const s of samples) {
+    if (!(ms(s.endDate) > ms(s.startDate))) continue;
+    const key = s.sourceName ?? "";
+    bySource.set(key, [...(bySource.get(key) ?? []), s]);
+  }
+  const all: SleepSession[] = [];
+  for (const [source, list] of bySource) {
+    const groups: SleepSample[][] = [];
+    let groupEnd = 0;
+    for (const s of list.sort((a, b) => ms(a.startDate) - ms(b.startDate))) {
+      if (!groups.length || ms(s.startDate) - groupEnd > MERGE_GAP_MS) groups.push([]);
+      groups[groups.length - 1].push(s);
+      groupEnd = Math.max(groupEnd, ms(s.endDate));
+    }
+    for (const g of groups) {
+      const start = Math.min(...g.map((s) => ms(s.startDate))), end = Math.max(...g.map((s) => ms(s.endDate)));
+      const span = Math.round((end - start) / 60000);
+      const m = { deep: 0, rem: 0, light: 0, asleep: 0, awake: 0 } as Record<string, number>;
+      let unstaged = 0;
+      for (const s of g) {
+        if (!s.stages?.length) { unstaged += (ms(s.endDate) - ms(s.startDate)) / 60000; continue; }
+        for (const st of s.stages) if (st.stage in m && st.durationMinutes > 0) m[st.stage] += st.durationMinutes;
+      }
+      const measured = m.deep + m.rem + m.light + m.asleep + unstaged;
+      // Only awake / in-bed segments were written: the rest of the span is the sleep.
+      const asleepMin = Math.min(span, Math.round(measured > 0 ? measured : span - m.awake));
+      if (asleepMin <= 0) continue;
+      const session: SleepSession = { start: new Date(start).toISOString(), end: new Date(end).toISOString(), device: source || undefined, asleepMin };
+      if (span > asleepMin && (measured > unstaged || m.awake > 0 || g.length > 1)) session.inBedMin = span;
+      if (m.deep + m.rem + m.light > 0) session.stages = { deepMin: Math.round(m.deep), remMin: Math.round(m.rem), lightMin: Math.round(m.light), awakeMin: Math.round(m.awake) };
+      all.push(session);
+    }
+  }
+  // The same night written by two apps: keep the record with stages, then the longer one.
+  const rank = (s: SleepSession) => (s.stages ? 1e6 : 0) + s.asleepMin;
+  const kept: SleepSession[] = [];
+  for (const s of all.sort((a, b) => rank(b) - rank(a))) {
+    if (!kept.some((k) => ms(s.start) < ms(k.end) && ms(k.start) < ms(s.end))) kept.push(s);
+  }
+  return kept.sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /** Two nights in a row below 65 call for a sleep-routine recommendation. */

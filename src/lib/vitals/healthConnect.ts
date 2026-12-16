@@ -4,6 +4,7 @@
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
 import type { HealthDataType } from "@capgo/capacitor-health";
+import { sessionsFromSamples } from "./sleepScore";
 
 const READ: HealthDataType[] = ["heartRate", "oxygenSaturation", "sleep", "steps", "calories", "bloodPressure", "heartRateVariability"];
 const PREF = "med1.healthAutoSync";
@@ -160,32 +161,35 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
   } catch { failed.push("calories"); }
 
   try {
-    const slFrom = await lastImport(userId, "sleep_session");
-    const sl = await p.readSamples({ dataType: "sleep", startDate: slFrom.toISOString(), endDate: end, limit: 60, ascending: true });
-    for (const s of sl.samples ?? []) {
-      const inBedMin = Math.round((new Date(s.endDate).getTime() - new Date(s.startDate).getTime()) / 60000);
-      const sum = (...kinds: string[]) => Math.round((s.stages ?? []).filter((x: any) => kinds.includes(x.stage)).reduce((a: number, x: any) => a + x.durationMinutes, 0));
-      const deepMin = sum("deep"), remMin = sum("rem"), lightMin = sum("light"), awakeMin = sum("awake");
-      const asleepMin = deepMin + remMin + lightMin + sum("asleep") || inBedMin;
-      const hours = Math.round((asleepMin / 60) * 10) / 10;
+    // Continue after the END of the last imported night, so a night is never imported twice.
+    const { data: lastSleep } = await supabase.from("health_records").select("recorded_at,value")
+      .eq("user_id", userId).eq("record_type", "sleep_session").eq("value->>source", SOURCE)
+      .order("recorded_at", { ascending: false }).limit(1).maybeSingle();
+    const lastEnd = (lastSleep?.value as { end?: string } | null)?.end ?? lastSleep?.recorded_at;
+    const slFrom = lastEnd ? new Date(new Date(lastEnd).getTime() + 1000) : new Date(Date.now() - 7 * 864e5);
+    const sl = await p.readSamples({ dataType: "sleep", startDate: slFrom.toISOString(), endDate: end, limit: 1000, ascending: true });
+    const fresh = (sl.samples ?? []).filter((s: any) => new Date(s.startDate).getTime() >= slFrom.getTime());
+    for (const s of sessionsFromSamples(fresh as any)) {
+      const hours = Math.round((s.asleepMin / 60) * 10) / 10;
       if (hours < 0.5) continue;
-      const value: Record<string, unknown> = { hours, asleepMin, inBedMin, start: s.startDate, end: s.endDate, source: SOURCE, device: s.sourceName };
-      // Stage minutes are stored only when the watch really reported them.
-      if (deepMin + remMin + lightMin > 0) Object.assign(value, { deepMin, remMin, lightMin, awakeMin });
+      const value: Record<string, unknown> = { hours, asleepMin: s.asleepMin, start: s.start, end: s.end, source: SOURCE, device: s.device };
+      // Time in bed and stage minutes are stored only when the watch really reported them.
+      if (s.inBedMin) value.inBedMin = s.inBedMin;
+      if (s.stages) Object.assign(value, s.stages);
       // Night recovery: pulse during sleep against the 12 hours before it. Skipped when either is missing.
-      if (inBedMin >= 180) {
+      if (s.asleepMin >= 180) {
         try {
           const avg = async (from: string, to: string) => {
             const r = await p.queryAggregated({ dataType: "heartRate", startDate: from, endDate: to, bucket: "hour", aggregation: "average" });
             const values = (r.samples ?? []).map((x: any) => Number(x.values?.average ?? x.value)).filter((n: number) => n > 0);
             return values.length ? Math.round(values.reduce((a: number, n: number) => a + n, 0) / values.length) : 0;
           };
-          const nightPulse = await avg(s.startDate, s.endDate);
-          const dayPulse = await avg(new Date(new Date(s.startDate).getTime() - 12 * 3600e3).toISOString(), s.startDate);
+          const nightPulse = await avg(s.start, s.end);
+          const dayPulse = await avg(new Date(new Date(s.start).getTime() - 12 * 3600e3).toISOString(), s.start);
           if (nightPulse && dayPulse) Object.assign(value, { nightPulse, dayPulse });
         } catch { /* heart rate not shared */ }
       }
-      rows.push({ user_id: userId, record_type: "sleep_session", recorded_at: s.startDate, value });
+      rows.push({ user_id: userId, record_type: "sleep_session", recorded_at: s.start, value });
       latest.sleepHours = hours;
     }
   } catch { failed.push("sleep"); }
