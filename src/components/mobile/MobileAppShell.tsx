@@ -7,6 +7,7 @@ import { CriticalTriageSheet } from "./CriticalTriageSheet";
 import { MobileOnboarding } from "./MobileOnboarding";
 import { MobileHealthAlerts } from "./MobileHealthAlerts";
 import { HealthAutoSync } from "./HealthAutoSync";
+import { HomeWidgetSync } from "./HomeWidgetSync";
 import { AppLockScreen } from "./AppLockScreen";
 import { MobileSmartSearch } from "./MobileSmartSearch";
 import { OfflineScreen } from "./OfflineScreen";
@@ -16,9 +17,13 @@ import { isExternalPickerOpen } from "@/lib/appLock";
 import { isBiometricPromptActive } from "@/lib/nativeBiometric";
 import { consumeExternalFlow, hasUnsavedInput, shouldReturnHome } from "@/lib/resumeHome";
 import { registerNotificationTaps, lockNow, registerForegroundReminderSound } from "@/lib/nativeHealth";
-import { initNativeChrome, isNativeApp, registerBackButton, registerDeepLinks, watchNetwork } from "@/lib/nativeApp";
+import { consumeLaunchDeepLink, initNativeChrome, isNativeApp, registerBackButton, registerDeepLinks, watchNetwork } from "@/lib/nativeApp";
 import { goBackSafe } from "@/lib/safeBack";
 import { completeNativeOAuth, consumeLaunchAuthUrl } from "@/lib/nativeOAuth";
+
+// A widget, link or notification tap may ask for the screen that was already open;
+// the timestamp tells the return-to-Home rule that the user chose it.
+let lastExplicitNavigation = 0;
 
 /**
  * Mobile/native shell: safe-area padding, bottom navigation, hardware back
@@ -83,7 +88,10 @@ const MobileAppShell = () => {
       const next = await completeNativeOAuth(url);
       if (next) navigate(next, { replace: true });
     };
-    void registerDeepLinks((path) => navigate(path), (url) => void finishAuth(url)).then((nextDispose) => { dispose = nextDispose; });
+    const open = (path: string) => { lastExplicitNavigation = Date.now(); navigate(path); };
+    void registerDeepLinks(open, (url) => void finishAuth(url)).then((nextDispose) => { dispose = nextDispose; });
+    // A home screen widget tap that started the app opens its section instead of Home.
+    void consumeLaunchDeepLink().then((path) => { if (path && path !== "/") open(path); });
     void consumeLaunchAuthUrl().then((url) => { if (url) void finishAuth(url); });
     return () => dispose();
   }, [navigate]);
@@ -91,7 +99,7 @@ const MobileAppShell = () => {
   useEffect(() => {
     let dispose = () => {};
     let disposeSound = () => {};
-    void registerNotificationTaps((path) => navigate(path)).then((d) => { dispose = d; });
+    void registerNotificationTaps((path) => { lastExplicitNavigation = Date.now(); navigate(path); }).then((d) => { dispose = d; });
     void registerForegroundReminderSound().then((d) => { disposeSound = d; });
     // Re-lock the medical card whenever the app goes to background.
     const onHide = () => { if (document.visibilityState === "hidden" && !isExternalPickerOpen()) lockNow(); };
@@ -121,7 +129,7 @@ const MobileAppShell = () => {
         // Wait briefly so a notification tap or deep link can choose the screen first.
         timer = window.setTimeout(() => {
           const path = window.location.pathname;
-          if (shouldReturnHome({ path, awayMs: Date.now() - was.at, busy, editing: was.editing, explicitNavigation: path !== was.path })) navigate("/", { replace: true });
+          if (shouldReturnHome({ path, awayMs: Date.now() - was.at, busy, editing: was.editing, explicitNavigation: path !== was.path || lastExplicitNavigation >= was.at })) navigate("/", { replace: true });
         }, 600);
       });
       removers.push(() => void pause.remove(), () => void resume.remove());
@@ -159,6 +167,7 @@ const MobileAppShell = () => {
       <MobileOnboarding />
       <MobileHealthAlerts />
       <HealthAutoSync />
+      <HomeWidgetSync />
       <AppLockScreen />
       <MobileSmartSearch />
       <InterruptionSecurityGate />

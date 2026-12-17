@@ -1,6 +1,9 @@
 // Adds the permissions and the Google sign-in return link to the Android app.
 // Run after `npx cap sync android` (npm run android:update does all steps).
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+
+// Also runs by itself after every `npx cap sync` (package.json "capacitor:sync:after"); other platforms need nothing.
+if (process.env.CAPACITOR_PLATFORM_NAME && process.env.CAPACITOR_PLATFORM_NAME !== "android") process.exit(0);
 
 const file = "android/app/src/main/AndroidManifest.xml";
 if (!existsSync(file)) {
@@ -92,23 +95,25 @@ if (!mainActivity) {
 } else {
   let main = readFileSync(mainActivity, "utf8");
   const pkg = main.match(/^\s*package\s+([\w.]+)\s*;/m)?.[1];
-  let registered = main.includes("CallStatePlugin.class");
-  if (pkg && !registered) {
+  // Capacitor only finds in-app plugins that MainActivity registers before super.onCreate.
+  const register = (cls) => {
+    if (!pkg) return false;
+    if (main.includes(`${cls}.class`)) return true;
     if (/super\.onCreate\(/.test(main)) {
-      main = main.replace(/([ \t]*)super\.onCreate\(/, "$1registerPlugin(CallStatePlugin.class);\n$1super.onCreate(");
-      registered = true;
+      main = main.replace(/([ \t]*)super\.onCreate\(/, `$1registerPlugin(${cls}.class);\n$1super.onCreate(`);
     } else if (/extends\s+BridgeActivity\s*\{/.test(main)) {
       main = main.replace(/extends\s+BridgeActivity\s*\{/, `extends BridgeActivity {
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
-        registerPlugin(CallStatePlugin.class);
+        registerPlugin(${cls}.class);
         super.onCreate(savedInstanceState);
     }
 `);
-      registered = true;
-    }
-    if (registered) writeFileSync(mainActivity, main);
-  }
+    } else return false;
+    writeFileSync(mainActivity, main);
+    return true;
+  };
+  const registered = register("CallStatePlugin");
   if (pkg && registered) {
     writeFileSync(mainActivity.replace(/MainActivity\.java$/, "CallStatePlugin.java"), `package ${pkg};
 
@@ -205,6 +210,32 @@ public class CallStatePlugin extends Plugin {
     console.log("✓ Qo‘ng‘iroq paytidagi qulf (CallState) qo‘shildi.");
   } else {
     console.warn("⚠ MainActivity.java kutilgan ko‘rinishda emas — qo‘ng‘iroq paytidagi qulf qo‘shilmadi.");
+  }
+
+  // Home screen widget: its code and layouts live in resources/android/widget and are copied on every run.
+  const widgetSrc = "resources/android/widget";
+  if (pkg && register("MedAllWidgetPlugin")) {
+    const javaDir = mainActivity.replace(/\/MainActivity\.java$/, "");
+    for (const f of readdirSync(`${widgetSrc}/java`)) {
+      writeFileSync(`${javaDir}/${f}`, readFileSync(`${widgetSrc}/java/${f}`, "utf8").replace("__PKG__", pkg));
+    }
+    cpSync(`${widgetSrc}/res`, "android/app/src/main/res", { recursive: true });
+    let manifest = readFileSync(file, "utf8");
+    if (!manifest.includes("MedAllWidgetProvider")) {
+      manifest = manifest.replace("</application>", `    <receiver android:name="${pkg}.MedAllWidgetProvider" android:exported="false" android:label="Med ALL">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/medall_widget_info" />
+        </receiver>
+    </application>`);
+      writeFileSync(file, manifest);
+    }
+    console.log("✓ Bosh ekran vidjeti qo‘shildi.");
+  } else {
+    console.warn("⚠ MainActivity.java kutilgan ko‘rinishda emas — bosh ekran vidjeti qo‘shilmadi.");
   }
 }
 

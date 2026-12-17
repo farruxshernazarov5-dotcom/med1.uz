@@ -4,6 +4,7 @@
  * required for the web build to keep working.
  */
 
+import { deepLinkPath } from "./deepLinks";
 import { clickMiniAppCheckoutUrl, installClickMiniApp } from "./clickMiniApp";
 
 let cachedNative: boolean | null = null;
@@ -99,22 +100,28 @@ export async function registerDeepLinks(onPath: (path: string) => void, onAuth?:
   try {
     const { App } = await import("@capacitor/app");
     const handle = await App.addListener("appUrlOpen", ({ url }) => {
-      try {
-        const parsed = new URL(url);
-        // Sign-in hand-off: never routed through history (it carries session tokens).
-        if (parsed.protocol === `${NATIVE_AUTH_SCHEME}:` && parsed.hostname === "app-auth") { onAuth?.(url); return; }
-        const allowedWebHost = parsed.protocol === "https:" && ["med1.uz", "www.med1.uz"].includes(parsed.hostname);
-        const allowedScheme = parsed.protocol === "med1:";
-        if (!allowedWebHost && !allowedScheme) return;
-        const path = allowedScheme ? `/${parsed.hostname}${parsed.pathname}` : parsed.pathname;
-        if (/^\/[A-Za-z0-9/_-]*$/.test(path)) onPath(`${path}${parsed.search}${parsed.hash}`);
-      } catch {
-        /* malformed external URL */
-      }
+      // Sign-in hand-off: never routed through history (it carries session tokens).
+      if (url.startsWith(`${NATIVE_AUTH_SCHEME}://app-auth`)) { onAuth?.(url); return; }
+      const path = deepLinkPath(url);
+      if (path) onPath(path);
     });
     return () => { void handle.remove(); };
   } catch {
     return () => {};
+  }
+}
+
+let launchLinkChecked = false;
+/** The link (for example a home screen widget tap) that cold-started the app, read once. */
+export async function consumeLaunchDeepLink(): Promise<string | null> {
+  if (launchLinkChecked || !isNativeApp()) return null;
+  launchLinkChecked = true;
+  try {
+    const { App } = await import("@capacitor/app");
+    const url = (await App.getLaunchUrl())?.url;
+    return url && !url.startsWith(`${NATIVE_AUTH_SCHEME}://app-auth`) ? deepLinkPath(url) : null;
+  } catch {
+    return null;
   }
 }
 

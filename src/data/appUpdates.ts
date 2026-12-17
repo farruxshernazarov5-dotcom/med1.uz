@@ -6,10 +6,11 @@ export interface AppUpdateItem {
 
 /** Single product-release catalogue used by the mobile NEW dialog and /news. */
 export const APP_RELEASE = {
-  version: '2026.12.15',
-  releasedAt: '2026-12-15',
+  version: '2026.12.17',
+  releasedAt: '2026-12-17',
   newsId: 'med-all-release-2026-12-15',
   items: [
+    { title: 'Bosh ekran vidjeti', text: 'Android bosh ekraniga Med ALL vidjetini qo‘shing: salomatlik bali, keyingi dori vaqti va bugungi qabul vaqti ko‘rinadi. “Ichdim” tugmasi ilovani ochmasdan belgilaydi. Maxfiylik uchun dori va shifokor nomlari ko‘rsatilmaydi. Yangi Android versiyasi talab qilinadi.', path: '/mobile-appointments?panel=reminders' },
     { title: 'Uyqu indeksi', text: 'Smart soat yoki braslet ulansa, uyqu davomiyligi, samaradorligi, fazalari va tungi puls asosida 100 ballik indeks avtomatik hisoblanadi. Soat bo‘lmasa, kechagi uyquni qo‘lda kiritish mumkin. Indeks tashxis emas.', path: '/sleep' },
     { title: 'Qo‘ng‘iroq paytida qulf', text: 'Telefon jiringlaganda yoki telefon/video qo‘ng‘iroq davom etayotganda ilova qizil ekran bilan qulflanadi va qo‘ng‘iroq tugagach o‘zi ochiladi. Oddiy chiqib-kirishda ekran endi miltillamaydi. Yangi Android versiyasi talab qilinadi.', path: '/mobile-profile?section=security' },
     { title: 'Qaytganda bosh sahifa', text: 'Ilovadan chiqib qayta kirganda bosh sahifa ochiladi. To‘lov, kirish, kamera, yozilayotgan xabar va bildirishnoma orqali ochilgan sahifa saqlanadi.', path: '/' },

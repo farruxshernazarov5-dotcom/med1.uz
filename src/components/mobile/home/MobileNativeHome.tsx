@@ -1,4 +1,3 @@
-import { nightsFromRecords } from "@/lib/vitals/sleepScore";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { paymentGuides } from "@/data/paymentGuides";
@@ -16,6 +15,7 @@ import { uzbekistanRegions } from "@/data/uzbekistanRegions";
 import { loadHomeLocation, saveHomeLocation, nearestRegion, regionCenter, shortLabel, type HomeLocation } from "@/lib/homeLocation";
 import { fetchHealthWeather, aqiLevel, kpLevel, emptyHealthWeather, type HealthWeather } from "@/lib/healthWeather";
 import { wellnessScore, scoreLabel } from "@/lib/healthScore";
+import { fetchHomeVitals } from "@/lib/homeVitals";
 import { HealthScoreGauge } from "./HealthScoreGauge";
 import { HealthMetricsGrid, type HomeVitals } from "./HealthMetricsGrid";
 import { HealthWeatherAdviceList } from "./HealthWeatherAdviceList";
@@ -105,29 +105,7 @@ function useVitals(userId?: string) {
   useEffect(() => {
     if (!userId) { setV({}); return; }
     let on = true;
-    const since = new Date(Date.now() - 7 * 864e5).toISOString();
-    // Sleep is read on its own: frequent pulse/SpO₂ rows would otherwise push last night out of the limit.
-    const base = () => supabase.from("health_records").select("record_type,recorded_at,value").eq("user_id", userId).gte("recorded_at", since).order("recorded_at", { ascending: false });
-    Promise.all([
-      base().in("record_type", ["vital_pulse", "activity_steps", "vital_spo2", "vital_bp", "blood_pressure", "vital_hrv", "activity_calories"]).limit(200),
-      base().eq("record_type", "sleep_session").limit(30),
-    ]).then(([{ data }, { data: sleepRows }]) => {
-        if (!on) return;
-        const out: Vitals = {};
-        const night = nightsFromRecords(sleepRows ?? [])[0];
-        if (night) { out.sleepScore = night.score; out.sleepHours = Math.round((night.asleepMin / 60) * 10) / 10; }
-        for (const r of data ?? []) {
-          const val = r.value as Record<string, number>;
-          if (r.record_type === "vital_pulse" && out.pulse == null) out.pulse = Number(val.pulse);
-          if (r.record_type === "vital_pulse" && out.hrv == null && Number(val.rmssd) > 0) out.hrv = Number(val.rmssd);
-          if (r.record_type === "vital_spo2" && out.spo2 == null) out.spo2 = Number(val.spo2);
-          if (["vital_bp", "blood_pressure"].includes(r.record_type) && out.bloodPressure == null && Number(val.systolic) > 0 && Number(val.diastolic) > 0) out.bloodPressure = `${Math.round(Number(val.systolic))}/${Math.round(Number(val.diastolic))}`;
-          if (r.record_type === "vital_hrv" && out.hrv == null) out.hrv = Number(val.rmssd ?? val.hrv);
-          if (r.record_type === "activity_calories" && out.calories == null && r.recorded_at.slice(0, 10) === today()) out.calories = Number(val.calories);
-          if (r.record_type === "activity_steps" && out.steps == null && r.recorded_at.slice(0, 10) === today()) out.steps = Number(val.steps);
-        }
-        setV(out);
-      });
+    void fetchHomeVitals(userId).then((out) => { if (on) setV(out ?? {}); });
     return () => { on = false; };
   }, [userId]);
   return v;

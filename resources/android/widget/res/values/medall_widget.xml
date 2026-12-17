@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mw_card">#FFFFFFFF</color>
+    <color name="mw_text">#FF16191F</color>
+    <color name="mw_muted">#FF6B7280</color>
+    <color name="mw_accent">#FF0B84E5</color>
+    <color name="mw_tile">#FFE3F0FC</color>
+    <color name="mw_divider">#FFE6EEF6</color>
+    <color name="mw_on_accent">#FFFFFFFF</color>
+    <string name="mw_name">Med ALL</string>
+    <string name="mw_description">Salomatlik bali, keyingi dori vaqti va bugungi qabul</string>
+    <string name="mw_score">Salomatlik bali</string>
+    <string name="mw_score_none">Bal hali yo‘q</string>
+    <string name="mw_score_max">/ 100</string>
+    <string name="mw_dose_next">Keyingi dori</string>
+    <string name="mw_dose_overdue">Ichilmagan dori</string>
+    <string name="mw_dose_none">Eslatma yo‘q</string>
+    <string name="mw_tomorrow">Ertaga</string>
+    <string name="mw_taken">Ichdim</string>
+    <string name="mw_visit_today">Bugungi qabul</string>
+    <string name="mw_visit_next">Keyingi qabul</string>
+    <string name="mw_visit_none">Yo‘q</string>
+    <string name="mw_updated">Yangilandi</string>
+    <string name="mw_doses_title">Bugungi dorilar</string>
+    <string name="mw_doses_none">Dori eslatmasi yo‘q</string>
+    <string name="mw_taken_count">ichildi</string>
+    <string name="mw_visits_title">Kelgusi qabullar</string>
+    <string name="mw_visits_none">Kelgusi qabul yo‘q</string>
+    <string name="mw_sign_in">Ko‘rsatkichlarni ko‘rish uchun ilovaga kiring</string>
+    <string name="mw_sign_in_button">Kirish</string>
+    <string name="mw_open_app">Vidjet to‘lishi uchun ilovani bir marta oching</string>
+    <string name="mw_open_button">Ochish</string>
+    <string name="mw_sample_score">94</string>
+    <string name="mw_sample_dose">22:00</string>
+    <string name="mw_sample_visit">15:30</string>
+</resources>

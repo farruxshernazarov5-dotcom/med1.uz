@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify:sdk": "tsx scripts/verify-sdk-links.ts",
-    "android:update": "npm run build && npx cap sync android && node scripts/patch-android.mjs"
+    "android:update": "npm run build && npx cap sync android && node scripts/patch-android.mjs",
+    "capacitor:sync:after": "node scripts/patch-android.mjs"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.3.0",

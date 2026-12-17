@@ -479,3 +479,9 @@
 - [x] Ilovaga qaytganda bosh sahifa; to‘lov, kirish, kamera va bildirishnoma manzillari saqlanadi
 - [ ] Haqiqiy telefonda qo‘ng‘iroq qulfi va soat ma’lumoti sinovi — yangi AAB va qurilma kerak
 - [ ] 22:00 uyqu eslatmasi — hali qo‘shilmagan
+
+## 2026-12-17 — Android bosh ekran vidjeti
+- [x] 4×2 vidjet (bal, keyingi dori vaqti, bugungi qabul vaqti), cho‘zilganda kengaytirilgan ko‘rinish, tungi rejim, nomlarsiz
+- [x] “Ichdim” ilovani ochmasdan belgilaydi; eslatmalar ro‘yxati shu belgilarni ko‘rsatadi va o‘zgartiradi
+- [x] Vidjet kodi har `cap sync`dan keyin avtomatik o‘rnatiladi; kod va ko‘rinish fayllari Android vositalari bilan tekshirildi
+- [ ] Haqiqiy telefonda vidjet sinovi — yangi AAB va qurilma kerak

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Bell, CalendarClock, Clock, FlaskConical, Fingerprint, Pill, Plus, Smartphone, Trash2, X } from "lucide-react";
+import { Bell, CalendarClock, Check, Clock, LayoutGrid, FlaskConical, Fingerprint, Pill, Plus, Smartphone, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -31,6 +31,7 @@ const SoundPicker = () => {
     </Card>
   );
 };
+import { doseKey, getTakenToday, requestWidgetPin, requestWidgetRefresh, setDoseTaken, widgetStatus } from "@/lib/homeWidget";
 import { fetchPatientVisits, isVisitOpen, visitDate } from "@/lib/patientRecords";
 import { PermissionDeniedDialog, type PermissionKind } from "@/components/mobile/PermissionDeniedDialog";
 
@@ -68,8 +69,30 @@ export const NativeHealthSettings = () => {
     setRetryAction(() => retry);
   };
 
-  const refresh = async () => setReminders(await listReminders());
-  useEffect(() => { if (native) { void refresh(); void biometricAvailable().then(setBio); } }, [native]);
+  // "Ichdim" marks come from the same store the home screen widget writes; null on builds without the widget.
+  const [taken, setTaken] = useState<Set<string> | null>(null);
+  const [widget, setWidget] = useState<{ placed: boolean; canPin: boolean } | null>(null);
+  const refresh = async () => { setReminders(await listReminders()); setTaken(await getTakenToday()); };
+  useEffect(() => {
+    if (!native) return;
+    void refresh(); void biometricAvailable().then(setBio); void widgetStatus().then(setWidget);
+    // The widget may have been pressed while the app was in the background.
+    const onVisible = () => { if (document.visibilityState === "visible") { void getTakenToday().then(setTaken); void widgetStatus().then(setWidget); } };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [native]);
+  const toggleTaken = async (r: PendingReminder) => {
+    const key = doseKey(r);
+    const next = !taken?.has(key);
+    try { await setDoseTaken(key, next); setTaken(await getTakenToday()); }
+    catch { toast({ title: "Belgilab bo‘lmadi", variant: "destructive" }); }
+  };
+  const addWidget = async () => {
+    const started = await requestWidgetPin();
+    toast(started
+      ? { title: "Vidjetni joylashni tasdiqlang", description: "Telefon so‘ragan oynada “Qo‘shish” ni bosing." }
+      : { title: "Vidjetni qo‘lda qo‘shing", description: "Bosh ekranning bo‘sh joyini bosib turing → Vidjetlar → Med ALL." });
+  };
 
   if (!native) {
     return (
@@ -90,7 +113,7 @@ export const NativeHealthSettings = () => {
     try {
       const n = await scheduleMedication(name.trim(), dose.trim(), times);
       toast({ title: "Eslatma qo‘shildi", description: `Har kuni ${n} marta eslatiladi` });
-      setName(""); setDose(""); setTimes(["08:00"]); await refresh();
+      setName(""); setDose(""); setTimes(["08:00"]); await refresh(); requestWidgetRefresh();
     } catch (e) { toast({ title: e instanceof Error ? e.message : "Eslatma qo‘shilmadi", variant: "destructive" }); }
     finally { setBusy(false); }
   };
@@ -103,7 +126,7 @@ export const NativeHealthSettings = () => {
     const items = visits.filter((v) => isVisitOpen(v) && visitDate(v).getTime() > Date.now()).map((v) => ({ id: v.id, when: visitDate(v), label: v.title }));
     const n = await syncAppointmentReminders(items);
     toast({ title: "Qabul eslatmalari yangilandi", description: items.length ? `${items.length} ta qabul, ${n} ta eslatma` : "Kelgusi qabul topilmadi" });
-    void refresh();
+    void refresh(); requestWidgetRefresh();
   };
 
   const testReminder = async () => {
@@ -173,6 +196,16 @@ export const NativeHealthSettings = () => {
         </CardContent>
       </Card>
 
+      {widget && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><LayoutGrid className="h-5 w-5 text-primary" /> Bosh ekran vidjeti</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            <p className="text-sm text-muted-foreground">Telefon bosh ekranida salomatlik bali, keyingi dori vaqti va bugungi qabul vaqti ko‘rinadi. Maxfiylik uchun dori va shifokor nomlari ko‘rsatilmaydi. “Ichdim” tugmasi ilovani ochmasdan belgilaydi.</p>
+            <Button variant="outline" className="w-full" onClick={() => void addWidget()}>{widget.placed ? "Yana bitta vidjet qo‘shish" : "Vidjetni bosh ekranga qo‘shish"}</Button>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Bell className="h-5 w-5 text-medical-orange" /> Faol eslatmalar ({reminders.length})</CardTitle></CardHeader>
         <CardContent className="space-y-2">
@@ -180,10 +213,16 @@ export const NativeHealthSettings = () => {
           {reminders.length === 0 && <p className="text-sm text-muted-foreground">Hozircha faol eslatma yo‘q. Yuqorida dori qo‘shing yoki qabullarni sinxronlang.</p>}
           {reminders.filter(r => filter === "all" || r.kind === filter).map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm">
-              <div className="min-w-0 flex-1"><p className="break-words font-medium">{r.title}</p><p className="text-xs text-muted-foreground break-words">{r.body}</p><p className="text-xs text-primary">{r.time ? `Har kuni ${r.time}` : r.at ? new Date(r.at).toLocaleString("uz-UZ") : ""}</p></div>
+              <div className="min-w-0 flex-1"><p className="break-words font-medium">{r.title}</p><p className="text-xs text-muted-foreground break-words">{r.body}</p><p className="text-xs text-primary">{r.time ? `Har kuni ${r.time}` : r.at ? new Date(r.at).toLocaleString("uz-UZ") : ""}</p>
+                {taken && r.kind === "med" && r.time && (
+                  <Button size="sm" variant={taken.has(doseKey(r)) ? "secondary" : "default"} className="mt-1.5 h-8 gap-1" aria-pressed={taken.has(doseKey(r))} onClick={() => void toggleTaken(r)}>
+                    <Check className="h-3.5 w-3.5" /> {taken.has(doseKey(r)) ? "Bugun ichildi" : "Ichdim"}
+                  </Button>
+                )}
+              </div>
               {(r.time || r.at) && <CalendarEventButton compact event={() => reminderCalendarEvent(r)} />}
               <Button size="icon" variant="ghost" className="shrink-0" title="10 daqiqadan keyin eslatish" aria-label="10 daqiqadan keyin eslatish" onClick={async () => { try { await snoozeReminder(r); await refresh(); toast({ title: "10 daqiqadan keyin eslatiladi" }); } catch { toast({ title: "Eslatma surilmadi", variant: "destructive" }); } }}><Clock className="h-4 w-4" /></Button>
-              <Button size="icon" variant="ghost" className="shrink-0" aria-label="Eslatmani o‘chirish" onClick={async () => { try { await cancelReminder(r.id); await refresh(); } catch { toast({ title: "Eslatma o‘chirilmadi", variant: "destructive" }); } }}><Trash2 className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" className="shrink-0" aria-label="Eslatmani o‘chirish" onClick={async () => { try { await cancelReminder(r.id); await refresh(); requestWidgetRefresh(); } catch { toast({ title: "Eslatma o‘chirilmadi", variant: "destructive" }); } }}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}
         </CardContent>
