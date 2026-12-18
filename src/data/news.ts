@@ -1,13 +1,21 @@
-import newsResearch from "@/assets/news-research.webp";
-import newsAi from "@/assets/news-ai.webp";
-import newsVaccine from "@/assets/news-vaccine.webp";
-import newsGlobal from "@/assets/news-global.webp";
-import newsPharma from "@/assets/news-pharma.webp";
-import newsTelemed from "@/assets/news-telemed.webp";
-import newsTransplant from "@/assets/news-transplant.webp";
-import newsMental from "@/assets/news-mental.webp";
-import newsGenetics from "@/assets/news-genetics.webp";
-import newsChildren from "@/assets/news-children.webp";
+import imgRelease from "@/assets/news/release.webp";
+import img_r1 from "@/assets/news/r1.webp";
+import img_r2 from "@/assets/news/r2.webp";
+import img_ai1 from "@/assets/news/ai1.webp";
+import img_ai2 from "@/assets/news/ai2.webp";
+import img_v1 from "@/assets/news/v1.webp";
+import img_v2 from "@/assets/news/v2.webp";
+import img_g1 from "@/assets/news/g1.webp";
+import img_g2 from "@/assets/news/g2.webp";
+import img_p1 from "@/assets/news/p1.webp";
+import img_p2 from "@/assets/news/p2.webp";
+import img_t1 from "@/assets/news/t1.webp";
+import img_s1 from "@/assets/news/s1.webp";
+import img_m1 from "@/assets/news/m1.webp";
+import img_gen1 from "@/assets/news/gen1.webp";
+import img_ped1 from "@/assets/news/ped1.webp";
+import img_ped2 from "@/assets/news/ped2.webp";
+import img_t2 from "@/assets/news/t2.webp";
 import preeclampsiaImage from "@/assets/aziza-preeclampsia-clinical.jpg";
 import hpvImage from "@/assets/aziza-hpv-screening-clinical.jpg";
 import endometriosisImage from "@/assets/kamarova-endometriosis-clinical.jpg";
@@ -33,6 +41,8 @@ export type NewsItem = {
   isBreaking?: boolean;
   isFeatured?: boolean;
   links?: { label: string; path: string }[];
+  /** Named product changes shown as a numbered list instead of plain paragraphs. */
+  features?: { title: string; text: string; path: string }[];
 };
 
 export const newsCategories: NewsCategory[] = [
@@ -57,13 +67,13 @@ export const newsItems: NewsItem[] = [
     summary: "Yangi mobil bosh sahifa Android ilovasi va telefon brauzerida bir xil ishlaydi; kompyuter sayti o‘zgarmagan.",
     content: [
       "MED ALL ilovasi va med1.uz saytidagi so‘nggi funksiyalar endi shu yagona yangiliklar lentasida ham ko‘rsatiladi.",
-      ...APP_RELEASE.items.map(item => `${item.title}: ${item.text}`),
       "AI ramkalari model ko‘rsatgan taxminiy joylashuvdir, yakuniy tashxis yoki aniq organ segmentatsiyasi emas. Natijani radiolog tekshiradi.",
     ],
-    image: newsAi,
+    image: imgRelease,
     source: "MED ALL mahsulot yangiliklari",
     date: APP_RELEASE.releasedAt,
     isFeatured: true,
+    features: APP_RELEASE.items,
     links: APP_RELEASE.items.map(item => ({ label: item.title, path: item.path })),
   },
   {
@@ -144,7 +154,7 @@ export const newsItems: NewsItem[] = [
       "Tadqiqot guruhi 2026 yil oxirigacha FDA dan tezlashtirilgan tasdiqlash olishni rejalashtirmoqda. Agar muvaffaqiyatli bo'lsa, bu dori dastlab ilg'or bosqichdagi o'smalar uchun, keyinchalik erta bosqichlarda ham qo'llanilishi mumkin.",
       "Jahon Sog'liqni Saqlash Tashkiloti bu kashfiyotni '2025-2026 yillarning eng istiqbolli onkologik yutuqlaridan biri' deb baholadi."
     ],
-    image: newsResearch,
+    image: img_r1,
     source: "Nature Medicine",
     date: "2026-02-12",
     isBreaking: true,
@@ -163,7 +173,7 @@ export const newsItems: NewsItem[] = [
       "Tadqiqot rahbari professor Dennis Selkoe: 'Biz uchta avlod davomida amiloid gipotezasini sinamoqdamiz. Har bir yangi avlod samaraliroq va xavfsizroq. Remternetug buni yana bir bor tasdiqladi.'",
       "FDA 2026 yil sentyabrgacha qaror qabul qilishi kutilmoqda. Dorining yillik narxi taxminan 20,000 AQSh dollarini tashkil etishi bashorat qilinmoqda."
     ],
-    image: newsResearch,
+    image: img_r2,
     source: "NEJM",
     date: "2026-02-08",
     isFeatured: true
@@ -182,7 +192,7 @@ export const newsItems: NewsItem[] = [
       "JSST bu texnologiyani rivojlanayotgan mamlakatlarda radiolog yetishmovchiligi muammosini hal qilish uchun muhim qadam deb baholadi. Afrikada 1 million aholiga atigi 1 radiolog to'g'ri keladi.",
       "Google DeepMind jamoasi keyingi bosqichda KT va MRT tasvirlarni ham o'z ichiga olgan universal tibbiy tasvir tahlil modelini yaratish ustida ishlayotganini ma'lum qildi."
     ],
-    image: newsAi,
+    image: img_ai1,
     source: "The Lancet Digital Health",
     date: "2026-02-10",
     isBreaking: true
@@ -200,7 +210,7 @@ export const newsItems: NewsItem[] = [
       "Hayvonlardagi tajribalar Halicin-2 ning MRSA sepsis modelida 92% sog'ayish ko'rsatkichini berganini isbotladi. Birinchi fazadagi klinik sinovlar 2026 yil yozida boshlanishi rejalashtirilgan.",
       "JSST antimikrob rezistentlikni '21-asr pandemiyasi' deb ataydi. Bu kashfiyot har yili 1.27 million kishining hayotini oladigan AMR muammosiga yechim bo'lishi mumkin."
     ],
-    image: newsAi,
+    image: img_ai2,
     source: "Cell",
     date: "2026-02-05"
   },
@@ -218,7 +228,7 @@ export const newsItems: NewsItem[] = [
       "2-bosqich klinik sinovlari 5,000 ko'ngilli ishtirokida 2026 yil bahorida boshlanadi. Agar muvaffaqiyatli bo'lsa, vaksina 2028 yilda bozorga chiqishi mumkin.",
       "Bu mRNA texnologiyasining COVID-19 dan keyingi yana bir muvaffaqiyati — texnologiya endi saraton, OIV va boshqa kasalliklarga qarshi vaksinalarda ham sinovdan o'tkazilmoqda."
     ],
-    image: newsVaccine,
+    image: img_v1,
     source: "Science",
     date: "2026-02-03"
   },
@@ -235,7 +245,7 @@ export const newsItems: NewsItem[] = [
       "Tadqiqot rahbari professor Barton Haynes: 'Bu birinchi marta OIVga qarshi vaksina insonda to'g'ri immune javobni hosil qildi. Biz 40 yillik ilmiy izlanishning natijasini ko'ryapmiz.'",
       "Keyingi bosqichda turli dozalar va kuchaytirilgan sxemalar sinovdan o'tkaziladi. To'liq samarali vaksina yaratish uchun yana 5-7 yil kerak bo'lishi mumkin."
     ],
-    image: newsVaccine,
+    image: img_v2,
     source: "Nature Medicine",
     date: "2026-01-28"
   },
@@ -253,7 +263,7 @@ export const newsItems: NewsItem[] = [
       "Tashkilot barcha mamlakatlarga quyidagilarni tavsiya qildi: antibiotik retsept bilan cheklash, qishloq xo'jaligida antibiotik ishlatishni kamaytirish, yangi antibiotik tadqiqotlarini moliyalashtirish va AMR kuzatish tizimlarini mustahkamlash.",
       "JSST 2030 yilga qadar AMR ga qarshi global fond tuzish va har yili kamida 4 milliard dollar ajratish zarurligini ta'kidladi."
     ],
-    image: newsGlobal,
+    image: img_g1,
     source: "WHO",
     date: "2026-02-01",
     isFeatured: true
@@ -271,7 +281,7 @@ export const newsItems: NewsItem[] = [
       "Zavod direktori Dr. Petro Terblanche: 'Biz endi o'z aholimiz uchun vaksinalarni o'zimiz ishlab chiqaramiz. Bu Afrika uchun tarixiy voqea — biz endi donor yordamiga to'liq bog'liq emasmiz.'",
       "Keyingi 5 yil ichida Ruanda, Senegal va Gana da ham shunga o'xshash zavodlar qurish rejalashtirilgan."
     ],
-    image: newsGlobal,
+    image: img_g2,
     source: "WHO Africa",
     date: "2026-01-22"
   },
@@ -289,7 +299,7 @@ export const newsItems: NewsItem[] = [
       "Raqobatchi Eli Lilly ham o'zining GLP-1 dorisi tirzepatidning tabletka shaklini 3-bosqich sinovlarida sinab ko'rmoqda. Natijalar 2026 yil oxirida kutilmoqda.",
       "Mutaxassislar GLP-1 agonistlarini '21-asrning aspirini' deb atashmoqda — ular nafaqat diabetda, balki semizlik, yurak kasalliklari, buyrak kasalliklari va hatto Alzheimer kasalligida ham samarali."
     ],
-    image: newsPharma,
+    image: img_p1,
     source: "FDA",
     date: "2026-02-07"
   },
@@ -306,7 +316,7 @@ export const newsItems: NewsItem[] = [
       "FDA tezlashtirilgan ko'rib chiqish (Breakthrough Therapy) maqomini berdi. Tasdiqlash 2026 yil oxirida kutilmoqda.",
       "Bozor tahlilchilari navacaprant ning yillik savdo hajmini 8-12 milliard dollar deb baholashmoqda. Raqobatchi Vertex Pharmaceuticals ham shunga o'xshash VX-548 dorisini ishlab chiqmoqda."
     ],
-    image: newsPharma,
+    image: img_p2,
     source: "NEJM",
     date: "2026-01-30"
   },
@@ -324,7 +334,7 @@ export const newsItems: NewsItem[] = [
       "Muammolar: internet tarmog'i yetarli bo'lmagan hududlarda foydalanish cheklangan, bemorning shaxsiy ma'lumotlari xavfsizligi va shifokor-bemor aloqasining sifati masalalari hal qilinishi kerak.",
       "Kelajak bashorati: 2030 yilga kelib ambulatoriya tashriflarining 40% virtual formatda bo'lishi, AI-asosli diagnostika tizimlar teletibbiyotga integratsiya qilinishi kutilmoqda."
     ],
-    image: newsTelemed,
+    image: img_t1,
     source: "McKinsey & Company",
     date: "2026-01-25"
   },
@@ -342,7 +352,7 @@ export const newsItems: NewsItem[] = [
       "FDA xenotransplantatsiyani 'tezlashtirilgan yo'l' dasturiga kiritdi. 2027 yilga kelib rasmiy klinik sinovlar boshlantishi kutilmoqda.",
       "Eetik masalalar: hayvon huquqlari tashkilotlari norozilik bildirmoqda, ammo transplantologlar buning minglab insonlar hayotini saqlab qolish imkoniyati ekanini ta'kidlashmoqda."
     ],
-    image: newsTransplant,
+    image: img_s1,
     source: "NEJM",
     date: "2026-02-11",
     isBreaking: true,
@@ -362,7 +372,7 @@ export const newsItems: NewsItem[] = [
       "Cheklovlar: faqat sertifikatlangan psixiatr nazoratida, maxsus litsenziyalangan klinikalarda, qat'iy skrining (psixoz, shizofreniya anamnezi bo'lmasligi) dan keyin. Uyda foydalanish man etilgan.",
       "AQSh FDAsi ham psilotsinni 'breakthrough therapy' maqomida ko'rib chiqmoqda. Yevropada MDMA yordamchi terapiya PTSD uchun sinovda. Psixedelik tibbiyot yangi era boshlanmoqda."
     ],
-    image: newsMental,
+    image: img_m1,
     source: "The Lancet Psychiatry",
     date: "2026-02-06"
   },
@@ -380,7 +390,7 @@ export const newsItems: NewsItem[] = [
       "Asosiy muammo — narx: bir bemor uchun 2.2 million AQSh dollari. Ammo umr bo'yi qon quyish, hospitalizatsiya va boshqa davolash xarajatlari bilan solishtirganda, gen terapiyasi 10-15 yilda o'zini oqlaydi.",
       "Kelajak: Vertex ikkinchi avlod in vivo gen terapiyasini ishlab chiqmoqda — bu bemorning tanasida to'g'ridan-to'g'ri gen tahrirlash imkonini beradi va myeloablyatsiya zaruriyatini yo'q qiladi."
     ],
-    image: newsGenetics,
+    image: img_gen1,
     source: "Blood Journal",
     date: "2026-02-09",
     isFeatured: true
@@ -399,7 +409,7 @@ export const newsItems: NewsItem[] = [
       "Yangi vaksinalar: malyariya vaksinasi RTS,S 28 Afrika mamlakatida, rotavirus vaksinasi 120 mamlakatda, HPV vaksinasi 140 mamlakatda milliy dasturga kiritildi.",
       "JSST maqsadi: 2030 yilga kelib barcha bolalar vaksinatsiya dasturlari qamrovini 90% ga oshirish va 'nol dozalik bolalar' (hech bir vaksina olmagan) sonini 50% ga kamaytirish."
     ],
-    image: newsChildren,
+    image: img_ped1,
     source: "WHO/UNICEF",
     date: "2026-01-20"
   },
@@ -416,7 +426,7 @@ export const newsItems: NewsItem[] = [
       "Raqobat: Sanofi ning nirsevimab (Beyfortus) monoklonal antikori ham chaqaloqlar uchun tasdiqlangan. U tug'ilgandan keyin to'g'ridan-to'g'ri chaqaloqqa beriladi va 5 oy himoya qiladi.",
       "Ekspertlar ikkala yondashuvning ham — onalar vaksinatsiyasi va chaqaloqlar immunprofilaktikasi — birgalikda RSV bilan bog'liq chaqaloqlar o'limini 90% ga kamaytirish imkonini berishi mumkinligini ta'kidlashmoqda."
     ],
-    image: newsChildren,
+    image: img_ped2,
     source: "NEJM",
     date: "2026-01-15"
   },
@@ -434,7 +444,7 @@ export const newsItems: NewsItem[] = [
       "Dunyo bo'ylab 537 million kishi qandli diabet bilan yashaydi. Ko'pchilik o'z qon shakarini muntazam o'lchamaydi. Apple Watch bu muammoni hal qilishi mumkin — chunki odamlar soatini har kuni taqadi.",
       "Raqobatchilar: Samsung Galaxy Watch 8 va Google Pixel Watch 4 ham shunga o'xshash texnologiyalar ustida ishlayotganini e'lon qildi. Tibbiy wearable qurilmalar bozori 2027 yilga kelib 100 milliard dollarga yetishi bashorat qilinmoqda."
     ],
-    image: newsTelemed,
+    image: img_t2,
     source: "Apple Newsroom",
     date: "2026-02-04"
   },
