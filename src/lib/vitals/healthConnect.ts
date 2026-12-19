@@ -81,7 +81,7 @@ async function lastImport(userId: string, type: string): Promise<Date> {
   return data?.recorded_at ? new Date(new Date(data.recorded_at).getTime() + 1000) : fallback;
 }
 
-export type SyncResult = { imported: number; latest: { bpm?: number; spo2?: number; sleepHours?: number; steps?: number; calories?: number; hrv?: number; systolic?: number; diastolic?: number }; failed: string[] };
+export type SyncResult = { imported: number; /** Nights found in this import; 0 with "sleep" absent from `failed` means the store holds no new sleep. */ sleepFound: number; latest: { bpm?: number; spo2?: number; sleepHours?: number; steps?: number; calories?: number; hrv?: number; systolic?: number; diastolic?: number }; failed: string[] };
 
 /** Imports new samples since the previous import (first run: last 7 days). */
 export async function syncHealthData(userId: string): Promise<SyncResult> {
@@ -91,14 +91,22 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
   const latest: SyncResult["latest"] = {};
   // One denied/unavailable data type must not abort the whole import.
   const failed: string[] = [];
+  let sleepFound = 0;
+  // Daily totals are re-read for the last 7 local calendar days and replace the stored ones,
+  // so a growing day is never stored twice and a day always starts at local midnight.
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0); dayStart.setDate(dayStart.getDate() - 6);
+  const replaced: string[] = [];
 
   // Heart rate: hourly averages keep the history readable instead of thousands of beats.
   try {
-    const hrFrom = await lastImport(userId, "vital_pulse");
+    // Whole clock hours only: the next unread hour, never the hour still in progress.
+    const hrFrom = new Date(Math.ceil((await lastImport(userId, "vital_pulse")).getTime() / 3600e3) * 3600e3);
     const hr = await p.queryAggregated({ dataType: "heartRate", startDate: hrFrom.toISOString(), endDate: end, bucket: "hour", aggregation: ["average", "min", "max"] });
     for (const s of hr.samples ?? []) {
       const avg = Math.round(s.values?.average ?? s.value);
       if (!avg) continue;
+      latest.bpm = avg;
+      if (new Date(s.startDate).getTime() + 3600e3 > Date.now()) continue;
       rows.push({ user_id: userId, record_type: "vital_pulse", recorded_at: s.startDate,
         value: { pulse: avg, min: s.values?.min, max: s.values?.max, source: SOURCE } });
       latest.bpm = avg;
@@ -137,28 +145,16 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
     }
   } catch { failed.push("heartRateVariability"); }
 
-  try {
-    const stFrom = await lastImport(userId, "activity_steps");
-    const st = await p.queryAggregated({ dataType: "steps", startDate: stFrom.toISOString(), endDate: end, bucket: "day", aggregation: "sum" });
-    for (const s of st.samples ?? []) {
-      const v = Math.round(s.value);
-      // Today's bucket is still growing; it is re-imported tomorrow as a final value.
-      if (!v || new Date(s.endDate) > new Date()) { if (v) latest.steps = v; continue; }
-      rows.push({ user_id: userId, record_type: "activity_steps", recorded_at: s.startDate, value: { steps: v, source: SOURCE } });
-      latest.steps = v;
-    }
-  } catch { failed.push("steps"); }
-
-  try {
-    const calFrom = await lastImport(userId, "activity_calories");
-    const calories = await p.queryAggregated({ dataType: "calories", startDate: calFrom.toISOString(), endDate: end, bucket: "day", aggregation: "sum" });
-    for (const s of calories.samples ?? []) {
-      const value = Math.round(s.values?.sum ?? s.value);
-      if (!value || new Date(s.endDate) > new Date()) { if (value) latest.calories = value; continue; }
-      rows.push({ user_id: userId, record_type: "activity_calories", recorded_at: s.startDate, value: { calories: value, source: SOURCE } });
-      latest.calories = value;
-    }
-  } catch { failed.push("calories"); }
+  for (const [dataType, recordType, key] of [["steps", "activity_steps", "steps"], ["calories", "activity_calories", "calories"]] as const) {
+    try {
+      const r = await p.queryAggregated({ dataType, startDate: dayStart.toISOString(), endDate: end, bucket: "day", aggregation: "sum" });
+      const days = (r.samples ?? []).map((s: any) => ({ at: s.startDate as string, v: Math.round(s.values?.sum ?? s.value) })).filter((d) => d.v > 0);
+      if (!days.length) continue;
+      replaced.push(recordType);
+      for (const d of days) rows.push({ user_id: userId, record_type: recordType, recorded_at: d.at, value: { [key]: d.v, source: SOURCE } });
+      latest[key] = days[days.length - 1].v;
+    } catch { failed.push(dataType); }
+  }
 
   try {
     // Continue after the END of the last imported night, so a night is never imported twice.
@@ -166,7 +162,7 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
       .eq("user_id", userId).eq("record_type", "sleep_session").eq("value->>source", SOURCE)
       .order("recorded_at", { ascending: false }).limit(1).maybeSingle();
     const lastEnd = (lastSleep?.value as { end?: string } | null)?.end ?? lastSleep?.recorded_at;
-    const slFrom = lastEnd ? new Date(new Date(lastEnd).getTime() + 1000) : new Date(Date.now() - 7 * 864e5);
+    const slFrom = lastEnd ? new Date(new Date(lastEnd).getTime() + 1000) : new Date(Date.now() - 14 * 864e5);
     const sl = await p.readSamples({ dataType: "sleep", startDate: slFrom.toISOString(), endDate: end, limit: 1000, ascending: true });
     const fresh = (sl.samples ?? []).filter((s: any) => new Date(s.startDate).getTime() >= slFrom.getTime());
     for (const s of sessionsFromSamples(fresh as any)) {
@@ -191,12 +187,18 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
       }
       rows.push({ user_id: userId, record_type: "sleep_session", recorded_at: s.start, value });
       latest.sleepHours = hours;
+      sleepFound++;
     }
   } catch { failed.push("sleep"); }
 
+  for (const type of replaced) {
+    const { error } = await supabase.from("health_records").delete().eq("user_id", userId).eq("record_type", type)
+      .eq("value->>source", SOURCE).gte("recorded_at", dayStart.toISOString());
+    if (error) throw new Error("save_failed");
+  }
   for (let i = 0; i < rows.length; i += 200) {
     const { error } = await supabase.from("health_records").insert(rows.slice(i, i + 200) as any);
     if (error) throw new Error("save_failed");
   }
-  return { imported: rows.length, latest, failed };
+  return { imported: rows.length, sleepFound, latest, failed };
 }

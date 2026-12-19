@@ -205,3 +205,12 @@ export function sleepAdvice(n: SleepNight): string[] {
   if (!out.length) out.push("Uyqu ko‘rsatkichlari me’yorda. Shu tartibni saqlang.");
   return out;
 }
+
+export type SleepAutoState = "web" | "not_installed" | "no_permission" | "ready" | "error";
+/** Why automatic sleep import can or cannot run, from the health store probe. */
+export const sleepAutoState = (d: { detail?: string; pluginLoaded: boolean; status: string; granted: string[] }): SleepAutoState =>
+  d.detail === "web" ? "web"
+    : !d.pluginLoaded ? "error"
+    : d.status === "not_installed" ? "not_installed"
+    : d.status !== "available" ? "error"
+    : d.granted.includes("sleep") ? "ready" : "no_permission";

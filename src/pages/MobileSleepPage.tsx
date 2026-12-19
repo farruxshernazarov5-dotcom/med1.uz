@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowUpRight, BedDouble, Moon, Sparkles, TriangleAlert, Watch } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BedDouble, Moon, Sparkles, TriangleAlert } from "lucide-react";
+import { SleepAutoCard } from "@/components/mobile/SleepAutoCard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -146,6 +147,8 @@ export default function MobileSleepPage() {
               <p className="mt-1 text-xs text-primary-foreground/70">{last ? (last.source === "manual" ? "Qo‘lda kiritilgan" : "Soatdan avtomatik olingan") : "Soatni ulang yoki pastda kechagi uyquni kiriting"}</p>
             </section>
 
+            <SleepAutoCard userId={user.id} hasAuto={nights.some((n) => n.source && n.source !== "manual")} />
+
             {needsSleepAttention(nights) && (
               <section role="alert" className="flex gap-3 rounded-3xl border border-medical-orange/40 bg-medical-orange/10 p-4 text-sm">
                 <TriangleAlert className="h-5 w-5 shrink-0 text-medical-orange" />
@@ -184,12 +187,6 @@ export default function MobileSleepPage() {
             )}
 
             <Week nights={nights} />
-
-            <Link to="/mobile-profile?section=health&detail=tracking" className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4 active:scale-[0.98]">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-medical-purple/10 text-medical-purple"><Watch className="h-5 w-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block font-bold">Avtomatik aniqlash</span><span className="block text-xs text-muted-foreground">Smart soat yoki braslet ulansa, uyqu har kuni o‘zi yuklanadi</span></span>
-              <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-            </Link>
 
             <ManualEntry userId={user.id} />
 
