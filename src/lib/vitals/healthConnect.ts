@@ -63,7 +63,7 @@ export async function healthDiagnostics(): Promise<HealthDiagnostics> {
       try {
         const auth: any = await (p as any).checkAuthorization?.({ read: READ });
         base.granted = auth?.readAuthorized ?? [];
-      } catch { /* older plugin builds lack checkAuthorization */ }
+      } catch { base.detail = "authorization_check_failed"; }
     }
   } catch (e: any) {
     base.detail = e?.message?.slice?.(0, 120) ?? "plugin_error";
@@ -74,9 +74,10 @@ export async function healthDiagnostics(): Promise<HealthDiagnostics> {
 type Row = { user_id: string; record_type: string; value: Record<string, unknown>; recorded_at: string };
 
 async function lastImport(userId: string, type: string): Promise<Date> {
-  const { data } = await supabase.from("health_records").select("recorded_at")
+  const { data, error } = await supabase.from("health_records").select("recorded_at")
     .eq("user_id", userId).eq("record_type", type).eq("value->>source", SOURCE)
     .order("recorded_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error("read_failed");
   const fallback = new Date(Date.now() - 7 * 864e5);
   return data?.recorded_at ? new Date(new Date(data.recorded_at).getTime() + 1000) : fallback;
 }
@@ -84,7 +85,16 @@ async function lastImport(userId: string, type: string): Promise<Date> {
 export type SyncResult = { imported: number; /** Nights found in this import; 0 with "sleep" absent from `failed` means the store holds no new sleep. */ sleepFound: number; latest: { bpm?: number; spo2?: number; sleepHours?: number; steps?: number; calories?: number; hrv?: number; systolic?: number; diastolic?: number }; failed: string[] };
 
 /** Imports new samples since the previous import (first run: last 7 days). */
-export async function syncHealthData(userId: string): Promise<SyncResult> {
+const imports = new Map<string, Promise<SyncResult>>();
+export function syncHealthData(userId: string): Promise<SyncResult> {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve({ imported: 0, sleepFound: 0, latest: {}, failed: ["unsupported"] });
+  const running = imports.get(userId);
+  if (running) return running;
+  const task = importHealthData(userId).finally(() => imports.delete(userId));
+  imports.set(userId, task);
+  return task;
+}
+async function importHealthData(userId: string): Promise<SyncResult> {
   const { p } = await plugin();
   const end = new Date().toISOString();
   const rows: Row[] = [];
@@ -96,6 +106,7 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
   // so a growing day is never stored twice and a day always starts at local midnight.
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0); dayStart.setDate(dayStart.getDate() - 6);
   const replaced: string[] = [];
+  const sleepStart = new Date(Date.now() - 14 * 864e5);
 
   // Heart rate: hourly averages keep the history readable instead of thousands of beats.
   try {
@@ -157,14 +168,12 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
   }
 
   try {
-    // Continue after the END of the last imported night, so a night is never imported twice.
-    const { data: lastSleep } = await supabase.from("health_records").select("recorded_at,value")
-      .eq("user_id", userId).eq("record_type", "sleep_session").eq("value->>source", SOURCE)
-      .order("recorded_at", { ascending: false }).limit(1).maybeSingle();
-    const lastEnd = (lastSleep?.value as { end?: string } | null)?.end ?? lastSleep?.recorded_at;
-    const slFrom = lastEnd ? new Date(new Date(lastEnd).getTime() + 1000) : new Date(Date.now() - 14 * 864e5);
+    // Re-read the recent window: watches may add stages after the first morning sync.
+    const slFrom = sleepStart;
     const sl = await p.readSamples({ dataType: "sleep", startDate: slFrom.toISOString(), endDate: end, limit: 1000, ascending: true });
-    const fresh = (sl.samples ?? []).filter((s: any) => new Date(s.startDate).getTime() >= slFrom.getTime());
+    if ((sl.samples ?? []).length >= 1000) throw new Error("sleep_window_incomplete");
+    const fresh = (sl.samples ?? []).filter((s: any) => new Date(s.startDate).getTime() >= slFrom.getTime() && new Date(s.endDate).getTime() <= Date.now());
+    if (fresh.length) replaced.push("sleep_session");
     for (const s of sessionsFromSamples(fresh as any)) {
       const hours = Math.round((s.asleepMin / 60) * 10) / 10;
       if (hours < 0.5) continue;
@@ -191,14 +200,10 @@ export async function syncHealthData(userId: string): Promise<SyncResult> {
     }
   } catch { failed.push("sleep"); }
 
-  for (const type of replaced) {
-    const { error } = await supabase.from("health_records").delete().eq("user_id", userId).eq("record_type", type)
-      .eq("value->>source", SOURCE).gte("recorded_at", dayStart.toISOString());
-    if (error) throw new Error("save_failed");
-  }
-  for (let i = 0; i < rows.length; i += 200) {
-    const { error } = await supabase.from("health_records").insert(rows.slice(i, i + 200) as any);
-    if (error) throw new Error("save_failed");
-  }
-  return { imported: rows.length, sleepFound, latest, failed };
+  const { data: imported, error } = await supabase.rpc("save_health_import", {
+    p_rows: rows.map(({ record_type, recorded_at, value }) => ({ record_type, recorded_at, value })) as any,
+    p_replace_types: replaced, p_day_start: dayStart.toISOString(), p_sleep_start: sleepStart.toISOString(),
+  });
+  if (error) throw new Error("save_failed");
+  return { imported: imported ?? 0, sleepFound, latest, failed };
 }

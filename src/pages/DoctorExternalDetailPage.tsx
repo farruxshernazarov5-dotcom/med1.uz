@@ -1,3 +1,4 @@
+import DoctorDataRights from "@/components/legal/DoctorDataRights";
 import DoctorAiTips from "@/components/doctors/DoctorAiTips";
 import DoctorQuickActions from "@/components/doctors/DoctorQuickActions";
 import CompareBar from "@/components/doctors/CompareBar";
@@ -30,7 +31,7 @@ import BookingDetailsDialog from "@/components/doctors/BookingDetailsDialog";
 import { getServiceTemplates } from "@/data/doctorServiceTemplates";
 
 interface Doctor {
-  id: string; slug: string; name: string; rank: string | null;
+  id: string; slug: string; name: string; verified_at?: string | null; rank: string | null;
   experience: number | null; photo_url: string | null;
   rating: number | null; reviews_count: number | null;
   primary_specialty: string | null; primary_region: string | null;
@@ -53,6 +54,7 @@ const DoctorExternalDetailPage = () => {
     (async () => {
       if (!slug) return;
       setLoading(true);
+      setDoc(null);
       setClinic(null); setRelated([]); setFocusLocation(null);
       const { data } = await supabase.from("doctors_external")
         .select("*").eq("slug", slug).maybeSingle();
@@ -98,7 +100,7 @@ const DoctorExternalDetailPage = () => {
   if (!doc) return (
     <div className="min-h-screen bg-background pb-40 lg:pb-0 break-words"><Header />
       <div className="container mx-auto px-4 py-16 max-w-4xl text-center">
-        <h1 className="text-2xl font-bold">Shifokor topilmadi</h1>
+        <SEO title="Shifokor topilmadi | Med1.uz" description="Ushbu profil mavjud emas yoki ommaga ochiq emas." path={`/doctors/ext/${slug ?? ""}`} noindex /><h1 className="text-2xl font-bold">Shifokor topilmadi</h1>
         <Link to="/doctors"><Button className="mt-4">Katalogga qaytish</Button></Link>
       </div></div>
   );
@@ -109,6 +111,7 @@ const DoctorExternalDetailPage = () => {
         title={`${doc.name} — ${doc.primary_specialty} | Med1.uz`}
         description={`${doc.name}, ${doc.primary_specialty}${doc.experience ? `, ${doc.experience} yil tajriba` : ""}. ${doc.primary_region ?? ""}. Med1.uz shifokorlar katalogi.`}
         path={`/doctors/ext/${doc.slug}`}
+        noindex={!doc.verified_at}
       />
       <Header />
 
@@ -138,9 +141,9 @@ const DoctorExternalDetailPage = () => {
                 {doc.primary_region && (
                   <Badge variant="outline"><MapPin className="w-3 h-3 mr-1" />{doc.primary_region}</Badge>
                 )}
-                <Badge className="bg-medical-green/10 text-medical-green border-medical-green/20">
+                {doc.verified_at && <Badge className="bg-medical-green/10 text-medical-green border-medical-green/20">
                   <ShieldCheck className="w-3 h-3 mr-1" /> Med1.uz tasdiqlagan
-                </Badge>
+                </Badge>}
               </div>
               <div className="flex flex-wrap items-center gap-4 mt-4">
                 {doc.rating != null && doc.rating > 0 && (
@@ -272,6 +275,7 @@ const DoctorExternalDetailPage = () => {
       )}
 
       <CompareBar aboveActions />
+      <div className="container mx-auto max-w-5xl px-4"><DoctorDataRights doctorId={doc.id} /></div>
       <Footer />
     </div>
   );

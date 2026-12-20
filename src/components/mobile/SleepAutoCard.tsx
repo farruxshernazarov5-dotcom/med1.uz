@@ -17,11 +17,11 @@ const TITLE: Record<SleepAutoState, string> = {
 export function SleepAutoCard({ userId, hasAuto }: { userId: string; hasAuto: boolean }) {
   const qc = useQueryClient();
   const store = healthStoreName();
-  const diag = useQuery({ queryKey: ["sleep-auto-status"], queryFn: healthDiagnostics, staleTime: 0 });
+  const diag = useQuery({ queryKey: ["sleep-auto-status", userId], queryFn: healthDiagnostics, staleTime: 0 });
   const state = diag.data ? sleepAutoState(diag.data) : null;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const ran = useRef(false);
+  const ran = useRef<string | null>(null);
 
   const load = async (ask: boolean) => {
     setBusy(true);
@@ -36,11 +36,12 @@ export function SleepAutoCard({ userId, hasAuto }: { userId: string; hasAuto: bo
         }
       }
       const r = await syncHealthData(userId);
-      setAutoSync(true);
+      if (!r.failed.includes("sleep")) setAutoSync(true);
       if (r.failed.includes("sleep")) setNote(`${store} uyqu ma’lumotini bermadi. Sozlamalarda “Uyqu” ruxsatini tekshiring.`);
       else if (r.sleepFound > 0) {
         setNote(`${r.sleepFound} ta kecha yuklandi va indeks hisoblandi.`);
         await qc.invalidateQueries({ queryKey: ["sleep-nights"] });
+        await qc.invalidateQueries({ queryKey: ["home-health"] });
       } else if (hasAuto) setNote("Yangi kecha yo‘q — hammasi yuklangan.");
       else setNote(`${store}’da uyqu yozuvi topilmadi. Soat yoki braslet ilovasining sozlamalarida ${store} bilan sinxronlashni va “Uyqu”ni yoqing, so‘ng soatni taqib uxlang — ertalab indeks o‘zi chiqadi.`);
     } catch {
@@ -52,11 +53,11 @@ export function SleepAutoCard({ userId, hasAuto }: { userId: string; hasAuto: bo
 
   // Opening the page is itself a request for the newest night.
   useEffect(() => {
-    if (state !== "ready" || ran.current) return;
-    ran.current = true;
+    if (state !== "ready" || ran.current === userId) return;
+    ran.current = userId;
     void load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, userId]);
 
   const text = state === "web" ? "Telefon brauzeri soat ma’lumotini o‘qiy olmaydi. Ilovani oching yoki pastda kechagi uyquni qo‘lda kiriting."
     : state === "not_installed" ? "Play Market’dan “Health Connect” ilovasini o‘rnating, so‘ng shu sahifaga qayting."
@@ -74,9 +75,9 @@ export function SleepAutoCard({ userId, hasAuto }: { userId: string; hasAuto: bo
           {text && <p className="mt-0.5 text-xs text-muted-foreground">{text}</p>}
         </div>
       </div>
-      {(state === "ready" || state === "no_permission") && (
+      {(state === "ready" || state === "no_permission" || state === "error") && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" className="h-10" disabled={busy} onClick={() => void load(state === "no_permission")}>
+          <Button size="sm" className="h-10" disabled={busy} onClick={() => void load(state !== "ready")}>
             <RefreshCw className={`mr-1.5 h-4 w-4 ${busy ? "animate-spin" : ""}`} />
             {busy ? "Yuklanmoqda…" : state === "ready" ? "Hozir tekshirish" : "Ruxsat berish"}
           </Button>

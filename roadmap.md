@@ -485,3 +485,10 @@
 - [x] “Ichdim” ilovani ochmasdan belgilaydi; eslatmalar ro‘yxati shu belgilarni ko‘rsatadi va o‘zgartiradi
 - [x] Vidjet kodi har `cap sync`dan keyin avtomatik o‘rnatiladi; kod va ko‘rinish fayllari Android vositalari bilan tekshirildi
 - [ ] Haqiqiy telefonda vidjet sinovi — yangi AAB va qurilma kerak
+
+## 2026-12-20 — Uch yo‘nalishni yakunlash
+- [ ] Yangiliklar ro‘yxati, maqola va bosh sahifa vitrinasi — mavjud yaratilgan suratlar bilan
+- [ ] Uyqu avtomatik holati, import xatolari va tegishli testlar
+- [ ] Xavfsiz huquqiy murojaat, admin ko‘rib chiqishi, profil yashirish va hujjat izohlari
+- [ ] Brauzer, testlar va yakuniy tekshiruv
+- [ ] Haqiqiy Android uyqu sinovi — telefon va soat ma’lumoti kerak

@@ -86,6 +86,7 @@ const AISubscriptionPage = lazy(() => import("./pages/AISubscriptionPage"));
 const AIPaymentPage = lazy(() => import("./pages/AIPaymentPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
+const LegalRequestsPage = lazy(() => import("./pages/LegalRequestsPage"));
 const AdminLegalPage = lazy(() => import("./pages/AdminLegalPage"));
 const LegalCenterPage = lazy(() => import("./pages/LegalCenterPage"));
 const PaymentSafetyPage = lazy(() => import("./pages/PaymentSafetyPage"));
@@ -326,6 +327,7 @@ const App = () => (
                 <Route path="/admin/seo-monitor" element={<AdminPage initialTab="monitoring" />} />
                 <Route path="/admin/payments" element={<Navigate to="/admin/payment-sandbox" replace />} />
                 <Route path="/admin/sponsors" element={<AdminPage initialTab="sponsors" />} />
+                <Route path="/legal-requests" element={<LegalRequestsPage />} />
                 <Route path="/admin/legal" element={<AdminLegalPage />} />
                 <Route path="/admin/partners/click" element={<ClickPartnerAdminPage />} />
                 <Route path="/admin/click" element={<Navigate to="/admin/partners/click" replace />} />

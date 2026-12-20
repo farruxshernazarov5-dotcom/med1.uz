@@ -1,3 +1,4 @@
+import LegalRequestsAdmin from "@/components/legal/LegalRequestsAdmin";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import LegalAdminDashboard from "@/components/admin/legal/LegalAdminDashboard";
@@ -33,6 +34,7 @@ const AdminLegalPage = () => {
         </div>
       </div>
       <div className="container mx-auto px-4 py-6">
+        <LegalRequestsAdmin />
         <LegalAdminDashboard />
       </div>
     </div>

@@ -62,13 +62,13 @@ const NewsCard = ({ item, variant = "default", className, eager }: { item: NewsI
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
       </span>
-      <span className={cn("flex flex-1 flex-col p-5", wide && "sm:justify-center sm:p-7")}>
+      <span className={cn("flex flex-1 flex-col gap-2 p-5", wide && "sm:justify-center sm:p-7")}>
         <NewsKicker item={item} />
         <span className={cn("mt-2 block font-serif font-semibold leading-snug text-foreground group-hover:text-secondary", wide ? "text-xl sm:text-2xl line-clamp-3" : "text-lg line-clamp-3")}>
           {item.title}
         </span>
         <span className="mt-2 block text-sm leading-relaxed text-muted-foreground line-clamp-2">{item.summary}</span>
-        <span className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-3 [margin-top:auto] [padding-top:0.75rem]">
+        <span className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-3">
           <NewsMeta item={item} />
           <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-secondary" aria-hidden />
         </span>

@@ -8133,6 +8133,7 @@ export type Database = {
           created_at: string
           experience: number | null
           id: string
+          is_hidden: boolean
           languages: string[] | null
           latitude: number | null
           longitude: number | null
@@ -8146,6 +8147,7 @@ export type Database = {
           services: string[] | null
           slug: string
           updated_at: string
+          verified_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -8154,6 +8156,7 @@ export type Database = {
           created_at?: string
           experience?: number | null
           id: string
+          is_hidden?: boolean
           languages?: string[] | null
           latitude?: number | null
           longitude?: number | null
@@ -8167,6 +8170,7 @@ export type Database = {
           services?: string[] | null
           slug: string
           updated_at?: string
+          verified_at?: string | null
         }
         Update: {
           bio?: string | null
@@ -8174,6 +8178,7 @@ export type Database = {
           created_at?: string
           experience?: number | null
           id?: string
+          is_hidden?: boolean
           languages?: string[] | null
           latitude?: number | null
           longitude?: number | null
@@ -8187,6 +8192,7 @@ export type Database = {
           services?: string[] | null
           slug?: string
           updated_at?: string
+          verified_at?: string | null
         }
         Relationships: [
           {
@@ -11741,6 +11747,63 @@ export type Database = {
           version?: string
         }
         Relationships: []
+      }
+      legal_takedown_requests: {
+        Row: {
+          admin_reply: string | null
+          contact: string
+          created_at: string
+          doctor_id: string | null
+          id: string
+          profile_path: string
+          reason: string
+          request_kind: string
+          requester_id: string
+          requester_name: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_reply?: string | null
+          contact: string
+          created_at?: string
+          doctor_id?: string | null
+          id?: string
+          profile_path: string
+          reason: string
+          request_kind: string
+          requester_id: string
+          requester_name: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          admin_reply?: string | null
+          contact?: string
+          created_at?: string
+          doctor_id?: string | null
+          id?: string
+          profile_path?: string
+          reason?: string
+          request_kind?: string
+          requester_id?: string
+          requester_name?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "legal_takedown_requests_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors_external"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       login_history: {
         Row: {
@@ -19914,10 +19977,23 @@ export type Database = {
         Args: { _order_id?: string }
         Returns: Json
       }
+      review_legal_request: {
+        Args: { p_action: string; p_id: string; p_reply: string }
+        Returns: undefined
+      }
       revoke_my_clinic_link: { Args: { _id: string }; Returns: undefined }
       revoke_referral_reward: {
         Args: { _reason?: string; _referral_id: string }
         Returns: undefined
+      }
+      save_health_import: {
+        Args: {
+          p_day_start: string
+          p_replace_types: string[]
+          p_rows: Json
+          p_sleep_start: string
+        }
+        Returns: number
       }
       security_notif_check_rate: {
         Args: { _cap: number; _channel: string; _user: string }
@@ -19930,6 +20006,16 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      submit_legal_request: {
+        Args: {
+          p_contact: string
+          p_doctor_id: string
+          p_kind: string
+          p_name: string
+          p_reason: string
+        }
+        Returns: string
+      }
       sync_doctor_photo_map: { Args: { _map: Json }; Returns: number }
       sync_doctor_photo_urls: {
         Args: { _base: string; _ids: string[] }
