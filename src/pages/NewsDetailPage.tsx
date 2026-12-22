@@ -1,12 +1,12 @@
 import { useParams, Link } from "react-router-dom";
 import NewsCard, { NewsMeta } from "@/components/news/NewsCard";
-import { newsTakeaways, isQuoteParagraph, sortNewsByDate } from "@/lib/newsFormat";
+import { newsTakeaways, isQuoteParagraph, sortNewsByDate, headingOf } from "@/lib/newsFormat";
 import { newsItems, newsCategories } from "@/data/news";
 import SEO from "@/components/SEO";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ShareButton from "@/components/ShareButton";
-import { ArrowLeft, Clock, ExternalLink, BookOpen, ArrowRight } from "lucide-react";
+import { ArrowLeft, BookOpen, ArrowRight } from "lucide-react";
 
 const NewsDetailPage = () => {
   const { newsId } = useParams();
@@ -37,6 +37,8 @@ const NewsDetailPage = () => {
         </Link>
       );
     }
+    const heading = headingOf(paragraph);
+    if (heading) return <h2 key={index} className="pt-4 font-serif text-2xl font-semibold text-foreground">{heading}</h2>;
     return isQuoteParagraph(paragraph) ? <blockquote key={index} className="border-l-4 border-primary bg-primary/5 px-5 py-4 font-serif text-lg leading-relaxed">{paragraph}</blockquote> : <p key={index} className="text-foreground leading-[1.9]">{paragraph}</p>;
   };
 
@@ -89,10 +91,38 @@ const NewsDetailPage = () => {
           </div>
           <p className="text-muted-foreground mb-8 text-lg leading-relaxed">{item.summary}</p>
           {takeaways.length > 0 && <aside className="mb-8 rounded-3xl border border-primary/20 bg-primary/5 p-5"><h2 className="font-serif text-xl font-semibold">30 soniyalik xulosa</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">{takeaways.map(t => <li key={t}>{t}</li>)}</ul></aside>}
-          {item.features && <section className="mb-8"><h2 className="mb-4 font-serif text-2xl font-semibold">Yangilanishdagi imkoniyatlar</h2><div className="grid gap-3 sm:grid-cols-2">{item.features.map((f, i) => <Link key={`${f.title}-${i}`} to={f.path} className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary"><span className="text-xs font-bold text-primary">{String(i + 1).padStart(2, "0")}</span><h3 className="mt-2 font-semibold">{f.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.text}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary">Ochish <ArrowRight className="h-3 w-3" /></span></Link>)}</div></section>}
+          {item.features && <section className="mb-8"><h2 className="mb-4 font-serif text-2xl font-semibold">Yangilanishdagi imkoniyatlar</h2><div className="grid gap-3 sm:grid-cols-2">{item.features.map((f, i) => <Link key={`${f.title}-${i}`} to={f.path} className="flex flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary"><span className="text-xs font-bold text-primary">{String(i + 1).padStart(2, "0")}</span><h3 className="mt-2 font-semibold">{f.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.text}</p><span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-primary">Maqolani o‘qish <ArrowRight className="h-3 w-3" /></span></Link>)}</div></section>}
           <div className="space-y-5">
             {item.content.map(renderParagraph)}
           </div>
+
+          {item.steps && item.steps.length > 0 && (
+            <section className="mt-10 rounded-3xl border border-border bg-card p-5 sm:p-7">
+              <h2 className="font-serif text-2xl font-semibold text-foreground">Qadam-baqadam</h2>
+              <ol className="mt-5 space-y-4">
+                {item.steps.map((step, i) => (
+                  <li key={i} className="flex gap-4">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{i + 1}</span>
+                    <span className="pt-1 leading-relaxed text-foreground">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {item.faq && item.faq.length > 0 && (
+            <section className="mt-10">
+              <h2 className="font-serif text-2xl font-semibold text-foreground">Savol-javob</h2>
+              <dl className="mt-4 divide-y divide-border rounded-3xl border border-border bg-card px-5 sm:px-7">
+                {item.faq.map(([q, a]) => (
+                  <div key={q} className="py-5">
+                    <dt className="font-semibold text-foreground">{q}</dt>
+                    <dd className="mt-2 leading-relaxed text-muted-foreground">{a}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
 
           {item.links && item.links.length > 0 && (
             <nav className="mt-8 grid gap-2 sm:grid-cols-2" aria-label="Yangilikdagi xizmatlar">

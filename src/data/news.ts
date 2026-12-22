@@ -21,6 +21,8 @@ import hpvImage from "@/assets/aziza-hpv-screening-clinical.jpg";
 import endometriosisImage from "@/assets/kamarova-endometriosis-clinical.jpg";
 import pcosImage from "@/assets/kamarova-pcos-clinical.jpg";
 import { APP_RELEASE } from "@/data/appUpdates";
+import { APP_ARTICLES, appArticleNewsId } from "@/data/appUpdateArticles";
+import { APP_ARTICLE_DETAILS } from "@/data/appUpdateArticleDetails";
 
 export type NewsCategory = {
   id: string;
@@ -43,6 +45,10 @@ export type NewsItem = {
   links?: { label: string; path: string }[];
   /** Named product changes shown as a numbered list instead of plain paragraphs. */
   features?: { title: string; text: string; path: string }[];
+  /** Ordered how-to steps. */
+  steps?: string[];
+  /** Question and answer pairs. */
+  faq?: [string, string][];
 };
 
 export const newsCategories: NewsCategory[] = [
@@ -59,23 +65,44 @@ export const newsCategories: NewsCategory[] = [
   { id: "pediatrics", title: "Bolalar sog'lig'i", icon: "👶", color: "from-lime-500/20 to-green-500/20" },
 ];
 
+/** One full article per release item; a missing article is skipped rather than shown half-empty. */
+const appArticleNews: NewsItem[] = APP_RELEASE.items.flatMap(item => {
+  const article = APP_ARTICLES[item.title];
+  if (!article) return [];
+  const detail = APP_ARTICLE_DETAILS[item.title];
+  return [{
+    id: appArticleNewsId(article.slug),
+    categoryId: "platform",
+    title: article.headline,
+    summary: item.text,
+    content: article.body,
+    image: article.image,
+    source: "MED ALL mahsulot yangiliklari",
+    date: APP_RELEASE.releasedAt,
+    steps: detail?.steps,
+    faq: detail?.faq,
+    links: [{ label: `Ochish: ${item.title}`, path: item.path }],
+  }];
+});
+
 export const newsItems: NewsItem[] = [
   {
     id: APP_RELEASE.newsId,
     categoryId: "platform",
-    title: `MED ALL ${APP_RELEASE.version}: yagona mobil bosh sahifa`,
-    summary: "Yangi mobil bosh sahifa Android ilovasi va telefon brauzerida bir xil ishlaydi; kompyuter sayti o‘zgarmagan.",
+    title: `MED ALL ${APP_RELEASE.version}: ${APP_RELEASE.items.length} ta yangilik bir joyda`,
+    summary: "Vidjet, uyqu indeksi, xavfsizlik, yangi bosh sahifa va AI xizmatlari — har bir yangilik haqida alohida batafsil maqola.",
     content: [
-      "MED ALL ilovasi va med1.uz saytidagi so‘nggi funksiyalar endi shu yagona yangiliklar lentasida ham ko‘rsatiladi.",
-      "AI ramkalari model ko‘rsatgan taxminiy joylashuvdir, yakuniy tashxis yoki aniq organ segmentatsiyasi emas. Natijani radiolog tekshiradi.",
+      "MED ALL ilovasi va med1.uz saytidagi so‘nggi imkoniyatlar shu sahifada jamlangan. Quyidagi har bir kartani bossangiz, o‘sha yangilik haqidagi to‘liq maqola ochiladi: nima o‘zgargani, qanday ishlatilishi va ko‘p beriladigan savollarga javoblar.",
+      "Ayrim imkoniyatlar — vidjet, qo‘ng‘iroq paytidagi qulf, skrinshot himoyasi va yangi ovoz kanallari — ilovaning yangi Android versiyasi o‘rnatilgandan keyin ishlaydi.",
+      "AI xizmatlari natijalari tashxis emas: ular yo‘naltiruvchi ma’lumot beradi, yakuniy xulosani shifokor chiqaradi.",
     ],
     image: imgRelease,
     source: "MED ALL mahsulot yangiliklari",
     date: APP_RELEASE.releasedAt,
     isFeatured: true,
-    features: APP_RELEASE.items,
-    links: APP_RELEASE.items.map(item => ({ label: item.title, path: item.path })),
+    features: APP_RELEASE.items.map(item => ({ title: item.title, text: item.text, path: APP_ARTICLES[item.title] ? `/news/${appArticleNewsId(APP_ARTICLES[item.title].slug)}` : item.path })),
   },
+  ...appArticleNews,
   {
     id: "kamarova-endometrioz-2026",
     categoryId: "research",

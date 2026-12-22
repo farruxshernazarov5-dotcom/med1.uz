@@ -10,10 +10,13 @@ export const formatNewsDate = (iso: string) => {
 };
 
 const isLinkLine = (p: string) => /^To‘liq maqola:/.test(p);
+/** A "## " line is a section heading inside an article body. */
+export const headingOf = (p: string) => (p.startsWith("## ") ? p.slice(3).trim() : null);
+const isProse = (p: string) => !isLinkLine(p) && headingOf(p) === null;
 
 /** Whole minutes needed to read the item at ~180 words a minute, never below 1. */
 export const readingMinutes = (item: NewsItem) => {
-  const text = [item.summary, ...item.content.filter((p) => !isLinkLine(p)), ...(item.features ?? []).map((f) => `${f.title} ${f.text}`)].join(" ");
+  const text = [item.summary, ...item.content.filter(isProse), ...(item.features ?? []).map((f) => `${f.title} ${f.text}`), ...(item.steps ?? []), ...(item.faq ?? []).flat()].join(" ");
   return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 180));
 };
 
@@ -23,7 +26,7 @@ export const sortNewsByDate = (items: NewsItem[]) =>
 
 /** Opening sentences of the first paragraphs — a quick summary made only of the item's own text. */
 export const newsTakeaways = (item: NewsItem, max = 3) => {
-  const body = item.content.filter((p) => !isLinkLine(p));
+  const body = item.content.filter(isProse);
   if (body.length < 3) return [];
   return body.slice(0, max)
     .map((p) => p.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЎҚҒҲ“‘'"])/)[0].trim())
