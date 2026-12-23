@@ -80,7 +80,7 @@ const NewsDetailPage = () => {
           <h1 className="font-serif text-3xl md:text-5xl font-semibold leading-tight text-primary-foreground animate-fade-up max-w-3xl">
             {item.title}
           </h1>
-          <NewsMeta item={item} className="mt-5 text-primary-foreground/70" />
+          <NewsMeta item={item} className="mt-5 text-primary-foreground/70 max-lg:pl-6" />
         </div>
       </section>
 

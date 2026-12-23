@@ -487,8 +487,10 @@
 - [ ] Haqiqiy telefonda vidjet sinovi — yangi AAB va qurilma kerak
 
 ## 2026-12-20 — Uch yo‘nalishni yakunlash
-- [ ] Yangiliklar ro‘yxati, maqola va bosh sahifa vitrinasi — mavjud yaratilgan suratlar bilan
-- [ ] Uyqu avtomatik holati, import xatolari va tegishli testlar
-- [ ] Xavfsiz huquqiy murojaat, admin ko‘rib chiqishi, profil yashirish va hujjat izohlari
-- [ ] Brauzer, testlar va yakuniy tekshiruv
+- [x] Yangiliklar ro‘yxati, maqola va bosh sahifa vitrinasi — mavjud yaratilgan suratlar bilan
+- [x] Uyqu avtomatik holati, import xatolari va tegishli testlar
+- [x] Xavfsiz huquqiy murojaat, admin ko‘rib chiqishi, profil yashirish va hujjat izohlari
+- [x] Brauzer, testlar va yakuniy tekshiruv
 - [ ] Haqiqiy Android uyqu sinovi — telefon va soat ma’lumoti kerak
+- [x] Har bir ilova yangiligi uchun alohida batafsil maqola (surat, qadam-baqadam, savol-javob) va sinovi
+- [ ] Kirgan hisob bilan murojaat yuborish va administrator qarori — sinov hisobi kerak

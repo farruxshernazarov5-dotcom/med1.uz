@@ -29,7 +29,11 @@ export const newsTakeaways = (item: NewsItem, max = 3) => {
   const body = item.content.filter(isProse);
   if (body.length < 3) return [];
   return body.slice(0, max)
-    .map((p) => p.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЎҚҒҲ“‘'"])/)[0].trim())
+    .map((p) => {
+      const sentences = p.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЎҚҒҲ“‘'"])/).map((x) => x.trim());
+      // The sentence after a rhetorical opening question leans on it, so the paragraph's closing statement is used instead.
+      return sentences[0].endsWith("?") ? sentences[sentences.length - 1] : sentences[0];
+    })
     .filter((sentence) => sentence.length > 0 && sentence.length <= 220);
 };
 
