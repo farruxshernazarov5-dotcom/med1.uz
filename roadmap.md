@@ -514,3 +514,11 @@
 - [ ] Click orqali kirishni jonli sinash — Click One’dan MiniApp API kaliti va MiniApp manzilini kirish funksiyasiga yo‘naltirish kerak
 - [ ] Haqiqiy 1 000 so‘m Click to‘lovi va qaytarish — Click MiniApp ID (`mid`) va xizmat faollashtirilishi kerak
 - [ ] Saytni qayta nashr qilish — foydalanuvchi Publish bosishi kerak
+
+## 2026-12-24 — Click MiniApp: xulosalar, hujjatlar, 3 til, narxlar
+- [x] AI xulosalar saqlanishi (AI Shifokor chati ham) va PDF; bosh sahifada «AI xulosalarim» (brauzerda sinaldi)
+- [x] MiniApp uchun 5 ta yuridik hujjat 3 tilda, bosh sahifa pastida havolalar va MChJ ma’lumotlari
+- [x] Qobiq ekranlari uz/ru/en; 52 ta savol-javob toifa va qidiruv bilan
+- [x] Click ichidagi Med Coin narxlari: 18 000 / 69 000 / 139 000 so‘m
+- [ ] Hali faqat o‘zbekcha: «Qabullar» ekrani, «?» fotoli yordam matnlari, murojaat yuborish shakli — foydalanuvchi tasdig‘ini kutadi
+- [ ] Yuridik hujjatlarni yurist ko‘rigidan o‘tkazish; MChJ yuridik manzili va bank rekvizitlari — foydalanuvchidan kerak

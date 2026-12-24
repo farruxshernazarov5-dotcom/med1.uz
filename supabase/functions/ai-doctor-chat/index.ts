@@ -1,6 +1,6 @@
 import { sanitizeChatMessages } from "../_shared/sanitize-messages.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { enforceAiAccess, refundAiCredits, recordAiUsageResult, CONCISE_DIRECTIVE, MAX_INPUT_TOKENS, estimateTokensFromMessages, computeCostUsd } from "../_shared/ai-access.ts";
+import { enforceAiAccess, refundAiCredits, recordAiUsageResult, saveAssistantHistory, CONCISE_DIRECTIVE, MAX_INPUT_TOKENS, estimateTokensFromMessages, computeCostUsd } from "../_shared/ai-access.ts";
 import { languageInstruction, resolveResponseLang } from "../_shared/lang.ts";
 
 const corsHeaders = {
@@ -149,12 +149,13 @@ serve(async (req) => {
 
     // Tee the stream so we can count completion tokens while still forwarding to the client.
     const [clientStream, monitorStream] = response.body!.tee();
-    (async () => {
+    const monitorTask = (async () => {
       try {
         const reader = monitorStream.getReader();
         const decoder = new TextDecoder();
         let buf = "";
         let completionChars = 0;
+        let answer = "";
         let promptT: number | null = null;
         let completionT: number | null = null;
         while (true) {
@@ -171,7 +172,7 @@ serve(async (req) => {
             try {
               const json = JSON.parse(payload);
               const delta = json?.choices?.[0]?.delta?.content;
-              if (typeof delta === "string") completionChars += delta.length;
+              if (typeof delta === "string") { completionChars += delta.length; answer += delta; }
               if (json?.usage) {
                 promptT = json.usage.prompt_tokens ?? promptT;
                 completionT = json.usage.completion_tokens ?? completionT;
@@ -188,10 +189,14 @@ serve(async (req) => {
           completionTokens: estCompletion,
           costUsd: computeCostUsd(estPrompt, estCompletion),
         });
+        // Same as every other AI service: the answer is kept in the patient's AI conclusions.
+        await saveAssistantHistory(__usageId, answer);
       } catch (e) {
         console.warn("usage monitor failed", e);
       }
     })();
+    // Keep the history write alive after the streamed response closes.
+    (globalThis as unknown as { EdgeRuntime?: { waitUntil: (task: Promise<void>) => void } }).EdgeRuntime?.waitUntil(monitorTask);
 
     return new Response(clientStream, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },

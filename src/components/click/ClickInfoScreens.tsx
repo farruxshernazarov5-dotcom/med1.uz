@@ -1,49 +1,95 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, CreditCard, FileText, FlaskConical, PlayCircle, RotateCcw, ScrollText } from 'lucide-react';
+import { ChevronDown, ChevronRight, Coins, FileText, FlaskConical, Mail, Phone, PlayCircle, RotateCcw, ScrollText, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
 import { CLICK_LEGAL_DOCS, type ClickLegalDoc } from '@/lib/clickShell';
+import { useClickTr } from '@/lib/clickI18n';
+import { CLICK_FAQ, CLICK_FAQ_CATEGORIES } from '@/data/clickFaq';
+import { CLICK_COMPANY, CLICK_LEGAL_EDITION, CLICK_LEGAL_TEXT } from '@/data/clickLegalDocs';
 import { ShellLoader } from './ClickAiHost';
 
 const ClickRequests = lazy(() => import('@/components/partner/ClickRequests'));
-const documents: Record<ClickLegalDoc, ReturnType<typeof lazy>> = {
-  terms: lazy(() => import('@/pages/TermsPage')),
-  privacy: lazy(() => import('@/pages/PrivacyPage')),
-  disclaimer: lazy(() => import('@/pages/DisclaimerPage')),
-};
 const row = 'flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-transform active:scale-[0.99]';
+
+/** Company requisites shown under the catalogue and every legal document. */
+export function ClickCompany() {
+  const { tr, index } = useClickTr();
+  return <address className="not-italic text-xs leading-relaxed text-muted-foreground">
+    <p className="font-semibold text-foreground">{[CLICK_COMPANY.name, CLICK_COMPANY.nameRu, CLICK_COMPANY.nameEn][index]}</p>
+    <p>{tr('STIR', 'ИНН', 'TIN')}: {CLICK_COMPANY.tin} · {CLICK_COMPANY.city[index]}</p>
+    <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1"><a href={`tel:${CLICK_COMPANY.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" />{CLICK_COMPANY.phone}</a><span className="inline-flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" />{CLICK_COMPANY.email}</span></p>
+    <p className="mt-1">MED-ALL AI SYSTEM © 2018–2026 · {CLICK_COMPANY.site}</p>
+  </address>;
+}
+
+function Faq() {
+  const { tr, index } = useClickTr();
+  const [cat, setCat] = useState('all');
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<number | null>(null);
+  const items = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return CLICK_FAQ.map((item, id) => ({ id, cat: item.cat, q: item.text[index][0], a: item.text[index][1] }))
+      .filter(item => (cat === 'all' || item.cat === cat) && (!needle || `${item.q} ${item.a}`.toLocaleLowerCase().includes(needle)));
+  }, [cat, query, index]);
+  return <section aria-labelledby="click-faq" className="mt-8">
+    <h2 id="click-faq" className="text-lg font-semibold">{tr('Savol-javoblar', 'Вопросы и ответы', 'Questions and answers')} <span className="text-sm font-normal text-muted-foreground">· {CLICK_FAQ.length}</span></h2>
+    <div className="relative mt-3"><Search className="absolute left-4 top-3.5 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={event => { setQuery(event.target.value); setOpen(null); }} aria-label={tr('Savollardan qidirish', 'Поиск по вопросам', 'Search the questions')} placeholder={tr('Savollardan qidirish', 'Поиск по вопросам', 'Search the questions')} className="h-11 rounded-2xl border-border bg-card pl-11" /></div>
+    <nav aria-label={tr('Savol toifalari', 'Категории вопросов', 'Question categories')} className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      {[{ id: 'all', title: ['Barchasi', 'Все', 'All'] as const }, ...CLICK_FAQ_CATEGORIES].map(item => <Button key={item.id} size="sm" variant={cat === item.id ? 'default' : 'outline'} aria-pressed={cat === item.id} className="shrink-0 rounded-full" onClick={() => { setCat(item.id); setOpen(null); }}>{item.title[index]} · {item.id === 'all' ? CLICK_FAQ.length : CLICK_FAQ.filter(entry => entry.cat === item.id).length}</Button>)}
+    </nav>
+    {!items.length ? <p role="status" className="mt-4 rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">{tr('Savol topilmadi. Boshqa so‘z yozing yoki murojaat yuboring.', 'Вопрос не найден. Введите другое слово или отправьте обращение.', 'No question found. Try another word or send a request.')}</p>
+      : <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">{items.map(item => <li key={item.id}>
+        <button type="button" aria-expanded={open === item.id} onClick={() => setOpen(open === item.id ? null : item.id)} className="flex w-full items-start gap-3 p-4 text-left text-sm font-medium"><span className="flex-1">{item.q}</span><ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open === item.id ? 'rotate-180' : ''}`} /></button>
+        {open === item.id && <p className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground">{item.a}</p>}
+      </li>)}</ul>}
+  </section>;
+}
 
 export function ClickHelp({ onReplay }: { onReplay: () => void }) {
   const { user } = useAuth();
+  const { tr } = useClickTr();
+  const links = [
+    { to: '/click/coins', icon: Coins, title: tr('Med Coin', 'Med Coin', 'Med Coin'), note: tr('Balans, paketlar va narxlar', 'Баланс, пакеты и цены', 'Balance, packages and prices') },
+    { to: '/click/results', icon: FileText, title: tr('AI xulosalarim', 'Мои AI-заключения', 'My AI conclusions'), note: tr('Saqlangan javoblar va PDF', 'Сохранённые ответы и PDF', 'Saved answers and PDF') },
+    { to: '/click/test', icon: FlaskConical, title: tr('To‘lovni sinab ko‘rish', 'Тестовый платёж', 'Test payment'), note: tr('1 000 so‘m · pul yechilmaydi', '1 000 сум · деньги не списываются', '1,000 UZS · no money is charged') },
+    { to: '/click/refund', icon: RotateCcw, title: tr('Pulni qaytarish', 'Возврат денег', 'Refund'), note: tr('To‘lovlarim va qaytarish so‘rovi', 'Мои платежи и запрос на возврат', 'My payments and refund request') },
+    { to: '/click/legal', icon: ScrollText, title: tr('Yuridik hujjatlar', 'Юридические документы', 'Legal documents'), note: tr('5 ta hujjat · uch tilda', '5 документов · на трёх языках', '5 documents · in three languages') },
+  ];
   return <section>
-    <h1 className="text-2xl font-semibold">Yordam</h1>
-    <div className="mt-5 grid gap-3">
-      <button type="button" onClick={onReplay} className={row}><PlayCircle className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">Tanishtiruvni qayta ko‘rish</span><span className="text-xs text-muted-foreground">4 bosqichli qisqa yo‘riqnoma</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></button>
-      <Link to="/click/test" className={row}><FlaskConical className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">To‘lovni sinab ko‘rish</span><span className="text-xs text-muted-foreground">1 000 so‘m · pul yechilmaydi</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
-      <Link to="/click/refund" className={row}><RotateCcw className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">Pulni qaytarish</span><span className="text-xs text-muted-foreground">To‘lovlarim va qaytarish so‘rovi</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
-      <Link to="/click/legal" className={row}><ScrollText className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">Yuridik hujjatlar</span><span className="text-xs text-muted-foreground">Shartnoma, maxfiylik, tibbiy ogohlantirish</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>
+    <h1 className="text-2xl font-semibold">{tr('Yordam', 'Помощь', 'Help')}</h1>
+    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <button type="button" onClick={onReplay} className={row}><PlayCircle className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">{tr('Tanishtiruvni qayta ko‘rish', 'Посмотреть знакомство снова', 'Replay the introduction')}</span><span className="text-xs text-muted-foreground">{tr('4 bosqichli qisqa yo‘riqnoma', 'Краткая инструкция из 4 шагов', 'A short 4-step guide')}</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></button>
+      {links.map(({ to, icon: Icon, title, note }) => <Link key={to} to={to} className={row}><Icon className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">{title}</span><span className="text-xs text-muted-foreground">{note}</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}
     </div>
-    <div className="mt-6 space-y-5 rounded-3xl border border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
-      <div><h2 className="font-semibold text-foreground">Kirish</h2><p className="mt-1">MiniApp Click hisobingiz orqali o‘zi ochiladi — email, parol yoki SMS kod so‘ralmaydi. Sessiya 30 daqiqadan keyin eskiradi: MiniAppni yopib, Click ichida qayta oching.</p></div>
-      <div><h2 className="font-semibold text-foreground">AI xizmatlari</h2><p className="mt-1">Har bir xizmat shu MiniApp ichida ochiladi. Xizmat sahifasidagi «?» belgisi uning qisqa yo‘riqnomasini qayta ko‘rsatadi. AI tavsiyalari shifokor tashxisi o‘rnini bosmaydi; shoshilinch holatda 103 ga qo‘ng‘iroq qiling.</p></div>
-      <div><h2 className="flex items-center gap-2 font-semibold text-foreground"><CreditCard className="h-4 w-4" />To‘lov</h2><p className="mt-1">Bu MiniAppda faqat Click orqali to‘lanadi. To‘lov holati serverdagi tasdiq bilan aniqlanadi, to‘lov oynasidan qaytishning o‘zi muvaffaqiyatni bildirmaydi. Pullik tariflar Click to‘lovi faollashgach shu yerda ochiladi.</p></div>
-      <div><h2 className="font-semibold text-foreground">Texnik xato</h2><p className="mt-1">Pul yechilib, xizmat ochilmasa, to‘lovni qayta yubormang: «Pulni qaytarish» bo‘limida to‘lovni tanlab so‘rov qoldiring.</p></div>
-    </div>
-    {user && <div className="mt-6 rounded-3xl border border-border bg-card p-5"><h2 className="mb-3 font-semibold">Murojaat yuborish</h2><Suspense fallback={<ShellLoader />}><ClickRequests /></Suspense></div>}
+    <Faq />
+    {user && <div className="mt-8 rounded-3xl border border-border bg-card p-5"><h2 className="mb-3 font-semibold">{tr('Murojaat yuborish', 'Отправить обращение', 'Send a request')}</h2><Suspense fallback={<ShellLoader />}><ClickRequests /></Suspense></div>}
+    <div className="mt-8 border-t border-border pt-5"><ClickCompany /></div>
   </section>;
 }
 
 export function ClickLegal({ doc }: { doc: ClickLegalDoc | null }) {
-  if (doc) { const Document = documents[doc]; return <Suspense fallback={<ShellLoader />}><Document /></Suspense>; }
+  const { tr, lang, index } = useClickTr();
+  if (doc) {
+    const meta = CLICK_LEGAL_DOCS.find(item => item.id === doc)!;
+    return <article className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
+      <h1 className="text-2xl font-semibold">{meta.title[index]}</h1>
+      <p className="mt-1 text-xs text-muted-foreground">Click × MED ALL MiniApp · {CLICK_LEGAL_EDITION[index]}</p>
+      {CLICK_LEGAL_TEXT[doc][lang].map(([heading, paragraphs]) => <section key={heading} className="mt-6">
+        <h2 className="text-base font-semibold">{heading}</h2>
+        {paragraphs.map(text => <p key={text} className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>)}
+      </section>)}
+      <nav aria-label={tr('Boshqa hujjatlar', 'Другие документы', 'Other documents')} className="mt-8 flex flex-wrap gap-2">{CLICK_LEGAL_DOCS.filter(item => item.id !== doc).map(item => <Button key={item.id} asChild size="sm" variant="outline" className="rounded-full"><Link to={`/click/legal/${item.id}`}>{item.title[index]}</Link></Button>)}</nav>
+      <div className="mt-8 border-t border-border py-5"><ClickCompany /></div>
+    </article>;
+  }
   return <section>
-    <h1 className="text-2xl font-semibold">Yuridik hujjatlar</h1>
-    <nav aria-label="Yuridik hujjatlar" className="mt-5 grid gap-3">{CLICK_LEGAL_DOCS.map(item => <Link key={item.id} to={`/click/legal/${item.id}`} className={row}><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">{item.title}</span><span className="text-xs text-muted-foreground">{item.note}</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}</nav>
-    <div className="mt-6 rounded-3xl border border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
-      <h2 className="font-semibold text-foreground">To‘lov va pulni qaytarish tartibi</h2>
-      <p className="mt-2">MiniAppda to‘lovlar faqat Click orqali qabul qilinadi. To‘lov Click tomonidan tasdiqlangandan keyin xizmat ochiladi.</p>
-      <p className="mt-2">To‘lov o‘tib, xizmat texnik sabab bilan ko‘rsatilmagan bo‘lsa, foydalanuvchi «Pulni qaytarish» bo‘limida so‘rov qoldiradi. Operator tranzaksiyani Click tizimida tekshiradi; qaytarish Click tasdig‘idan keyin to‘lov qilingan hisobga amalga oshiriladi. To‘liq ko‘rsatilgan xizmat uchun to‘lov qaytarilmaydi.</p>
-      <Button asChild variant="outline" className="mt-4 w-full"><Link to="/click/refund">Pulni qaytarish bo‘limi</Link></Button>
-    </div>
+    <h1 className="text-2xl font-semibold">{tr('Yuridik hujjatlar', 'Юридические документы', 'Legal documents')}</h1>
+    <p className="mt-2 text-sm text-muted-foreground">{tr('Ushbu hujjatlar faqat Click MiniApp uchun amal qiladi.', 'Эти документы действуют только для Click MiniApp.', 'These documents apply to the Click MiniApp only.')}</p>
+    <nav aria-label={tr('Yuridik hujjatlar', 'Юридические документы', 'Legal documents')} className="mt-5 grid gap-3">{CLICK_LEGAL_DOCS.map(item => <Link key={item.id} to={`/click/legal/${item.id}`} className={row}><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">{item.title[index]}</span><span className="text-xs text-muted-foreground">{item.note[index]}</span></span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}</nav>
+    <Button asChild variant="outline" className="mt-5 w-full"><Link to="/click/refund">{tr('Pulni qaytarish bo‘limi', 'Раздел «Возврат денег»', 'Refund section')}</Link></Button>
+    <div className="mt-8 border-t border-border pt-5"><ClickCompany /></div>
   </section>;
 }

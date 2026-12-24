@@ -1,0 +1,3 @@
+ALTER TABLE public.payment_packages DROP CONSTRAINT payment_packages_kind_check;
+ALTER TABLE public.payment_packages ADD CONSTRAINT payment_packages_kind_check CHECK (kind = ANY (ARRAY['med_coin'::text, 'subscription'::text, 'med_coin_click'::text]));
+COMMENT ON CONSTRAINT payment_packages_kind_check ON public.payment_packages IS 'med_coin_click = Med Coin packages sold only inside the Click MiniApp at their own prices';

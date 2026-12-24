@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCredits } from '@/hooks/useCredits';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
+import { useInClickShell } from '@/lib/clickShellContext';
 
 type Package = { code: string; name_uz: string; price: number; coin_amount: number; bonus_coins: number; duration_days: number };
 export default function WalletCoinPurchase({ balance, onPurchased }: { balance: number; onPurchased: () => void }) {
@@ -26,6 +27,7 @@ export default function WalletCoinPurchase({ balance, onPurchased }: { balance: 
     });
     return () => { alive = false; };
   }, []);
+  const inClick = useInClickShell();
   const pkg = packages.find(p => p.code === selected);
   const buy = async () => {
     if (!pkg || busy) return;
@@ -41,6 +43,8 @@ export default function WalletCoinPurchase({ balance, onPurchased }: { balance: 
     } catch (err) { toast.error(err instanceof Error ? err.message : 'Xarid bajarilmadi'); }
     finally { setBusy(false); }
   };
+  // Click MiniApp sells its own Med Coin packages on the Med Coin screen.
+  if (inClick) return <Button asChild variant="outline" className="w-full"><Link to="/click/coins"><Coins />Med Coin</Link></Button>;
   return <section className="space-y-3 rounded-lg border border-border bg-card p-4">
     {legalModal}
     <h2 className="flex items-center gap-2 font-bold"><Coins className="h-5 w-5 text-primary" />Avans kartadan Med Coin</h2>

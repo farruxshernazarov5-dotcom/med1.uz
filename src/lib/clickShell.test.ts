@@ -5,9 +5,9 @@ import { MOBILE_AI_SERVICES } from '@/data/mobileAiCatalog';
 describe('Click shell screens', () => {
   it('opens only catalogue services and fixed shell screens', () => {
     expect(clickShellScreen('').kind).toBe('catalog');
-    for (const kind of ['help', 'test', 'refund', 'appointments', 'profile', 'coins'] as const) expect(clickShellScreen(kind).kind).toBe(kind);
+    for (const kind of ['help', 'test', 'refund', 'appointments', 'profile', 'coins', 'results'] as const) expect(clickShellScreen(kind).kind).toBe(kind);
     expect(clickShellScreen('legal')).toEqual({ kind: 'legal', doc: null });
-    expect(clickShellScreen('legal/privacy')).toEqual({ kind: 'legal', doc: 'privacy' });
+    for (const doc of ['terms', 'privacy', 'disclaimer', 'payments', 'coins'] as const) expect(clickShellScreen(`legal/${doc}`)).toEqual({ kind: 'legal', doc });
     expect(clickShellScreen('ai/ai-doctor-chat')).toMatchObject({ kind: 'service', service: { id: 'ai-doctor-chat' } });
   });
   it('rejects website, external and unknown paths', () => {

@@ -1,10 +1,13 @@
 import { MOBILE_AI_SERVICES } from '@/data/mobileAiCatalog';
 
 export const CLICK_TEST_SERVICE = { id: 'click-test', title: 'Click sinov to‘lovi', amount: 1000, currency: 'UZS' } as const;
+/** MiniApp-specific documents; `title` and `note` are [uz, ru, en]. */
 export const CLICK_LEGAL_DOCS = [
-  { id: 'terms', title: 'Foydalanuvchi shartnomasi', note: 'Ommaviy oferta va xizmat shartlari' },
-  { id: 'privacy', title: 'Maxfiylik siyosati', note: 'Shaxsiy ma’lumotlar qanday himoyalanadi' },
-  { id: 'disclaimer', title: 'Tibbiy ogohlantirish', note: 'AI tavsiyalari chegaralari' },
+  { id: 'terms', title: ['Foydalanuvchi shartnomasi', 'Пользовательское соглашение', 'User agreement'], note: ['Ommaviy oferta va xizmat shartlari', 'Публичная оферта и условия сервиса', 'Public offer and service terms'] },
+  { id: 'privacy', title: ['Maxfiylik siyosati', 'Политика конфиденциальности', 'Privacy policy'], note: ['Shaxsiy ma’lumotlar qanday himoyalanadi', 'Как защищаются персональные данные', 'How personal data is protected'] },
+  { id: 'disclaimer', title: ['Tibbiy ogohlantirish', 'Медицинское предупреждение', 'Medical disclaimer'], note: ['AI tavsiyalari chegaralari', 'Границы рекомендаций AI', 'Limits of AI advice'] },
+  { id: 'payments', title: ['To‘lov va pulni qaytarish', 'Оплата и возврат', 'Payment and refunds'], note: ['Click to‘lovi va qaytarish tartibi', 'Оплата через Click и порядок возврата', 'Click payment and the refund procedure'] },
+  { id: 'coins', title: ['Med Coin qoidalari', 'Правила Med Coin', 'Med Coin rules'], note: ['Paketlar, narxlar va amal qilish muddati', 'Пакеты, цены и срок действия', 'Packages, prices and validity'] },
 ] as const;
 export type ClickLegalDoc = typeof CLICK_LEGAL_DOCS[number]['id'];
 
@@ -15,7 +18,7 @@ export const isClickPath = (pathname: string) => /^\/+click(\/|$)/i.test(pathnam
 export function clickShellScreen(rawPath: string) {
   const path = rawPath.replace(/\/+$/, '');
   if (path === '') return { kind: 'catalog' } as const;
-  if (path === 'help' || path === 'test' || path === 'refund' || path === 'appointments' || path === 'profile' || path === 'coins') return { kind: path } as const;
+  if (path === 'help' || path === 'test' || path === 'refund' || path === 'appointments' || path === 'profile' || path === 'coins' || path === 'results') return { kind: path } as const;
   if (path === 'legal') return { kind: 'legal', doc: null } as const;
   const doc = CLICK_LEGAL_DOCS.find(item => path === `legal/${item.id}`);
   if (doc) return { kind: 'legal', doc: doc.id } as const;

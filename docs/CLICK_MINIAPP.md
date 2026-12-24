@@ -131,3 +131,11 @@ Automated tests cover catalogue-ID allowlisting, rejected website/external paths
 - `DoctorRecommendations` and `Breadcrumb` render nothing inside the shell.
 - The catalogue title bar has a `Click` button calling `returnToClick()` (SDK `close`).
 - Inside the shell `PaymentMethodPicker` offers Click only and `ClickPayButton` drops Nasiya; links with no shell screen get the `#click-unavailable` marker and are hidden by `[data-click-shell]` in `index.css`.
+
+## Conclusions, documents, languages and prices (2026-12-24)
+
+- `/click/results` (`ClickResults`) lists the server-saved AI answers of the account with a per-service filter, PDF download and delete. `ai-doctor-chat` now saves its streamed answer like the other AI functions.
+- Shell screens are trilingual through `useClickTr()`; the language switch is on the catalogue and the onboarding.
+- Five MiniApp-only documents (`terms`, `privacy`, `disclaimer`, `payments`, `coins`) live in `src/data/clickLegalDocs.ts`; the catalogue footer links each one and shows the company requisites.
+- Help holds 52 questions (`src/data/clickFaq.ts`) with category chips and search.
+- Click-only Med Coin packages: `click_coin_40` 18 000, `click_coin_200` 69 000, `click_coin_500` 139 000 so‘m (kind `med_coin_click`).

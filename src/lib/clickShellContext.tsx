@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type MouseEvent, type ReactNode } from 'react';
 import { UNSAFE_NavigationContext as NavigationContext, parsePath, type To } from 'react-router-dom';
 import { toast } from 'sonner';
+import i18n from 'i18next';
 import { clickShellTarget, isClickPath } from './clickShell';
 
 const ClickShellContext = createContext(false);
@@ -13,7 +14,10 @@ export const getClickShellMounted = () => mounted;
 export const subscribeClickShellMounted = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const setClickShellMounted = (value: boolean) => { if (mounted !== value) { mounted = value; listeners.forEach(listener => listener()); } };
 
-const blocked = () => { toast.info('Bu bo‘lim Click MiniApp ichida mavjud emas.'); };
+const blocked = () => {
+  const lang = i18n.language;
+  toast.info(lang === 'ru' ? 'Этот раздел недоступен в Click MiniApp.' : lang === 'en' ? 'This section is not available in the Click MiniApp.' : 'Bu bo‘lim Click MiniApp ichida mavjud emas.');
+};
 function remap(to: To): To | null {
   const path = typeof to === 'string' ? parsePath(to) : to;
   if (!path.pathname?.startsWith('/')) return to;

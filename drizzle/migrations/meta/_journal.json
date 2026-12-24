@@ -407,6 +407,13 @@
       "when": 1798103378780,
       "tag": "0057_click_test_payments_policy_initplan",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798104583325,
+      "tag": "0058_click_medcoin_package_kind",
+      "breakpoints": true
     }
   ]
 }
