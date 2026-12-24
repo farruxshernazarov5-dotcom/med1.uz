@@ -163,6 +163,9 @@ const AIDiagnosticsPanel = lazy(() => import("./components/AIDiagnosticsPanel"))
 import SubdomainRouter from "./components/SubdomainRouter";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { getAppLocked, subscribeAppLocked } from "./lib/appLock";
+import { clickShellTarget, isClickPath } from "./lib/clickShell";
+import { getClickShellMounted, subscribeClickShellMounted } from "./lib/clickShellContext";
+import { getClickMiniAppState, subscribeClickMiniApp } from "./lib/clickMiniApp";
 import { isNativeApp } from "./lib/nativeApp";
 
 /** Keeps every screen unmounted while the app lock is shown, so private data is not loaded behind it. */
@@ -181,15 +184,30 @@ const queryClient = new QueryClient();
 
 // The Click entry owns its compact navigation; native onboarding is unrelated there.
 // Once a visitor arrives through Click, every page in that session keeps Click's own menu and no ads.
-const inClickSession = (pathname: string) => pathname === "/click" || pathname.startsWith("/click/") || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("med1_click_entry") === "1");
+const inClickSession = (pathname: string) => isClickPath(pathname) || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("med1_click_entry") === "1");
+
+/** The closed Click shell is on screen: by its address, or because the shell itself is mounted. */
+const useClickShellOpen = () => {
+  const { pathname } = useLocation();
+  const shellMounted = useSyncExternalStore(subscribeClickShellMounted, getClickShellMounted, () => false);
+  return shellMounted || isClickPath(pathname);
+};
+/** Inside the real Click app nothing but the shell may open: website addresses go to their shell screen. */
+const ClickHostGuard = () => {
+  const { pathname, search } = useLocation();
+  const host = useSyncExternalStore(subscribeClickMiniApp, getClickMiniAppState, getClickMiniAppState);
+  if (!host.active || isClickPath(pathname)) return null;
+  return <Navigate to={{ pathname: clickShellTarget(pathname) ?? "/click", search }} replace />;
+};
 const MobileShellOutsideClick = () => {
   const { pathname } = useLocation();
-  return inClickSession(pathname) ? null : <Suspense fallback={null}><MobileAppShell /></Suspense>;
+  const shellOpen = useClickShellOpen();
+  return shellOpen || inClickSession(pathname) ? null : <Suspense fallback={null}><MobileAppShell /></Suspense>;
 };
 
 const WebsiteExtrasOutsideClick = () => {
   const { pathname } = useLocation();
-  if (pathname === '/click' || pathname.startsWith('/click/')) return null;
+  if (useClickShellOpen()) return null;
   if (inClickSession(pathname)) return <Suspense fallback={null}><BusinessEdgeTab/><AIServiceHelpButton/></Suspense>;
   // Native already has its own AI/navigation shell; do not mount duplicate web overlays.
   if (isNativeApp()) return <Suspense fallback={null}><BusinessEdgeTab/><AIServiceHelpButton/><HambiReturnButton/></Suspense>;
@@ -201,17 +219,13 @@ const PageLoader = () => (
 );
 
 // Only the isolated Click namespace omits website controllers and overlays.
-const WebsiteOnly = ({ children }: { children: ReactNode }) => {
-  const { pathname } = useLocation();
-  return pathname === '/click' || pathname.startsWith('/click/') ? null : <>{children}</>;
-};
-
+const WebsiteOnly = ({ children }: { children: ReactNode }) => (useClickShellOpen() ? null : <>{children}</>);
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ClickMiniAppThemeProvider>
     <AuthProvider>
       <TooltipProvider>
-        {!window.location.pathname.startsWith('/click') && <Suspense fallback={null}><LaunchSplash /></Suspense>}
+        {!isClickPath(window.location.pathname) && <Suspense fallback={null}><LaunchSplash /></Suspense>}
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -225,6 +239,7 @@ const App = () => (
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <ClickMiniAppReady />
+              <ClickHostGuard />
               <AppLockGate><Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/click/*" element={<ClickMiniAppPage />} />

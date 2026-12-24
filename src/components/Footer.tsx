@@ -1,3 +1,4 @@
+import { useInClickShell } from "@/lib/clickShellContext";
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin } from "lucide-react";
 
@@ -144,4 +145,7 @@ const Footer = () => {
   );
 };
 
-export default Footer;
+/** The Click shell has its own navigation; the website footer never renders inside it. */
+const FooterOutsideClickShell = () => (useInClickShell() ? null : <Footer />);
+
+export default FooterOutsideClickShell;

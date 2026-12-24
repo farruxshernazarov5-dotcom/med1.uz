@@ -1,3 +1,4 @@
+import { useInClickShell } from "@/lib/clickShellContext";
 import AccountRoleSwitcher from "@/components/AccountRoleSwitcher";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
@@ -206,4 +207,7 @@ const Header = () => {
   );
 };
 
-export default Header;
+/** The Click shell has its own navigation; the website header never renders inside it. */
+const HeaderOutsideClickShell = () => (useInClickShell() ? null : <Header />);
+
+export default HeaderOutsideClickShell;

@@ -52,6 +52,27 @@ export function getClickWebSession(): string | null {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null;
 }
 
+export type ClickEntry = { token: string | null; theme?: "light" | "dark"; problem: "expired" | "unconfigured" | "error" | null };
+let entry: ClickEntry | undefined;
+/** Reads the one-time handoff that `click-miniapp-entry` puts in the URL fragment and removes it
+ * from the address at once; the token is single-use and is never stored or logged. */
+export function consumeClickEntry(): ClickEntry {
+  if (entry) return entry;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get("ct") ?? "";
+  const theme = params.get("theme");
+  const problem = params.get("click");
+  entry = {
+    token: /^[A-Za-z0-9_-]{20,200}$/.test(token) ? token : null,
+    theme: theme === "light" || theme === "dark" ? theme : undefined,
+    problem: problem === "expired" || problem === "unconfigured" || problem === "error" ? problem : null,
+  };
+  if (params.has("ct") || params.has("theme") || params.has("click")) {
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }
+  return entry;
+}
+
 export function installClickMiniApp(): Promise<void> {
   if (initialization) return initialization;
   const host = window as ClickWindow;

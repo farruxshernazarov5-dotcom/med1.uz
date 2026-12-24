@@ -8,9 +8,9 @@ import { MobileServiceDetail } from "@/components/mobile/MobileServiceDetail";
 const SEEN = "med1_ai_story_seen_v1";
 
 /** Every Med AI service page gets a "?" that replays its 4-frame animated explainer; it auto-plays once per service. */
-const AIServiceHelpButton = () => {
+const AIServiceHelpButton = ({ serviceId }: { serviceId?: string } = {}) => {
   const { pathname } = useLocation();
-  const service = MOBILE_AI_SERVICES_WITH_IMAGES.find((s) => s.path === pathname) ?? null;
+  const service = MOBILE_AI_SERVICES_WITH_IMAGES.find((s) => (serviceId ? s.id === serviceId : s.path === pathname)) ?? null;
   const [open, setOpen] = useState(false);
 
   useEffect(() => {

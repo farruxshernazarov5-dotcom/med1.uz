@@ -393,6 +393,20 @@
       "when": 1798099773231,
       "tag": "0055_security_hardening_dec24",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798102651020,
+      "tag": "0056_click_shell_accounts_and_test_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798103378780,
+      "tag": "0057_click_test_payments_policy_initplan",
+      "breakpoints": true
     }
   ]
 }

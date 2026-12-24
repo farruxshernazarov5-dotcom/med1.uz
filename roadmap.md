@@ -505,3 +505,12 @@
 - [x] 1 000 so‘m test xizmat ko‘rinishi va refund tartibi; autentifikatsiya tayyor bo‘lmaguncha to‘lov yopiq
 - [x] Testlar, mobil/desktop brauzer va asosiy sayt regressiyasi
 - [ ] Jonli Click identifikatsiyasi/to‘lov — MiniApp API key, request-aware hosting, Click MiniApp ID va tasdiqlangan hisob bog‘lanishi kerak
+
+## 2026-12-24 — Click qobig‘i: to‘liq funksiyalar
+- [x] AI xizmatlari, Qabullar, Profil, Yordam va yuridik hujjatlar qobiq ichida; eski pastki menyu va Business paneli Click’da chiqmaydi
+- [x] 4 bosqichli tanishtiruv va shartlarni qabul qilish; har bir AI xizmatida «?» yordam
+- [x] Sinov to‘lovi (pul yechilmaydi) va sinov qaytarish; haqiqiy to‘lov uchun qaytarish so‘rovi
+- [x] Click orqali avtomatik kirish xizmati (kirish funksiyasi joylandi)
+- [ ] Click orqali kirishni jonli sinash — Click One’dan MiniApp API kaliti va MiniApp manzilini kirish funksiyasiga yo‘naltirish kerak
+- [ ] Haqiqiy 1 000 so‘m Click to‘lovi va qaytarish — Click MiniApp ID (`mid`) va xizmat faollashtirilishi kerak
+- [ ] Saytni qayta nashr qilish — foydalanuvchi Publish bosishi kerak

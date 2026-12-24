@@ -8,9 +8,28 @@ Official references (rechecked 2026-12-24):
 
 ## Implemented
 
-The `/click/*` namespace now has a closed, lightweight first-stage AI catalogue. It has no website header/footer, Business menu, account menu, advertisements, cookie banner, external links or website routes. Catalogue cards open `/click/ai/<catalogue-id>`; `/click/test` and `/click/help` stay inside the shell. Old `/click/profile` and `/click/appointments` entries return to the catalogue. Routes outside `/click` keep their existing behavior.
+`/click/*` is one closed shell (`src/pages/ClickMiniAppPage.tsx`, screens in `src/lib/clickShell.ts`). It has its own header and bottom menu (Xizmatlar, Qabullar, Med AI, Profil, Yordam) and no website header/footer, old Click menu, Business tab, advertisements, cookie banner or login form.
 
-This first stage deliberately does not execute AI requests or take payments. There are no Google/Microsoft/email/phone sign-in controls. A Med1 browser login is never treated as Click identity. The test service is visibly priced at **1 000 UZS** and marked inactive; pressing a disabled button cannot create an invoice. Existing website billing and Prepare/Complete callbacks are unchanged.
+- **AI services**: `/click/ai/<catalogue-id>` renders the same page component the website uses, with its "?" explainer. All 23 catalogue services are mapped in `src/components/click/ClickAiHost.tsx`.
+- **Appointments / profile**: `/click/appointments`, `/click/profile` render the existing mobile pages.
+- **Help, legal**: `/click/help`, `/click/legal`, `/click/legal/{terms,privacy,disclaimer}`.
+- **Onboarding**: four steps; a first-time visitor must accept the three documents on step 4 (stored per device).
+- **Test payment**: `/click/test` records a 1 000 UZS rehearsal (`click_test_payments`, RPCs `click_test_pay` / `click_test_refund`). No Click billing call and no money movement; it is not proof of the real Prepare/Complete chain.
+- **Refund**: `/click/refund` lists the account's real Click payments and files an owner-scoped refund request (`click_partner_requests`), answered in `/admin/partners/click`. The reversal itself is still done by an operator in Click Merchant / Click Business and then reconciled through the guarded refund flow.
+- **Containment**: `ClickContainment` (`src/lib/clickShellContext.tsx`) wraps the router navigator, so every Link, `navigate()` and plain anchor inside the shell either opens its shell screen (`clickShellTarget`) or is refused with a notice. Inside a real Click handshake, `ClickHostGuard` in `App.tsx` also sends any website address back into the shell.
+
+## Sign-in through Click (entry function)
+
+The backend function `click-miniapp-entry` is the request-aware entry: register `${VITE_SUPABASE_URL}/functions/v1/click-miniapp-entry` (directly, or behind the existing static-IP proxy forwarding the `web-session` and `accept-theme` headers) as the MiniApp URL in Click One. It:
+
+1. reads only the `web-session` launch header (never a query string or cookie);
+2. verifies it with `GET /merchant/v1/get-user` using `CLICK_MINIAPP_API_KEY`;
+3. finds or creates one dedicated patient account for that `client_id` (`click_accounts`, service-only). It never links by phone to an existing account;
+4. redirects to `https://med1.uz/click#ct=<single-use token>&theme=<light|dark>`. The shell removes the fragment at once and signs in with the token.
+
+Without the API key it redirects with `click=unconfigured`; an expired session gives `click=expired`. Both leave the shell open with account screens gated and no login form. Verified so far: redirects for missing/invalid header, missing key, ignored query parameter. NOT verified: a real Click launch and the account-creation path, which need the API key.
+
+The older meta-tag handoff below remains a valid alternative when a VDS serves `/click` itself.
 
 `click-miniapp-identity` validates a UUID bearer session and calls `GET https://one-platform.click.uz/merchant/v1/get-user` server-side with `X-Click-Web-Session` and `X-Miniapp-Api-Key`. It returns only `{ verified: true }`, never the Click profile, phone, account IDs or a Med1 login token. All responses use `private, no-store`; no upstream payloads or session values are logged. The dedicated `CLICK_MINIAPP_API_KEY` is not currently configured. Billing secret keys are NOT this API key.
 

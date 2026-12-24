@@ -1472,6 +1472,25 @@ export type Database = {
         }
         Relationships: []
       }
+      click_accounts: {
+        Row: {
+          click_client_id: number
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          click_client_id: number
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          click_client_id?: number
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       click_fiscal_receipts: {
         Row: {
           click_trans_id: string | null
@@ -1560,6 +1579,37 @@ export type Database = {
           status?: string
           subject?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      click_test_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          paid_at: string
+          refunded_at: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          paid_at?: string
+          refunded_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          paid_at?: string
+          refunded_at?: string | null
+          status?: string
           user_id?: string
         }
         Relationships: []
@@ -19593,6 +19643,42 @@ export type Database = {
       click_refund_payment: {
         Args: { _admin: string; _payment_id: string; _reason: string }
         Returns: Json
+      }
+      click_test_pay: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          paid_at: string
+          refunded_at: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "click_test_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      click_test_refund: {
+        Args: { p_id: string }
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          paid_at: string
+          refunded_at: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "click_test_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       clinic_owner_has_feature: {
         Args: { _clinic_id: string; _feature: string }

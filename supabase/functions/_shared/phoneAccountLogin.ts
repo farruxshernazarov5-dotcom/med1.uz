@@ -35,7 +35,8 @@ export async function loadLoginChoices(db: any, phone: string): Promise<LoginCho
   if (roleError) throw new Error('Rollarni tekshirib bo‘lmadi. Qayta urinib ko‘ring.');
   return profiles.flatMap((p: any) => (roles || []).filter((r: any) => r.user_id === p.user_id && LOGIN_ROLES.includes(r.role)).map((r: any) => ({ user_id: p.user_id, full_name: p.full_name || 'Med1.uz hisobi', role: r.role })));
 }
-async function finishLogin(db: any, choice: LoginChoice) {
+/** Single place that turns an already verified account choice into a one-time sign-in token. */
+export async function finishLogin(db: any, choice: LoginChoice) {
   const { data, error } = await db.auth.admin.getUserById(choice.user_id);
   if (error || !data?.user?.email) return { error: 'Hisobga kirib bo‘lmadi. Email orqali kirishni sinab ko‘ring.' };
   const { data: link, error: linkError } = await db.auth.admin.generateLink({ type: 'magiclink', email: data.user.email });
