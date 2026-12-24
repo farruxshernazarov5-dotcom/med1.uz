@@ -7,7 +7,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { CLICK_LEGAL_DOCS, type ClickLegalDoc } from '@/lib/clickShell';
 import { useClickTr } from '@/lib/clickI18n';
 import { CLICK_FAQ, CLICK_FAQ_CATEGORIES } from '@/data/clickFaq';
-import { CLICK_COMPANY, CLICK_LEGAL_EDITION, CLICK_LEGAL_TEXT } from '@/data/clickLegalDocs';
+import { useQuery } from '@tanstack/react-query';
+import { CLICK_COMPANY, CLICK_LEGAL_EDITION, loadClickLegal } from '@/data/clickLegalDocs';
 import { ShellLoader } from './ClickAiHost';
 
 const ClickRequests = lazy(() => import('@/components/partner/ClickRequests'));
@@ -70,21 +71,33 @@ export function ClickHelp({ onReplay }: { onReplay: () => void }) {
   </section>;
 }
 
-export function ClickLegal({ doc }: { doc: ClickLegalDoc | null }) {
+function ClickLegalDocument({ doc }: { doc: ClickLegalDoc }) {
   const { tr, lang, index } = useClickTr();
-  if (doc) {
-    const meta = CLICK_LEGAL_DOCS.find(item => item.id === doc)!;
-    return <article className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
-      <h1 className="text-2xl font-semibold">{meta.title[index]}</h1>
-      <p className="mt-1 text-xs text-muted-foreground">Click × MED ALL MiniApp · {CLICK_LEGAL_EDITION[index]}</p>
-      {CLICK_LEGAL_TEXT[doc][lang].map(([heading, paragraphs]) => <section key={heading} className="mt-6">
-        <h2 className="text-base font-semibold">{heading}</h2>
-        {paragraphs.map(text => <p key={text} className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>)}
+  const meta = CLICK_LEGAL_DOCS.find(item => item.id === doc)!;
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['click-legal', doc, lang], queryFn: () => loadClickLegal(doc, lang), staleTime: Infinity });
+  return <article className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
+    <h1 className="text-2xl font-semibold">{meta.title[index]}</h1>
+    <p className="mt-1 text-xs text-muted-foreground">Click × MED ALL MiniApp · {CLICK_LEGAL_EDITION[index]}{data ? ` · ${tr(`${data.sections.length} bo‘lim, ${data.pages} sahifa`, `${data.sections.length} разделов, ${data.pages} стр.`, `${data.sections.length} sections, ${data.pages} pages`)}` : ''}</p>
+    {isLoading && <ShellLoader />}
+    {isError && <div className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm"><p>{tr('Hujjat yuklanmadi.', 'Документ не загрузился.', 'The document did not load.')}</p><Button size="sm" variant="outline" className="mt-3" onClick={() => refetch()}>{tr('Qayta urinish', 'Повторить', 'Try again')}</Button></div>}
+    {data && <>
+      <details className="mt-5 rounded-2xl border border-border bg-card p-4">
+        <summary className="cursor-pointer text-sm font-semibold">{tr('Mundarija', 'Содержание', 'Contents')}</summary>
+        <ol className="mt-3 grid gap-1">{data.sections.map((section, order) => <li key={section.heading}><button type="button" className="w-full rounded-lg px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => document.getElementById(`click-legal-${order}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{section.heading}</button></li>)}</ol>
+      </details>
+      {data.sections.map((section, order) => <section key={section.heading} id={`click-legal-${order}`} className="mt-6 scroll-mt-20">
+        <h2 className="text-base font-semibold">{section.heading}</h2>
+        {section.paragraphs.map((text, line) => <p key={line} className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>)}
       </section>)}
-      <nav aria-label={tr('Boshqa hujjatlar', 'Другие документы', 'Other documents')} className="mt-8 flex flex-wrap gap-2">{CLICK_LEGAL_DOCS.filter(item => item.id !== doc).map(item => <Button key={item.id} asChild size="sm" variant="outline" className="rounded-full"><Link to={`/click/legal/${item.id}`}>{item.title[index]}</Link></Button>)}</nav>
-      <div className="mt-8 border-t border-border py-5"><ClickCompany /></div>
-    </article>;
-  }
+    </>}
+    <nav aria-label={tr('Boshqa hujjatlar', 'Другие документы', 'Other documents')} className="mt-8 flex flex-wrap gap-2">{CLICK_LEGAL_DOCS.filter(item => item.id !== doc).map(item => <Button key={item.id} asChild size="sm" variant="outline" className="rounded-full"><Link to={`/click/legal/${item.id}`}>{item.title[index]}</Link></Button>)}</nav>
+    <div className="mt-8 border-t border-border py-5"><ClickCompany /></div>
+  </article>;
+}
+
+export function ClickLegal({ doc }: { doc: ClickLegalDoc | null }) {
+  const { tr, index } = useClickTr();
+  if (doc) return <ClickLegalDocument doc={doc} />;
   return <section>
     <h1 className="text-2xl font-semibold">{tr('Yuridik hujjatlar', 'Юридические документы', 'Legal documents')}</h1>
     <p className="mt-2 text-sm text-muted-foreground">{tr('Ushbu hujjatlar faqat Click MiniApp uchun amal qiladi.', 'Эти документы действуют только для Click MiniApp.', 'These documents apply to the Click MiniApp only.')}</p>
