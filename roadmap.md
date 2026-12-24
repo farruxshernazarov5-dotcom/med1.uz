@@ -494,3 +494,7 @@
 - [ ] Haqiqiy Android uyqu sinovi — telefon va soat ma’lumoti kerak
 - [x] Har bir ilova yangiligi uchun alohida batafsil maqola (surat, qadam-baqadam, savol-javob) va sinovi
 - [ ] Kirgan hisob bilan murojaat yuborish va administrator qarori — sinov hisobi kerak
+
+## 2026-12-24 — Shifokor sahifalari qidiruvda
+- [x] Barcha ochiq shifokor sahifalari Google/Yandex’da ko‘rinadi; faqat olib tashlangan profil «topilmadi» sifatida yashirin (brauzerda tekshirildi)
+- [ ] Saytni qayta nashr qilish — foydalanuvchi Publish bosishi kerak

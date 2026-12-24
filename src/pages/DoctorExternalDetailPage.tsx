@@ -111,7 +111,6 @@ const DoctorExternalDetailPage = () => {
         title={`${doc.name} — ${doc.primary_specialty} | Med1.uz`}
         description={`${doc.name}, ${doc.primary_specialty}${doc.experience ? `, ${doc.experience} yil tajriba` : ""}. ${doc.primary_region ?? ""}. Med1.uz shifokorlar katalogi.`}
         path={`/doctors/ext/${doc.slug}`}
-        noindex={!doc.verified_at}
       />
       <Header />
 
