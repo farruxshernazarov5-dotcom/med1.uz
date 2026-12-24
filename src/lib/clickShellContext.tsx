@@ -30,7 +30,8 @@ export function ClickContainment({ children }: { children: ReactNode }) {
     const navigator = Object.assign(Object.create(base), {
       push(to: To, state?: unknown, options?: unknown) { const next = remap(to); if (next) base.push(next, state, options as never); else blocked(); },
       replace(to: To, state?: unknown, options?: unknown) { const next = remap(to); if (next) base.replace(next, state, options as never); else blocked(); },
-      createHref(to: To) { return base.createHref(remap(to) ?? '/click'); },
+      // Links the shell cannot open carry a marker and are hidden by `[data-click-shell]` in index.css.
+      createHref(to: To) { return base.createHref(remap(to) ?? { pathname: '/click', hash: '#click-unavailable' }); },
     });
     return { ...context, navigator };
   }, [context]);
@@ -40,11 +41,11 @@ export function ClickContainment({ children }: { children: ReactNode }) {
     const url = new URL(anchor.href, window.location.href);
     if (url.protocol === 'tel:' || url.protocol === 'blob:') return;
     const sameOrigin = url.origin === window.location.origin;
-    if (sameOrigin && isClickPath(url.pathname) && anchor.target !== '_blank') return;
+    if (sameOrigin && isClickPath(url.pathname) && anchor.target !== '_blank' && url.hash !== '#click-unavailable') return;
     event.preventDefault();
     event.stopPropagation();
     const target = sameOrigin ? clickShellTarget(url.pathname) : null;
     if (target) context.navigator.push({ pathname: target, search: url.search, hash: url.hash }); else blocked();
   };
-  return <ClickShellContext.Provider value><NavigationContext.Provider value={value}><div onClickCapture={onClickCapture}>{children}</div></NavigationContext.Provider></ClickShellContext.Provider>;
+  return <ClickShellContext.Provider value><NavigationContext.Provider value={value}><div data-click-shell onClickCapture={onClickCapture}>{children}</div></NavigationContext.Provider></ClickShellContext.Provider>;
 }

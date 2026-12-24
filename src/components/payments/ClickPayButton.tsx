@@ -1,4 +1,5 @@
 import { getClickMiniAppState } from "@/lib/clickMiniApp";
+import { useInClickShell } from "@/lib/clickShellContext";
 import NasiyaPayButton from "./NasiyaPayButton";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { openCheckout, publicOrigin } from "@/lib/nativeApp";
@@ -37,6 +38,7 @@ const ClickPayButton = ({
 }: ClickPayButtonProps) => {
   const { requestLegal, legalModal } = usePaymentLegalGate(purpose);
   const [loading, setLoading] = useState(false);
+  const inClick = useInClickShell();
 
   const handlePay = async () => {
     if (!amount || amount <= 0) {
@@ -89,7 +91,7 @@ const ClickPayButton = ({
         <span className="ml-1 font-bold">{amount.toLocaleString("uz-UZ")} so'm</span>
       )}
     </Button>
-    <NasiyaPayButton amount={amount} purpose={purpose} referenceId={referenceId} returnUrl={returnUrl} disabled={disabled || loading} />
+    {!inClick && <NasiyaPayButton amount={amount} purpose={purpose} referenceId={referenceId} returnUrl={returnUrl} disabled={disabled || loading} />}
     </>
   );
 };

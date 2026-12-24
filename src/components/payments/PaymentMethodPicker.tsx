@@ -1,4 +1,5 @@
 import { getClickMiniAppState } from "@/lib/clickMiniApp";
+import { useInClickShell } from "@/lib/clickShellContext";
 import NasiyaPaymentPanel from "./NasiyaPaymentPanel";
 import { usePaymentLegalGate } from "@/hooks/usePaymentLegalGate";
 import { isNativeApp, openCheckout, publicOrigin } from "@/lib/nativeApp";
@@ -57,12 +58,15 @@ const PaymentMethodPicker = ({
   onCashSelected,
   onBankSelected,
   bankDetails,
-  allowed = ["click", "payme", "uzum", "paynet", "cash", "bank"],
+  allowed: allowedMethods = ["click", "payme", "uzum", "paynet", "cash", "bank"],
   onBeforeConfirm,
   className = "",
   packageCode,
   org,
 }: PaymentMethodPickerProps) => {
+  // Inside the Click MiniApp only Click may be offered, whatever the surface allows on the website.
+  const inClick = useInClickShell();
+  const allowed: PaymentMethod[] = inClick ? ["click"] : allowedMethods;
   const { requestLegal, legalModal } = usePaymentLegalGate(purpose);
   const [method, setMethod] = useState<PaymentMethod>(allowed[0]);
   const [loading, setLoading] = useState(false);
@@ -385,7 +389,7 @@ const PaymentMethodPicker = ({
     { id: "cash", label: "Naqd", desc: "Kassa yoki administrator orqali", icon: Banknote, color: "text-green-600 bg-green-500/10" },
     { id: "bank", label: "Bank o'tkazma", desc: "Yuridik shaxslar uchun", icon: Building2, color: "text-blue-600 bg-blue-500/10" },
   ];
-  const methods = allMethods.filter(m => allowed.includes(m.id) || (m.id === "uzum_nasiya" && allowed.some(id => ["click", "payme", "uzum"].includes(id))));
+  const methods = allMethods.filter(m => allowed.includes(m.id) || (m.id === "uzum_nasiya" && !inClick && allowed.some(id => ["click", "payme", "uzum"].includes(id))));
 
   return (
     <div className={cn("space-y-4", className)}>

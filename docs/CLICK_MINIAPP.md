@@ -130,3 +130,4 @@ Automated tests cover catalogue-ID allowlisting, rejected website/external paths
 - Each AI screen's title bar holds the photo explainer (`AIServiceHelpButton header`), shown at every width and auto-played once per service after onboarding.
 - `DoctorRecommendations` and `Breadcrumb` render nothing inside the shell.
 - The catalogue title bar has a `Click` button calling `returnToClick()` (SDK `close`).
+- Inside the shell `PaymentMethodPicker` offers Click only and `ClickPayButton` drops Nasiya; links with no shell screen get the `#click-unavailable` marker and are hidden by `[data-click-shell]` in `index.css`.

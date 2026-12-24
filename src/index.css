@@ -302,6 +302,11 @@
     animation: glow 2s ease-in-out infinite;
   }
 
+  /* Click MiniApp: website links with no screen in the shell (doctors, clinics, news…) are not shown. */
+  [data-click-shell] a[href$="#click-unavailable"] {
+    display: none;
+  }
+
   .mobile-visual-frame {
     opacity: 0;
     transform: scale(1.04);
