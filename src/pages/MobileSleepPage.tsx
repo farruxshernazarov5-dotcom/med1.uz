@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { goBackSafe } from "@/lib/safeBack";
 import { HealthScoreGauge } from "@/components/mobile/home/HealthScoreGauge";
-import { formatSleep, needsSleepAttention, nightsFromRecords, sleepAdvice, sleepBand, type SleepNight, type SleepPartKey } from "@/lib/vitals/sleepScore";
+import { formatSleep, needsSleepAttention, nightsFromRecords, sleepAdvice, sleepBand, sleepWeekSummary, type SleepNight, type SleepPartKey } from "@/lib/vitals/sleepScore";
 
 const PART_LABEL: Record<SleepPartKey, string> = {
   duration: "Davomiylik",
@@ -31,25 +31,48 @@ function partDetail(n: SleepNight, key: SleepPartKey) {
   return QUALITY[(n.quality ?? 3) - 1];
 }
 
-function Week({ nights }: { nights: SleepNight[] }) {
+function Week({ nights, selected, onSelect }: { nights: SleepNight[]; selected?: string; onSelect: (date: string) => void }) {
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
   return (
     <section className="rounded-3xl border border-border bg-card p-4" aria-labelledby="sleep-week">
       <h2 id="sleep-week" className="font-bold">So‘nggi 7 kecha</h2>
+      <p className="text-xs text-muted-foreground">Kechani bosing — yuqorida uning tafsiloti ochiladi.</p>
       <div className="mt-4 grid grid-cols-7 gap-2">
         {days.map((d) => {
           const n = nights.find((x) => x.date === dateKey(d));
           return (
-            <div key={dateKey(d)} className="flex flex-col items-center gap-1 text-center">
+            <button key={dateKey(d)} type="button" disabled={!n} aria-pressed={!!n && n.date === selected} aria-label={n ? `${d.getDate()}-kun, indeks ${n.score}` : `${d.getDate()}-kun, ma’lumot yo‘q`} onClick={() => n && onSelect(n.date)}
+              className={`flex flex-col items-center gap-1 rounded-xl p-1 text-center ${n && n.date === selected ? "bg-primary/10 ring-1 ring-primary" : ""}`}>
               <span className="text-[11px] font-semibold">{n ? n.score : "—"}</span>
               <div className="flex h-24 w-full items-end overflow-hidden rounded-xl bg-muted">
                 {n && <div className={`w-full rounded-xl ${TONE[sleepBand(n.score).tone]}`} style={{ height: `${Math.max(8, n.score)}%` }} />}
               </div>
               <span className="text-[11px] text-muted-foreground">{DAYS[d.getDay()]}</span>
-            </div>
+            </button>
           );
         })}
       </div>
+    </section>
+  );
+}
+
+function Summary({ nights }: { nights: SleepNight[] }) {
+  const s = sleepWeekSummary(nights);
+  if (!s) return null;
+  const cell = (label: string, value: string, note?: string) => (
+    <div className="rounded-2xl bg-muted p-3"><p className="text-[11px] text-muted-foreground">{label}</p><p className="mt-0.5 text-lg font-bold">{value}</p>{note && <p className="text-[11px] text-muted-foreground">{note}</p>}</div>
+  );
+  return (
+    <section className="rounded-3xl border border-border bg-card p-4" aria-labelledby="sleep-summary" data-testid="sleep-summary">
+      <h2 id="sleep-summary" className="font-bold">Haftalik xulosa</h2>
+      <p className="text-xs text-muted-foreground">Faqat yozilgan {s.nights} ta kecha bo‘yicha; ma’lumotsiz kechalar hisobga olinmaydi.</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {cell("O‘rtacha indeks", `${s.avgScore}/100`, s.trend == null ? sleepBand(s.avgScore).label : s.trend === 0 ? "O‘tgan hafta bilan bir xil" : `O‘tgan haftadan ${s.trend > 0 ? "+" : "−"}${Math.abs(s.trend)}`)}
+        {cell("O‘rtacha uyqu", formatSleep(s.avgMin), "Maqsad: 7–9 soat")}
+        {cell("Uyqu qarzi", s.debtMin ? formatSleep(s.debtMin) : "Yo‘q", "7 soatga yetmagan vaqt")}
+        {cell("Yotish tartibi", s.bedtimeSpreadMin == null ? "—" : s.bedtimeSpreadMin <= 30 ? "Barqaror" : s.bedtimeSpreadMin <= 60 ? "O‘rtacha" : "Notekis", s.bedtimeSpreadMin == null ? "Kamida 3 kecha kerak" : `Farq ±${s.bedtimeSpreadMin} daqiqa`)}
+      </div>
+      {s.bedtimeSpreadMin != null && s.bedtimeSpreadMin > 60 && <p className="mt-3 text-xs text-muted-foreground">Yotish vaqti kundan kunga bir soatdan ko‘p farq qilmoqda. Har kuni bir xil vaqtda yotish indeksni eng tez ko‘taradi.</p>}
     </section>
   );
 }
@@ -115,7 +138,8 @@ export default function MobileSleepPage() {
     },
   });
   const nights = nightsQuery.data ?? [];
-  const last = nights[0];
+  const [picked, setPicked] = useState<string>();
+  const last = nights.find((n) => n.date === picked) ?? nights[0];
   const band = last ? sleepBand(last.score) : null;
 
   return (
@@ -141,7 +165,7 @@ export default function MobileSleepPage() {
         ) : (
           <>
             <section className="relative overflow-hidden rounded-[2rem] bg-hero-gradient px-4 pb-4 pt-3 text-center text-primary-foreground shadow-hero">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/60">{last ? `Oxirgi kecha · ${last.date.slice(8)}.${last.date.slice(5, 7)}` : "Uyqu indeksi"}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/60">{last ? `${last === nights[0] ? "Oxirgi kecha" : "Tanlangan kecha"} · ${last.date.slice(8)}.${last.date.slice(5, 7)}` : "Uyqu indeksi"}</p>
               <HealthScoreGauge score={last?.score ?? null} />
               <p className="-mt-2 text-base font-bold" data-testid="sleep-band">{last && band ? `${band.label} · ${formatSleep(last.asleepMin)}` : "Hali uyqu ma’lumoti yo‘q"}</p>
               <p className="mt-1 text-xs text-primary-foreground/70">{last ? (last.source === "manual" ? "Qo‘lda kiritilgan" : "Soatdan avtomatik olingan") : "Soatni ulang yoki pastda kechagi uyquni kiriting"}</p>
@@ -186,7 +210,9 @@ export default function MobileSleepPage() {
               </section>
             )}
 
-            <Week nights={nights} />
+            <Summary nights={nights} />
+
+            <Week nights={nights} selected={last?.date} onSelect={setPicked} />
 
             <ManualEntry userId={user.id} />
 

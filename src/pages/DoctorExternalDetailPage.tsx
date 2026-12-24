@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Stethoscope, Star, MapPin, Award, Languages, ChevronLeft,
   Building2, Calendar, ShieldCheck,
+  Info,
 } from "lucide-react";
 import SocialVideoShowcase from "@/components/media/SocialVideoShowcase";
 import RecommendedAnalyses from "@/components/doctors/RecommendedAnalyses";
@@ -181,6 +182,15 @@ const DoctorExternalDetailPage = () => {
           </div>
         </div>
       </section>
+      <aside role="note" data-testid="doctor-source-notice" className="container mx-auto max-w-5xl px-4 pt-4">
+        <div className="flex items-start gap-3 rounded-2xl border border-medical-orange/40 bg-medical-orange/10 p-4 text-sm">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-medical-orange" />
+          <p className="leading-relaxed">
+            <b>Eslatma.</b> {doc.verified_at ? "Ushbu profil Med1.uz tomonidan tekshirilgan." : "Ushbu profil ochiq manbalar asosida tuzilgan ma’lumotnoma bo‘lib, shifokorning o‘zi tomonidan tasdiqlanmagan."} Ma’lumot eskirgan bo‘lishi mumkin; qabulga borishdan oldin klinika bilan aniqlashtiring. Bu sizning profilingiz bo‘lsa, uni tuzatish yoki olib tashlashni so‘rashingiz mumkin.{" "}
+            <a href="#profil-huquqlari" className="font-semibold text-primary underline">Tuzatish yoki olib tashlash</a>
+          </p>
+        </div>
+      </aside>
 
       <section className="py-8">
         <div className="container mx-auto px-4 max-w-5xl grid md:grid-cols-3 gap-6">
@@ -274,7 +284,7 @@ const DoctorExternalDetailPage = () => {
       )}
 
       <CompareBar aboveActions />
-      <div className="container mx-auto max-w-5xl px-4"><DoctorDataRights doctorId={doc.id} /></div>
+      <div id="profil-huquqlari" className="container mx-auto max-w-5xl scroll-mt-24 px-4"><DoctorDataRights doctorId={doc.id} /></div>
       <Footer />
     </div>
   );

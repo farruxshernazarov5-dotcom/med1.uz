@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { paymentGuides } from "@/data/paymentGuides";
 import { newsItems } from "@/data/news";
 import { HEALTH_TESTS } from "@/lib/healthTests";
@@ -423,6 +423,14 @@ export default function MobileNativeHome() {
   useEffect(() => { let on = true; setWeather(null); fetchHealthWeather(loc.lat, loc.lng).then((w) => on && setWeather(w)).catch(() => on && setWeather(emptyHealthWeather())); return () => { on = false; }; }, [loc.lat, loc.lng]);
   const showWeather = (metric: WeatherMetric) => { void hapticTap(); setWeatherMetric(metric); setWeatherOpen(true); };
   const kp = weather?.kp != null ? kpLevel(weather.kp) : null;
+  // News and release links open the weather sheet directly with /?open=weather or /?open=kp.
+  const [params, setParams] = useSearchParams();
+  const openParam = params.get("open");
+  useEffect(() => {
+    if (openParam !== "weather" && openParam !== "kp") return;
+    setWeatherMetric(openParam); setWeatherOpen(true);
+    setParams((prev) => { const next = new URLSearchParams(prev); next.delete("open"); return next; }, { replace: true });
+  }, [openParam, setParams]);
   const vitals = useVitals(user?.id);
   const firstName = useMemo(() => (profile?.full_name || "").trim().split(/\s+/)[0], [profile?.full_name]);
   return (

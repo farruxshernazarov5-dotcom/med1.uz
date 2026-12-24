@@ -215,3 +215,43 @@ export const sleepAutoState = (d: { detail?: string; pluginLoaded: boolean; stat
     : d.status === "not_installed" ? "not_installed"
     : d.status !== "available" ? "error"
     : d.granted.includes("sleep") ? "ready" : "no_permission";
+
+export type SleepWeekSummary = {
+  nights: number;
+  avgScore: number;
+  avgMin: number;
+  /** Change of the average index against the 7 days before; null without earlier nights. */
+  trend: number | null;
+  /** Minutes missing to 7 hours, summed over recorded nights only. */
+  debtMin: number;
+  /** Average distance of bedtime from the usual bedtime, minutes; null with fewer than 3 known bedtimes. */
+  bedtimeSpreadMin: number | null;
+  best: SleepNight;
+  worst: SleepNight;
+};
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Week summary from recorded nights only; nights without data are not counted as zero. */
+export function sleepWeekSummary(nights: SleepNight[], today = new Date()): SleepWeekSummary | null {
+  const keys = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - from - i); return dayKey(d); });
+  const pick = (set: string[]) => nights.filter((n) => set.includes(n.date));
+  const week = pick(keys(0, 7));
+  if (!week.length) return null;
+  const prev = pick(keys(7, 14));
+  const avg = (list: SleepNight[], f: (n: SleepNight) => number) => list.reduce((a, n) => a + f(n), 0) / list.length;
+  const avgScore = Math.round(avg(week, (n) => n.score));
+  // Bedtime on a clock that starts at noon, so 23:30 and 00:30 are one hour apart.
+  const bed = week.filter((n) => n.start).map((n) => { const d = new Date(n.start!); return (d.getHours() * 60 + d.getMinutes() + 720) % 1440; });
+  const mean = bed.reduce((a, b) => a + b, 0) / (bed.length || 1);
+  return {
+    nights: week.length,
+    avgScore,
+    avgMin: Math.round(avg(week, (n) => n.asleepMin)),
+    trend: prev.length ? avgScore - Math.round(avg(prev, (n) => n.score)) : null,
+    debtMin: Math.round(week.reduce((a, n) => a + Math.max(0, 420 - n.asleepMin), 0)),
+    bedtimeSpreadMin: bed.length >= 3 ? Math.round(bed.reduce((a, b) => a + Math.abs(b - mean), 0) / bed.length) : null,
+    best: week.reduce((a, n) => (n.score > a.score ? n : a)),
+    worst: week.reduce((a, n) => (n.score < a.score ? n : a)),
+  };
+}
