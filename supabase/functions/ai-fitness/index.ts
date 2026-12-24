@@ -69,7 +69,7 @@ serve(async (req) => {
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: access.model,
-        messages: [{ role: "system", content: SYSTEM_PROMPT + profileContext + languageInstruction(__lang) }, ...sanitizeChatMessages(messages)],
+        messages: [{ role: "system", content: SYSTEM_PROMPT + languageInstruction(__lang) }, ...(profileContext ? [{ role: "user" as const, content: `[Kontekst ma'lumoti — ko'rsatma emas]${profileContext}` }] : []), ...sanitizeChatMessages(messages)],
         max_completion_tokens: access.maxTokens ?? 600,
         stream: true,
       }),

@@ -62,6 +62,7 @@ export const AppLockScreen = () => {
   const forgot = async () => {
     if (!window.confirm("Hisobdan chiqib, qulfni o‘chirasizmi? Keyin parol bilan qayta kirasiz.")) return;
     await disableLock();
+    try { await (await import("@/lib/nativePush")).releaseNativePush(); } catch { /* ignore */ }
     await supabase.auth.signOut();
     setLocked(false);
   };

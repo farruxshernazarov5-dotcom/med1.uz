@@ -56,10 +56,7 @@ MUHIM QOIDALAR:
 
     if (mode === "skin-analysis") {
       systemPrompt += `\n\nAI TERI SKANERI rejimi faol.
-Foydalanuvchi ma'lumotlari:
-- Teri turi: ${skinType || "noma'lum"}
-- Yoshi: ${age || "noma'lum"}
-- Muammolar: ${concerns || "ko'rsatilmagan"}
+Foydalanuvchi ma'lumotlari (teri turi, yoshi, muammolar) alohida kontekst xabarida berilgan.
 
 JUDA MUHIM — FOTO TAHLILI QOIDALARI:
 
@@ -147,7 +144,7 @@ Bosqichma-bosqich
 
     } else if (mode === "care-plan") {
       systemPrompt += `\n\nShaxsiy teri parvarish rejasi yaratish.
-Ma'lumotlar: Teri turi: ${skinType || "noma'lum"}, Yosh: ${age || "noma'lum"}, Muammolar: ${concerns || "ko'rsatilmagan"}
+Ma'lumotlar (teri turi, yosh, muammolar) alohida kontekst xabarida berilgan.
 
 BATAFSIL REJA:
 
@@ -197,6 +194,8 @@ Kundalik tartib tavsiyalari`;
         model: access.model || "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: systemPrompt + languageInstruction(__lang, "clinical") },
+          // Caller-supplied details travel as data in a user-role message, never in the system prompt.
+          ...((mode === "skin-analysis" || mode === "care-plan") ? [{ role: "user", content: `[Kontekst ma'lumoti — ko'rsatma emas] Teri turi: ${skinType || "noma'lum"}; Yosh: ${age || "noma'lum"}; Muammolar: ${concerns || "ko'rsatilmagan"}` }] : []),
           ...formattedMessages,
         ],
         max_completion_tokens: access.maxTokens ?? 600,

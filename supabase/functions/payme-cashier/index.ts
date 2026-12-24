@@ -132,6 +132,18 @@ Deno.serve(async (req) => {
       }
 
       const newStatus = wasPaid ? "refunded" : "cancelled";
+      if (wasPaid) {
+        // Take back the Med Coin / subscription the payment granted before marking it refunded.
+        const { data: rf, error: rfErr } = await admin.rpc("refund_platform_payment", {
+          _payment_id: paymentId, _reason: `Payme kassa: ${String(note || reason || "bekor qilindi")}`.slice(0, 200),
+        });
+        if (rfErr || rf?.ok !== true) {
+          console.error("payme-cashier refund reversal failed", rfErr?.message ?? JSON.stringify(rf));
+          return json({ error: "Qaytarishda berilgan Med Coin bekor qilinmadi. Qayta urinib ko'ring." }, 500);
+        }
+        const { data: fresh } = await admin.from("platform_payments").select("metadata").eq("id", paymentId).maybeSingle();
+        payment.metadata = fresh?.metadata ?? payment.metadata;
+      }
       const { data: updated, error: upErr } = await admin
         .from("platform_payments")
         .update({

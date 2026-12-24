@@ -44,6 +44,9 @@ Deno.serve(async (req) => {
       email: userData.user.email,
     });
     if (linkErr || !link?.properties?.hashed_token) return j({ error: "link_failed" }, 500);
+    // The owner may have signed out while the code was being prepared: check again before returning it.
+    const { data: stillActive } = await admin.rpc("device_link_session_active", { _session_id: row.session_id, _user_id: row.user_id });
+    if (stillActive !== true) return j({ error: "token_expired_or_used" }, 410);
 
     return j({ email: userData.user.email, token_hash: link.properties.hashed_token });
   } catch (e: any) {

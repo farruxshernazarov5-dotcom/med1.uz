@@ -3,6 +3,7 @@ import { Activity, X, Trash2, AlertTriangle, CheckCircle2, Download, RefreshCw, 
 import { toast } from "sonner";
 import { subscribeAiDiagnostics, getAiDiagnostics, clearAiDiagnostics, type AiDiagnosticEntry } from "@/lib/aiDiagnostics";
 import { supabase } from "@/integrations/supabase/client";
+import { csvCell } from "@/lib/csvSafe";
 import { useAuth } from "@/hooks/useAuth";
 
 type Tab = "calls" | "mapping" | "health";
@@ -141,8 +142,7 @@ export default function AIDiagnosticsPanel() {
     const cols = Array.from(rows.reduce<Set<string>>((s, r) => { Object.keys(r).forEach((k) => s.add(k)); return s; }, new Set<string>()));
     const esc = (v: any) => {
       if (v === null || v === undefined) return "";
-      const s = typeof v === "object" ? JSON.stringify(v) : String(v);
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      return csvCell(typeof v === "object" ? JSON.stringify(v) : v);
     };
     return [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
   }

@@ -39,6 +39,14 @@ serve(async (req) => {
     if (!lab_result_id && !patient_id) {
       throw new Error("lab_result_id or patient_id is required");
     }
+    // The reference must be a real record ID; free text is never forwarded to patients.
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (lab_result_id != null && (typeof lab_result_id !== "string" || !UUID_RE.test(lab_result_id))) {
+      return new Response(JSON.stringify({ error: "Invalid lab_result_id" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (patient_id != null && (typeof patient_id !== "string" || !UUID_RE.test(patient_id))) {
+      return new Response(JSON.stringify({ error: "Invalid patient_id" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     // SECURITY: caller must be the patient themselves, OR an admin/clinic/diagnostics role.
     // Otherwise any authenticated user could spam fake "lab results ready" Telegram messages.
@@ -100,7 +108,6 @@ serve(async (req) => {
         if (chatId) {
           const message = `🧾 <b>ANALIZ NATIJASI TAYYOR</b>\n\n` +
             `👤 <b>Bemor:</b> ${esc(profile?.full_name || "")}\n` +
-            `🧪 <b>Analiz:</b> ${esc(lab_result_id)}\n` +
             `📅 <b>Sana:</b> ${new Date().toISOString().slice(0, 10)}\n\n` +
             `🔗 <b>Natijani ko'rish:</b> https://med1-uz.lovable.app/dashboard\n\n` +
             `⚠️ <i>Bu xabar avtomatik yuborilgan.</i>`;

@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
     for (const sub of recipients) {
       const subject = sub.subject_prefix ? `${sub.subject_prefix} ${baseSubject}` : baseSubject;
       const htmlBody = `
-        <h2>${subject}</h2>
+        <h2>${escapeHtml(subject)}</h2>
         <p><b>Message:</b> ${escapeHtml(entry.message || "")}</p>
         ${entry.endpoint ? `<p><b>Endpoint:</b> <code>${escapeHtml(entry.endpoint)}</code></p>` : ""}
         ${entry.column_name ? `<p><b>Column:</b> <code>${escapeHtml(entry.column_name)}</code></p>` : ""}

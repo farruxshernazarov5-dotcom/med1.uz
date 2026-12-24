@@ -31,6 +31,7 @@ Deno.serve(async (req) => {
   const authz = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   const srvKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
   let trusted = !!authz && !!srvKey && authz === srvKey
+  const serverCaller = trusted
   if (!trusted && authz) {
     try {
       const u = Deno.env.get('SUPABASE_URL')!
@@ -80,6 +81,8 @@ Deno.serve(async (req) => {
       })
     } else {
       // Ad-hoc send: subject + HTML composed by the calling feature.
+      // Signed-in admins may only use registered templates; raw content is server-to-server only.
+      if (!serverCaller) return json({ error: 'templateName is required' }, 400)
       const subject: string | undefined = body.subject
       const html: string | undefined =
         body.html ?? (body.data?.body ? String(body.data.body) : undefined)

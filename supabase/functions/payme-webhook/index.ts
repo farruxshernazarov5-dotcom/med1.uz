@@ -161,12 +161,21 @@ Deno.serve(async (req) => {
 
   const cancelTx = async (tx: PaymeTx, reason: number, newState: number) => {
     const cancel_time = Date.now();
+    if (newState === -2) {
+      // A refund of a paid order must also take back what the payment granted.
+      const { data: rf, error: rfErr } = await admin.rpc("refund_platform_payment", {
+        _payment_id: tx.payment_id, _reason: `Payme CancelTransaction (reason ${reason})`,
+      });
+      if (rfErr || rf?.ok !== true) {
+        console.error("payme refund reversal failed", rfErr?.message ?? JSON.stringify(rf));
+        throw new Error("refund_reversal_failed");
+      }
+    } else {
+      await admin.from("platform_payments").update({ status: "cancelled" }).eq("id", tx.payment_id);
+    }
     await admin.from("payme_transactions")
       .update({ state: newState, reason, cancel_time, updated_at: new Date().toISOString() })
       .eq("id", tx.id);
-    await admin.from("platform_payments")
-      .update({ status: newState === -2 ? "refunded" : "cancelled" })
-      .eq("id", tx.payment_id);
     return cancel_time;
   };
 

@@ -131,6 +131,7 @@ serve(async (req) => {
       .from("doctors_external")
       .select("id,slug,name,rank,photo_url,rating,reviews_count,experience,primary_specialty,primary_region,clinic_id,latitude,longitude")
       .or(orFilter)
+        .eq("is_hidden", false)
       .order("rating", { ascending: false })
       .order("reviews_count", { ascending: false })
       .limit(12);
@@ -142,6 +143,7 @@ serve(async (req) => {
         .from("doctors_external")
         .select("id,slug,name,rank,photo_url,rating,reviews_count,experience,primary_specialty,primary_region,clinic_id,latitude,longitude")
         .or(orFilter)
+        .eq("is_hidden", false)
         .order("rating", { ascending: false })
         .limit(12);
       doctors = fallback || [];

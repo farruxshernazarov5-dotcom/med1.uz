@@ -83,6 +83,13 @@ export async function initNativePush(): Promise<void> {
   return initializing;
 }
 
+/** Sign-out: stop this phone receiving the account's alerts. Call while still signed in. */
+export async function releaseNativePush(): Promise<void> {
+  if (!isNativeApp() || !token) return;
+  try { await supabase.from('push_tokens' as never).delete().eq('token', token); } catch { /* sign-out must still proceed */ }
+  setStatus('idle');
+}
+
 /** Sync the account preference without storing private notification content. */
 export async function syncPushVoice(): Promise<void> {
   if (!isNativeApp()) return;

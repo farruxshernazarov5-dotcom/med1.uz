@@ -98,6 +98,16 @@ Deno.serve(async (req) => {
 
     if (action === "status") {
       if (!clickTransId) return json({ error: "click_trans_id kerak" }, 400);
+      if (!/^\d{1,20}$/.test(clickTransId)) return json({ error: "click_trans_id noto'g'ri" }, 400);
+      // Only transactions Click has already reported to this platform may be looked up.
+      const [{ data: knownPay }, { data: knownLog }] = await Promise.all([
+        admin.from("platform_payments").select("id").eq("provider", "click")
+          .or(`provider_payment_id.eq.${clickTransId},provider_transaction_id.eq.${clickTransId}`).limit(1),
+        admin.from("click_webhook_log").select("id").eq("click_trans_id", clickTransId).limit(1),
+      ]);
+      if (!(knownPay?.length || knownLog?.length)) {
+        return json({ ok: false, code: "CLICK_TRANSACTION_UNKNOWN", error: "Bu tranzaksiya platformada qayd etilmagan." });
+      }
       const resp = await fetch(`${FISCAL_STATUS}/${clickTransId}`, {
         headers: { "Auth": auth, "Accept": "application/json" },
       });

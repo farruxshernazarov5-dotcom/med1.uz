@@ -19818,6 +19818,8 @@ export type Database = {
         }
         Returns: string
       }
+      is_active_clinic: { Args: { _id: string }; Returns: boolean }
+      is_active_diagnostics: { Args: { _id: string }; Returns: boolean }
       is_clinic_owner: { Args: { _clinic_id: string }; Returns: boolean }
       med1_ads_auction_state: {
         Args: Record<PropertyKey, never>

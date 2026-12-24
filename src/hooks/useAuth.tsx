@@ -174,6 +174,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
+    // Unregister this phone's push address first, so a signed-out device gets no private alerts.
+    try { await (await import("@/lib/nativePush")).releaseNativePush(); } catch { /* ignore */ }
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

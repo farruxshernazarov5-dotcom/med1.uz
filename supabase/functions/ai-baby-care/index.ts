@@ -66,8 +66,13 @@ serve(async (req) => {
       const age = Number(babyAgeMonths);
       if (Number.isFinite(age) && age >= 0 && age <= 60) contextMessage = `\n\nChaqaloq hozir ${Math.round(age)} oylik.`;
     }
-    const safeMode = typeof mode === "string" && /^[a-z_-]{1,30}$/i.test(mode) ? mode : "";
-    if (safeMode) contextMessage += `\nReja rejimi: ${safeMode}.`;
+    // Mode is mapped to fixed server-side text; the caller's string never reaches the prompt.
+    const MODE_NOTES: Record<string, string> = {
+      feeding: "ovqatlantirish", development: "rivojlanish", health: "sog'liq",
+      mother: "ona salomatligi", parenting: "tarbiya",
+    };
+    const __modeNote = typeof mode === "string" ? MODE_NOTES[mode] : undefined;
+    if (__modeNote) contextMessage += `\nSuhbat mavzusi: ${__modeNote}.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

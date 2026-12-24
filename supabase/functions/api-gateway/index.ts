@@ -560,7 +560,7 @@ async function dispatch(supabase: any, path: string, req: Request, requestId: st
   // ==================== Dynamic entity GETs ====================
   const clinicIdMatch = path.match(/^\/v1\/clinics\/([^/]+)$/);
   if (clinicIdMatch && req.method === "GET") {
-    const { data, error } = await supabase.from("registered_clinics").select("*").eq("id", clinicIdMatch[1]).maybeSingle();
+    const { data, error } = await supabase.from("registered_clinics").select("*").eq("id", clinicIdMatch[1]).eq("is_active", true).maybeSingle();
     if (error) return json(500, { code: "db_error", message: error.message }, requestId);
     if (!data) return json(404, { code: "not_found", message: "Clinic not found" }, requestId);
     return json(200, data, requestId);

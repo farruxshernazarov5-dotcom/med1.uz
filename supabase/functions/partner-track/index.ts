@@ -105,14 +105,14 @@ Deno.serve(async (req) => {
       // Find latest visit by session for attribution
       let visit_id: string | null = null;
       if (body.session_id) {
-        const { data: v } = await supabase
+        let vq = supabase
           .from("partner_visits")
           .select("id")
           .eq("source_slug", source_slug)
-          .eq("session_id", body.session_id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .eq("session_id", String(body.session_id).slice(0, 128));
+        // Untrusted callers may only attach a visit that is anonymous or their own.
+        if (!trusted && callerId) vq = vq.or(`user_id.is.null,user_id.eq.${callerId}`);
+        const { data: v } = await vq.order("created_at", { ascending: false }).limit(1).maybeSingle();
         visit_id = v?.id ?? null;
       }
 

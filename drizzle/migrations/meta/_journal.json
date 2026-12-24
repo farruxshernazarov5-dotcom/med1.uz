@@ -386,6 +386,13 @@
       "when": 1797736839038,
       "tag": "0054_legal_requests_and_atomic_health_import",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798099773231,
+      "tag": "0055_security_hardening_dec24",
+      "breakpoints": true
     }
   ]
 }

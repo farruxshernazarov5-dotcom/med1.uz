@@ -69,7 +69,13 @@ serve(async (req) => {
     if (Number.isInteger(__week) && __week >= 1 && __week <= 42) {
       contextMessage = `\n\nFoydalanuvchi hozir homiladorlikning ${__week}-haftasida${Number.isInteger(__tri) && __tri >= 1 && __tri <= 3 ? ` (${__tri}-trimester)` : ""}.`;
     }
-    if (typeof mode === "string" && /^[a-z_-]{1,30}$/i.test(mode)) contextMessage += `\nReja rejimi: ${mode}.`;
+    // Mode is mapped to fixed server-side text; the caller's string never reaches the prompt.
+    const MODE_NOTES: Record<string, string> = {
+      weekly: "haftalik tavsiya", symptoms: "simptomlar bo'yicha savol",
+      nutrition: "ovqatlanish", kicks: "homila harakatlari",
+    };
+    const __modeNote = typeof mode === "string" ? MODE_NOTES[mode] : undefined;
+    if (__modeNote) contextMessage += `\nSuhbat mavzusi: ${__modeNote}.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

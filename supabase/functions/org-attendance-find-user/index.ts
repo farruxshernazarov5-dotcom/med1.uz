@@ -37,7 +37,8 @@ Deno.serve(async (req) => {
       for (let page = 1; page <= 20 && results.length === 0; page++) {
         const { data: list } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         const users = list?.users || [];
-        const hit = users.find((au: any) => (au.email || "").toLowerCase() === q);
+        // Only an address whose owner proved control of the mailbox may be linked.
+        const hit = users.find((au: any) => (au.email || "").toLowerCase() === q && !!au.email_confirmed_at);
         if (hit) results.push({ user_id: hit.id, full_name: "", phone: null, email: null, found: true });
         if (users.length < 1000) break;
       }
