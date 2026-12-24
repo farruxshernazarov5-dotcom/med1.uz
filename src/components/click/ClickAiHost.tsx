@@ -28,7 +28,6 @@ const pages: Record<string, LazyExoticComponent<ComponentType>> = {
   'ai-oncology': lazy(() => import('@/pages/AIOncologyPage')),
   'ai-diabetes': lazy(() => import('@/pages/AIDiabetesPage')),
 };
-const AIServiceHelpButton = lazy(() => import('@/components/AIServiceHelpButton'));
 /** Open to everyone on the website too; every other AI tool costs money per request and needs an account. */
 const OPEN_SERVICES = new Set(['symptom-checker']);
 export const CLICK_AI_PAGE_IDS = Object.keys(pages);
@@ -42,6 +41,5 @@ export default function ClickAiHost({ id, gate }: { id: string; gate: JSX.Elemen
   if (!user && !OPEN_SERVICES.has(id)) return loading ? <ShellLoader /> : gate;
   return <Suspense fallback={<ShellLoader />}>
     <Page />
-    <AIServiceHelpButton serviceId={id} />
   </Suspense>;
 }

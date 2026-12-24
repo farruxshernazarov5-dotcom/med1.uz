@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Star, Stethoscope, ArrowRight } from "lucide-react";
 import DoctorAvatar from "@/components/doctors/DoctorAvatar";
+import { useInClickShell } from "@/lib/clickShellContext";
 
 interface Props {
   /** Russian specialty label as stored in doctors_external.primary_specialty */
@@ -19,8 +20,11 @@ interface Props {
  */
 export default function DoctorRecommendations({ specialty, region, limit = 4, title = "Tavsiya etiladigan shifokorlar" }: Props) {
   const [docs, setDocs] = useState<any[]>([]);
+  // Click MiniApp offers AI services only, no doctor directory.
+  const inClick = useInClickShell();
 
   useEffect(() => {
+    if (inClick) return;
     let cancelled = false;
     (async () => {
       let q = supabase.from("doctors_external")
@@ -39,7 +43,7 @@ export default function DoctorRecommendations({ specialty, region, limit = 4, ti
     return () => { cancelled = true; };
   }, [JSON.stringify(specialty), region, limit]);
 
-  if (docs.length === 0) return null;
+  if (inClick || docs.length === 0) return null;
 
   return (
     <div className="bg-card rounded-2xl border p-5 mt-6">

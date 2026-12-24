@@ -5,7 +5,7 @@ import { MOBILE_AI_SERVICES } from '@/data/mobileAiCatalog';
 describe('Click shell screens', () => {
   it('opens only catalogue services and fixed shell screens', () => {
     expect(clickShellScreen('').kind).toBe('catalog');
-    for (const kind of ['help', 'test', 'refund', 'appointments', 'profile'] as const) expect(clickShellScreen(kind).kind).toBe(kind);
+    for (const kind of ['help', 'test', 'refund', 'appointments', 'profile', 'coins'] as const) expect(clickShellScreen(kind).kind).toBe(kind);
     expect(clickShellScreen('legal')).toEqual({ kind: 'legal', doc: null });
     expect(clickShellScreen('legal/privacy')).toEqual({ kind: 'legal', doc: 'privacy' });
     expect(clickShellScreen('ai/ai-doctor-chat')).toMatchObject({ kind: 'service', service: { id: 'ai-doctor-chat' } });
@@ -31,7 +31,7 @@ describe('Click shell containment', () => {
     expect(clickShellTarget('/mobile-appointments')).toBe('/click/appointments');
     expect(clickShellTarget('/terms')).toBe('/click/legal/terms');
     expect(clickShellTarget('/auth')).toBe('/click');
-    expect(clickShellTarget('/ai-subscription')).toBe('/click/help');
+    for (const path of ['/ai-subscription', '/ai-payment', '/pricing']) expect(clickShellTarget(path)).toBe('/click/coins');
     for (const path of ['/doctors', '/news', '/dashboard/patient', '/admin', '/med1-top']) expect(clickShellTarget(path)).toBeNull();
   });
 });

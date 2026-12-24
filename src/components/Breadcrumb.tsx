@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ChevronRight, Home } from "lucide-react";
+import { useInClickShell } from "@/lib/clickShellContext";
 
 export interface BreadcrumbItem {
   label: string;
@@ -11,6 +12,8 @@ interface BreadcrumbProps {
 }
 
 const Breadcrumb = ({ items }: BreadcrumbProps) => {
+  // The Click shell has its own back button; website trails point outside it.
+  if (useInClickShell()) return null;
   return (
     <nav aria-label="Breadcrumb" className="mb-6">
       <ol className="flex items-center flex-wrap gap-1 text-sm" itemScope itemType="https://schema.org/BreadcrumbList">

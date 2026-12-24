@@ -19,12 +19,15 @@ type Props = {
   service: MobileServiceItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Show on wide screens too, as a phone-width panel (Click shell). */
+  anyViewport?: boolean;
 };
 
-export const MobileServiceDetail = ({ service, open, onOpenChange }: Props) => {
+export const MobileServiceDetail = ({ service, open, onOpenChange, anyViewport = false }: Props) => {
   const navigate = useNavigate();
   const [frame, setFrame] = useState(0);
-  const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia("(max-width: 1023px)").matches);
+  const [narrow, setMobileViewport] = useState(() => window.matchMedia("(max-width: 1023px)").matches);
+  const mobileViewport = narrow || anyViewport;
   const frames = useMemo(() => service?.story?.frames.length ? service.story.frames : [service?.image].filter((image): image is string => Boolean(image)), [service]);
 
   useEffect(() => {
@@ -55,7 +58,7 @@ export const MobileServiceDetail = ({ service, open, onOpenChange }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="fixed inset-0 left-0 top-0 z-[80] block h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 overflow-hidden border-0 bg-background p-0 text-foreground shadow-none sm:rounded-none lg:hidden [&>button]:hidden" aria-describedby="service-detail-description">
+      <DialogContent className={`fixed inset-0 left-0 top-0 z-[80] block h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 overflow-hidden border-0 bg-background p-0 text-foreground shadow-none sm:rounded-none ${anyViewport ? "lg:inset-x-auto lg:left-1/2 lg:top-4 lg:h-[calc(100dvh-2rem)] lg:w-[26rem] lg:-translate-x-1/2 lg:rounded-2xl" : "lg:hidden"} [&>button]:hidden`} aria-describedby="service-detail-description">
         <div className="absolute inset-0" aria-hidden="true">
           {frames.map((image, index) => (
             <img key={image} src={image} alt="" width={768} height={1280} loading={index === 0 ? "eager" : "lazy"} decoding="async" className={`mobile-visual-frame absolute inset-0 h-full w-full object-cover ${frame === index ? "is-active" : ""}`} />

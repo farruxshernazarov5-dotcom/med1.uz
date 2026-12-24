@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Brain, CalendarCheck, CircleHelp, FlaskConical, LayoutGrid, Moon, Search, ShieldCheck, Sparkles, Sun, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Brain, Coins, CalendarCheck, CircleHelp, FlaskConical, LayoutGrid, Moon, Search, ShieldCheck, Sparkles, Sun, UserRound } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { consumeClickEntry, getClickMiniAppState, subscribeClickMiniApp } from '@/lib/clickMiniApp';
+import { consumeClickEntry, getClickMiniAppState, returnToClick, subscribeClickMiniApp } from '@/lib/clickMiniApp';
+import { AI_SERVICE_TARIFFS } from '@/data/aiTariffs';
 import { CLICK_TEST_SERVICE, clickShellScreen } from '@/lib/clickShell';
 import { ClickContainment, setClickShellMounted } from '@/lib/clickShellContext';
 import { MOBILE_AI_SERVICES } from '@/data/mobileAiCatalog';
@@ -21,6 +22,9 @@ const ClickTestPayment = lazy(() => import('@/components/click/ClickPayments').t
 const ClickRefund = lazy(() => import('@/components/click/ClickPayments').then(m => ({ default: m.ClickRefund })));
 const ClickHelp = lazy(() => import('@/components/click/ClickInfoScreens').then(m => ({ default: m.ClickHelp })));
 const ClickLegal = lazy(() => import('@/components/click/ClickInfoScreens').then(m => ({ default: m.ClickLegal })));
+const ClickCoins = lazy(() => import('@/components/click/ClickCoins'));
+const ClickCoinChip = lazy(() => import('@/components/click/ClickCoins').then(m => ({ default: m.ClickCoinChip })));
+const AIServiceHelpButton = lazy(() => import('@/components/AIServiceHelpButton'));
 const MobileProfilePage = lazy(() => import('@/pages/MobileProfilePage'));
 const MobileAppointmentsPage = lazy(() => import('@/pages/MobileAppointmentsPage'));
 
@@ -29,6 +33,9 @@ const groups = [
   { id: 'special', title: 'Ixtisoslashgan' }, { id: 'radiology', title: 'Radiologiya' },
 ] as const;
 const palette = ['linear-gradient(135deg,#3465ed,#6245d9)', 'linear-gradient(135deg,#0e8b9c,#145f86)', 'linear-gradient(135deg,#9b51b9,#5942bb)'];
+const tariffCost = Object.fromEntries(AI_SERVICE_TARIFFS.map(item => [item.id, item.creditCost])) as Record<string, number | undefined>;
+/** Radiology modules are priced under an `ai-` prefixed tariff ID. */
+const coinCost = Object.fromEntries(MOBILE_AI_SERVICES.map(item => [item.id, tariffCost[item.id] ?? tariffCost[`ai-${item.id}`]])) as Record<string, number | undefined>;
 const tabs = [
   { to: '/click', label: 'Xizmatlar', icon: LayoutGrid, kind: 'catalog' },
   { to: '/click/appointments', label: 'Qabullar', icon: CalendarCheck, kind: 'appointments' },
@@ -95,7 +102,7 @@ export default function ClickMiniAppPage() {
     && `${item.title} ${item.description}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   // Embedded pages bring their own width and header row; shell screens use the narrow column.
   const embedded = screen.kind === 'service' || screen.kind === 'profile' || screen.kind === 'appointments' || (screen.kind === 'legal' && !!screen.doc);
-  const title = screen.kind === 'service' ? screen.service.title : screen.kind === 'legal' ? 'Hujjatlar' : screen.kind === 'test' ? 'Sinov to‘lovi' : screen.kind === 'refund' ? 'Pulni qaytarish' : '';
+  const title = screen.kind === 'service' ? screen.service.title : screen.kind === 'legal' ? 'Hujjatlar' : screen.kind === 'test' ? 'Sinov to‘lovi' : screen.kind === 'refund' ? 'Pulni qaytarish' : screen.kind === 'coins' ? 'Med Coin' : '';
 
   return <ClickContainment>
     <main style={theme as CSSProperties} className={`min-h-screen bg-background text-foreground ${screen.kind === 'service' ? 'pb-6' : 'pb-28'}`}>
@@ -104,10 +111,13 @@ export default function ClickMiniAppPage() {
       {/* Profile and appointments bring their own title bar with a back button. */}
       {screen.kind !== 'profile' && screen.kind !== 'appointments' && <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
-          {screen.kind === 'catalog' ? <Link to="/click" aria-label="Click AI katalogi" className="mr-auto"><img src={partnershipLogo} alt="Click × MED ALL" width={700} height={90} className="w-44 max-w-full rounded-lg bg-white p-1.5 sm:w-56" fetchPriority="high" /></Link>
-            : <><Button variant="ghost" size="icon" aria-label="Orqaga" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/click'))}><ArrowLeft className="h-5 w-5" /></Button><p className="mr-auto min-w-0 truncate text-sm font-semibold">{title}</p></>}
+          {screen.kind === 'catalog' ? <><Button variant="outline" size="sm" className="shrink-0 rounded-full" aria-label="Click ilovasiga qaytish" onClick={returnToClick}><ArrowLeft className="h-4 w-4" />Click</Button><Link to="/click" aria-label="Click AI katalogi" className="mr-auto min-w-0"><img src={partnershipLogo} alt="Click × MED ALL" width={700} height={90} className="w-36 max-w-full rounded-lg bg-white p-1.5 sm:w-56" fetchPriority="high" /></Link></>
+            : <><Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/click'))}><ArrowLeft className="h-4 w-4" />Orqaga</Button><p className="mr-auto min-w-0 truncate text-sm font-semibold">{title}</p></>}
           <Button variant="ghost" size="icon" aria-label={dark ? 'Kunduzgi rejim' : 'Tungi rejim'} onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</Button>
-          {screen.kind !== 'help' && <Button asChild variant="ghost" size="icon"><Link to="/click/help" aria-label="MiniApp yordami"><CircleHelp className="h-5 w-5" /></Link></Button>}
+          {user && screen.kind !== 'coins' && <Suspense fallback={null}><ClickCoinChip /></Suspense>}
+          {/* Mounted after the onboarding, so its first-visit explainer never opens on top of the terms step. */}
+          {screen.kind === 'service' ? !(mustAccept || replay) && <Suspense fallback={null}><AIServiceHelpButton header serviceId={screen.service.id} /></Suspense>
+            : screen.kind !== 'help' && <Button asChild variant="ghost" size="icon"><Link to="/click/help" aria-label="MiniApp yordami"><CircleHelp className="h-5 w-5" /></Link></Button>}
         </div>
       </header>}
       <div className={embedded ? '' : 'mx-auto max-w-3xl px-4 pt-4 sm:px-6'}>
@@ -119,20 +129,22 @@ export default function ClickMiniAppPage() {
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Salomatlik uchun<br />aqlli yordam.</h1>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">Kerakli AI xizmatini tanlang — hammasi shu MiniApp ichida ishlaydi.</p>
             </section>
+            <Link to="/click/coins" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-400/15 to-card p-4"><span className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white"><Coins className="h-5 w-5" /></span><span><span className="block text-sm font-semibold">Med Coin</span><span className="mt-0.5 block text-xs text-muted-foreground">AI xizmatlari Med Coin bilan ishlaydi · balans va paketlar</span></span></span><ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link>
             <div className="relative my-5"><Search className="absolute left-4 top-4 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={e => setParams(prev => { prev.set('q', e.target.value); return prev; }, { replace: true })} aria-label="AI xizmatini qidirish" placeholder="AI xizmatini qidirish" className="h-12 rounded-2xl border-border bg-card pl-11" /></div>
             <nav aria-label="AI xizmat toifalari" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">{groups.map((item, index) => <Button key={item.id} variant="ghost" aria-pressed={group === item.id} onClick={() => setParams(prev => { prev.set('group', item.id); return prev; }, { replace: true })} style={group === item.id ? { background: palette[index % palette.length], color: 'white' } : {}} className="h-11 rounded-xl border border-border bg-card text-xs">{item.title}</Button>)}</nav>
             <section aria-label="AI xizmatlari" className="grid grid-cols-2 gap-3 sm:grid-cols-3">{services.map(({ id, title: name, description, icon: Icon }, index) => <Link key={id} to={`/click/ai/${id}`} className="group overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-transform motion-safe:hover:-translate-y-1">
-              <div className="relative aspect-[3/2] overflow-hidden"><img src={AI_SERVICE_COVERS[id]} alt="" width={768} height={512} loading="lazy" decoding="async" className="h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" /><span style={{ background: palette[index % palette.length] }} className="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-lg"><Icon className="h-5 w-5" /></span></div>
+              <div className="relative aspect-[3/2] overflow-hidden"><img src={AI_SERVICE_COVERS[id]} alt="" width={768} height={512} loading="lazy" decoding="async" className="h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" /><span style={{ background: palette[index % palette.length] }} className="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-lg"><Icon className="h-5 w-5" /></span>{coinCost[id] != null && <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-sm"><Coins className="h-3 w-3 text-amber-300" />{coinCost[id]}</span>}</div>
               <div className="p-3 sm:p-4"><h2 className="text-sm font-semibold leading-snug">{name}</h2><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{description}</p><span className="mt-3 flex items-center gap-1 text-xs font-medium text-primary">Ochish<ArrowUpRight className="h-3 w-3" /></span></div>
             </Link>)}</section>
             {!services.length && <p role="status" className="py-8 text-center text-muted-foreground">AI xizmati topilmadi. Boshqa so‘z yozing.</p>}
             <Link to="/click/test" className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/15 to-ai-purple/15 p-5"><span className="flex items-center gap-3"><FlaskConical className="h-5 w-5 shrink-0 text-primary" /><span><span className="block text-sm font-semibold">{CLICK_TEST_SERVICE.title}</span><span className="mt-1 block text-xs text-muted-foreground">To‘lov va qaytarishni sinash · pul yechilmaydi</span></span></span><span className="shrink-0 text-sm font-semibold">1 000 so‘m</span></Link>
             <p className="mt-6 text-xs leading-relaxed text-muted-foreground">AI tavsiyalari shifokor tashxisi o‘rnini bosmaydi. Shoshilinch holatda 103 ga qo‘ng‘iroq qiling. <Link to="/click/legal" className="underline">Yuridik hujjatlar</Link></p>
-          </> : screen.kind === 'service' ? <ClickAiHost id={screen.service.id} gate={<div className="px-4 pt-6">{gate}</div>} />
+          </> : screen.kind === 'service' ? (mustAccept ? <ShellLoader /> : <ClickAiHost id={screen.service.id} gate={<div className="px-4 pt-6">{gate}</div>} />)
             : screen.kind === 'profile' ? account(<MobileProfilePage click />)
             : screen.kind === 'appointments' ? account(<MobileAppointmentsPage click />)
             : screen.kind === 'test' ? account(<ClickTestPayment />)
             : screen.kind === 'refund' ? account(<ClickRefund />)
+            : screen.kind === 'coins' ? account(<ClickCoins />)
             : screen.kind === 'legal' ? <ClickLegal doc={screen.doc} />
             : <ClickHelp onReplay={() => setReplay(true)} />}
         </Suspense>

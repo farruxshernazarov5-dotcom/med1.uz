@@ -15,7 +15,7 @@ export const isClickPath = (pathname: string) => /^\/+click(\/|$)/i.test(pathnam
 export function clickShellScreen(rawPath: string) {
   const path = rawPath.replace(/\/+$/, '');
   if (path === '') return { kind: 'catalog' } as const;
-  if (path === 'help' || path === 'test' || path === 'refund' || path === 'appointments' || path === 'profile') return { kind: path } as const;
+  if (path === 'help' || path === 'test' || path === 'refund' || path === 'appointments' || path === 'profile' || path === 'coins') return { kind: path } as const;
   if (path === 'legal') return { kind: 'legal', doc: null } as const;
   const doc = CLICK_LEGAL_DOCS.find(item => path === `legal/${item.id}`);
   if (doc) return { kind: 'legal', doc: doc.id } as const;
@@ -28,7 +28,7 @@ const SHELL_ALIASES: Record<string, string> = {
   '/': '/click', '/ai-services': '/click', '/auth': '/click',
   '/terms': '/click/legal/terms', '/privacy': '/click/legal/privacy', '/disclaimer': '/click/legal/disclaimer', '/legal': '/click/legal',
   '/mobile-profile': '/click/profile', '/mobile-appointments': '/click/appointments',
-  '/ai-subscription': '/click/help', '/ai-payment': '/click/help',
+  '/ai-subscription': '/click/coins', '/ai-payment': '/click/coins', '/pricing': '/click/coins',
 };
 
 /** Where a website path requested from inside the shell opens; null means it is not offered in Click. */

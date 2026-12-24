@@ -122,3 +122,11 @@ Run `bunx vitest run src/lib/clickMiniApp.test.ts`. Browser checks should cover 
 ### Acceptance checks completed in this stage
 
 Automated tests cover catalogue-ID allowlisting, rejected website/external paths and the 1 000 UZS constant. Browser checks cover desktop/mobile catalogue, internal details/help/back navigation, inactive Click-only test payment and old Click cabinet redirects. These checks do not prove a real Click session, money movement or refund; those require the deployment inputs above and a real Click launch.
+
+
+## Med Coin, help and navigation inside the shell (2026-12-24)
+
+- `/click/coins` (`ClickCoins`) shows the Med Coin balance, per-request costs and the active `payment_packages`; purchase calls `click-create-invoice` with `channel: "miniapp"` and `package_code`, so it returns 503 until the MiniApp Service ID is configured. `/ai-subscription`, `/ai-payment` and `/pricing` links open this screen.
+- Each AI screen's title bar holds the photo explainer (`AIServiceHelpButton header`), shown at every width and auto-played once per service after onboarding.
+- `DoctorRecommendations` and `Breadcrumb` render nothing inside the shell.
+- The catalogue title bar has a `Click` button calling `returnToClick()` (SDK `close`).
