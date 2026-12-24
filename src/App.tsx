@@ -189,6 +189,7 @@ const MobileShellOutsideClick = () => {
 
 const WebsiteExtrasOutsideClick = () => {
   const { pathname } = useLocation();
+  if (pathname === '/click' || pathname.startsWith('/click/')) return null;
   if (inClickSession(pathname)) return <Suspense fallback={null}><BusinessEdgeTab/><AIServiceHelpButton/></Suspense>;
   // Native already has its own AI/navigation shell; do not mount duplicate web overlays.
   if (isNativeApp()) return <Suspense fallback={null}><BusinessEdgeTab/><AIServiceHelpButton/><HambiReturnButton/></Suspense>;
@@ -198,6 +199,12 @@ const WebsiteExtrasOutsideClick = () => {
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[60vh]"><ServiceProcessing /></div>
 );
+
+// Only the isolated Click namespace omits website controllers and overlays.
+const WebsiteOnly = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
+  return pathname === '/click' || pathname.startsWith('/click/') ? null : <>{children}</>;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -209,22 +216,18 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <CreditProvider>
-          <SubdomainRouter />
-          <ReferralCapture />
+          <WebsiteOnly><SubdomainRouter /><ReferralCapture /></WebsiteOnly>
           <MobileShellOutsideClick />
           <WebsiteExtrasOutsideClick />
-          <CookieConsent />
-          <ClickExperience />
+          <WebsiteOnly><CookieConsent /><ClickExperience />
           <Suspense fallback={null}><NotificationVoiceListener /></Suspense>
-          <Suspense fallback={null}><PlatformStatusExperience /></Suspense>
+          <Suspense fallback={null}><PlatformStatusExperience /></Suspense></WebsiteOnly>
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <ClickMiniAppReady />
               <AppLockGate><Routes>
                 <Route path="/" element={<Index />} />
-                <Route path="/click" element={<ClickMiniAppPage />} />
-                <Route path="/click/profile" element={<MobileProfilePage click />} />
-                <Route path="/click/appointments" element={<MobileAppointmentsPage click />} />
+                <Route path="/click/*" element={<ClickMiniAppPage />} />
                 <Route path="/reels" element={<ReelsPage />} />
                 <Route path="/api-docs" element={<ApiDocsPage />} />
                 <Route path="/api-docs/*" element={<ApiDocsPage />} />

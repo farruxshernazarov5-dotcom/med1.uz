@@ -498,3 +498,10 @@
 ## 2026-12-24 — Shifokor sahifalari qidiruvda
 - [x] Barcha ochiq shifokor sahifalari Google/Yandex’da ko‘rinadi; faqat olib tashlangan profil «topilmadi» sifatida yashirin (brauzerda tekshirildi)
 - [ ] Saytni qayta nashr qilish — foydalanuvchi Publish bosishi kerak
+
+## 2026-12-24 — Click yopiq MiniApp, 1-bosqich
+- [x] Yengil premium AI katalogi va /click ichidagi navigatsiya; sayt qatlamlarini chiqarish
+- [x] Click get-user tekshiruvi va xavfsiz hosting handoff hujjati
+- [x] 1 000 so‘m test xizmat ko‘rinishi va refund tartibi; autentifikatsiya tayyor bo‘lmaguncha to‘lov yopiq
+- [x] Testlar, mobil/desktop brauzer va asosiy sayt regressiyasi
+- [ ] Jonli Click identifikatsiyasi/to‘lov — MiniApp API key, request-aware hosting, Click MiniApp ID va tasdiqlangan hisob bog‘lanishi kerak

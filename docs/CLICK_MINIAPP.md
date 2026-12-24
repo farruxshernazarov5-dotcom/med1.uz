@@ -1,6 +1,6 @@
 # Med1.uz — Click MiniApp readiness
 
-Official references (checked 2026-10-23):
+Official references (rechecked 2026-12-24):
 - https://one-platform.click.uz/merchant-docs/reference#frontend/description/introduction
 - https://one-platform.click.uz/merchant-docs-frontend-json
 - https://one-platform.click.uz/merchant-docs-sdk-json
@@ -8,11 +8,13 @@ Official references (checked 2026-10-23):
 
 ## Implemented
 
-Click visitors retain the existing Med1 authentication and profile menus. A signed-in visitor to `/click` opens `/mobile-profile`; `?view=requests` opens owner-scoped support requests. A persistent Click navigation control uses the official SDK `close()` after handshake and `https://my.click.uz` only as a browser fallback.
+The `/click/*` namespace now has a closed, lightweight first-stage AI catalogue. It has no website header/footer, Business menu, account menu, advertisements, cookie banner, external links or website routes. Catalogue cards open `/click/ai/<catalogue-id>`; `/click/test` and `/click/help` stay inside the shell. Old `/click/profile` and `/click/appointments` entries return to the catalogue. Routes outside `/click` keep their existing behavior.
 
-`/admin/partners/click` reads real Click-only attribution plus `click_partner_requests`, with administrator-only responses and export. Client SDK reports are explicitly unverified; the QR redemption trigger records a server-confirmed token claim, not Click identity or completed phone sign-in. QR tokens and Click web-session values are never included in reports. Anonymous callers cannot create requests, and users cannot read another account's requests or forge server-confirmed reports.
+This first stage deliberately does not execute AI requests or take payments. There are no Google/Microsoft/email/phone sign-in controls. A Med1 browser login is never treated as Click identity. The test service is visibly priced at **1 000 UZS** and marked inactive; pressing a disabled button cannot create an invoice. Existing website billing and Prepare/Complete callbacks are unchanged.
 
-The entry page is `https://med1.uz/click`: real doctor, clinic, diagnostics, AI, appointment and profile routes plus smart search. It is usable in a normal browser; only the native SDK handshake shows connected Click status. It does not authenticate a Click session as a Med1 user or treat payment-return query values as proof of payment. Register this entry URL with Click. Actual MiniApp payments still require the hosting handoff and dedicated billing credentials below.
+`click-miniapp-identity` validates a UUID bearer session and calls `GET https://one-platform.click.uz/merchant/v1/get-user` server-side with `X-Click-Web-Session` and `X-Miniapp-Api-Key`. It returns only `{ verified: true }`, never the Click profile, phone, account IDs or a Med1 login token. All responses use `private, no-store`; no upstream payloads or session values are logged. The dedicated `CLICK_MINIAPP_API_KEY` is not currently configured. Billing secret keys are NOT this API key.
+
+`/admin/partners/click` is unchanged; its existing attribution and requests are not proof of Click identity.
 
 The deferred CDN script in `index.html` exposes `window.ClickSDK`. A single native-host handshake runs through `init()`; `ready()` runs after React commits its first screen. The site's existing login is unchanged. Loading the SDK in a normal browser does not activate MiniApp mode: the native Android/iOS transport and successful handshake are required.
 
@@ -32,7 +34,7 @@ When launching behind a request-aware hosting layer/reverse proxy, insert these 
 <meta name="click-miniapp-service-id" content="DEDICATED_MINIAPP_SERVICE_ID">
 ```
 
-The placeholders above describe deployment inputs, not credentials to commit. Allow only a UUID for the session, `light`/`dark` for theme, and digits for Service ID; HTML-escape all inserted values. Responses containing sessions must use `Cache-Control: private, no-store` and bypass shared CDN caches. Do not insert Click API keys, merchant secret keys or user profiles into HTML. Session verification/Click auto-login is outside this preparation and requires a guarded server-side integration.
+The placeholders above describe deployment inputs, not credentials to commit. Allow only a UUID for the session, `light`/`dark` for theme, and digits for Service ID; HTML-escape all inserted values. Responses containing sessions must use `Cache-Control: private, no-store` and bypass shared CDN caches. Do not insert Click API keys, merchant secret keys or user profiles into HTML. The shell can now request server-side session verification. Auto-login/account binding and payment authorization remain a separate guarded integration; verification alone must not grant access to a Med1 account.
 
 ## MiniApp billing (implemented 2026-12-11)
 
@@ -60,8 +62,44 @@ https://my.click.uz/services/pay/?service_id=...&merchant_id=...&amount=...&tran
 https://my.click.uz/app/webView?auth=true&hide_cross=false&show_header=true&url=ENCODED_MED1_URL
 ```
 
-The inner `url` is last and includes an encoded trailing `transaction_id=`; existing Med1 return queries are preserved. `show_header=true` retains the Click top bar. Click may add `mid` itself; no guessed MiniApp ID is committed. The transaction ID received on return is informational only, not proof of payment.
+The inner `url` is last and includes an encoded trailing `transaction_id=`; existing Med1 return queries are preserved. `show_header=true` retains the Click top bar. Updated official documentation requires the registered MiniApp `mid` explicitly and says the platform will not add it. The existing legacy adapter has no `mid`; do NOT enable first-stage payments until a Click-only adapter includes the issued MiniApp ID and launch-matching `hide_cross`, `auth`, and `show_header`. No guessed MiniApp ID is committed. The transaction ID received on return is informational only, not proof of payment.
 
 ## Verification
 
 Run `bunx vitest run src/lib/clickMiniApp.test.ts`. Browser checks should cover a normal page, successful Android/iOS handshake, ready after render, failed handshake, dark/light host themes and encoded payment return. Browser bridge mocks test the contract, not real Click hosting/session forwarding or actual money movement. Those require the registered MiniApp, dedicated credentials and real-device launch.
+
+## Stage-one hosting and authorization handoff (2026-12-24)
+
+### Required deployment inputs
+
+- Register a dedicated HTTPS `/click` entry behind a request-aware VDS/reverse-proxy handler; keep all other paths on their existing hosting unchanged. A static redirect to the SPA cannot transfer launch headers.
+- Obtain the MiniApp **API key** from Click One and save it privately as `CLICK_MINIAPP_API_KEY` in Project Settings → Secrets. This is distinct from `CLICK_MINIAPP_SECRET_KEY` used for billing signatures.
+- Obtain the actual MiniApp ID (`mid`) and launch flags from Click. MiniApp Service ID and Merchant ID are separate identifiers.
+
+### Request-aware handler contract
+
+1. Only process GET HTML requests under `/click` or `/click/`. Read the initial `web-session` header; support `X-Click-Web-Session` only if agreed with Click. Reject conflicting values. Do not take the session from a query string, client account ID or existing Med1 cookie.
+2. Accept one UUID and one allowlisted theme (`light`/`dark`); validate the dedicated numeric Service ID from deployment configuration, not caller input. Strip any pre-existing Click meta tags from the upstream SPA HTML, then insert the three documented meta tags with HTML escaping. Missing/invalid session means no session tag: the shell remains in a non-paying state.
+3. Serve the same hashed Vite assets, rewriting ONLY the HTML for the Click namespace. Set `Cache-Control: private, no-store`, bypass all shared caches for that HTML, never cache a response under a session-insensitive key, and exclude bearer headers from access/APM/error logs. Use HTTPS and a restrictive referrer policy. Do not copy private keys or the user profile into HTML.
+4. The shell passes the in-memory session to `click-miniapp-identity`; that function verifies it directly with Click. Verification failure/expiry never falls back to website login. Click docs state a 30-minute session life; a 401 tells the user to reopen Click.
+5. Before paid execution, implement a separate server-owned Click-client-ID → dedicated patient principal binding, with database uniqueness and no phone-only automatic linking to existing professional accounts. Existing account linking requires an independently proven Med1 session and explicit consent. Store no raw web-session. Issue a short-lived, audience-bound authorization only after live verification; keep this separate from ordinary website sign-in.
+
+### Paid test-service handoff (not enabled)
+
+- Add a server-owned catalogue record for `click-test` with amount **1000 UZS**; the client sends the service code, not an authoritative amount. No production order was created in this stage.
+- The verified Click principal must authorize an existing server-owned invoice, using the dedicated MiniApp credentials and the existing signature-checked `click-prepare`/`click-complete` chain. Never call the current Med1-JWT invoice creator with a Click session or anonymous key as a substitute.
+- Any shared `click-create-invoice` extension must be explicitly MiniApp-only and continue enforcing unchanged website pricing, consent and contract rules. Retry must reuse one pending invoice for the same owner/service/channel.
+- Return into `/click/test` with an opaque payment UUID, an explicitly issued `mid`, and launch-matching flags. Keep the inner URL last and doubly encode it as documented. Read payment state server-side for the verified owner; query parameters and SDK handshake are not settlement proof.
+- Exercise one real **1 000 UZS** payment only after Click activates the dedicated service, static-IP allowlisting and fiscalization. Click docs do not supply sandbox billing IDs; do not silently use website service IDs.
+
+### Technical-failure refund procedure
+
+1. Reconcile the server invoice and signed Complete callback; distinguish unpaid/pending from genuinely paid. A timeout or return URL never triggers a refund by itself.
+2. If paid but fulfilment failed, record an owner-scoped support case with the payment UUID and a fixed technical-failure reason; do not expose other users' payments or ask for card numbers/session tokens.
+3. An authorized operator checks the transaction in Click Merchant/Click Business and requests cancellation/refund there (supported by the official frontend documentation). This stage has no invented refund API and does not mark a payment refunded locally before provider confirmation.
+4. Reconcile the provider-confirmed reversal through the existing guarded refund/ledger flow, revoke any granted benefit once, and send the existing payment-status notification. Make repeated callbacks/actions idempotent; retain a minimal audit of payment ID, status, timestamp and operator, not keys or raw Click profiles.
+5. Test paid→failed→provider-refunded and repeated reversal before enabling the paid test button. Until verified, show a pending support state rather than claiming instant/automatic refund or a guaranteed timeframe.
+
+### Acceptance checks completed in this stage
+
+Automated tests cover catalogue-ID allowlisting, rejected website/external paths and the 1 000 UZS constant. Browser checks cover desktop/mobile catalogue, internal details/help/back navigation, inactive Click-only test payment and old Click cabinet redirects. These checks do not prove a real Click session, money movement or refund; those require the deployment inputs above and a real Click launch.
