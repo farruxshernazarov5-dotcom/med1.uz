@@ -109,7 +109,7 @@
 
 ## 13. Radiologiya AI va ixtisoslashgan tasvir xizmatlari
 13.1. Ushbu guruhga Radiologiya AI, Pulmonologiya (ko‘krak rentgeni va KT), Miya (MRT/KT), Suyak-skelet, Ko‘krak KT, Mammografiya, Qorin bo‘shlig‘i va Umurtqa xizmatlari kiradi.
-13.2. Bu xizmatlar foydalanuvchi yuklagan tasvir yoki uning suratidagi ko‘zga tashlanadigan xususiyatlarni tavsiflaydi. Ular tibbiy buyum sifatida ro‘yxatdan o‘tmagan va diagnostika vositasi emas.
+13.2. Bu xizmatlar foydalanuvchi yuklagan tasvir yoki uning suratidagi ko‘zga tashlanadigan xususiyatlarni tavsiflaydi. Bu tavsif tibbiy buyumning ro‘yxatdan o‘tish maqomini tasdiqlamaydi va rasmiy diagnostika xulosasi hisoblanmaydi.
 13.3. Radiolog shifokor asl tadqiqotning barcha kesimlarini maxsus monitor va dasturda, bemorning shikoyatlari hamda avvalgi tasvirlari bilan solishtirib ko‘radi. AI esa odatda bitta yoki bir nechta siqilgan suratni ko‘radi — bu tubdan boshqa sharoit.
 13.4. Telefon bilan ekrandan yoki plyonkadan olingan surat sifati pasayadi: yaltirash, soya, burchak buzilishi, past aniqlik mayda o‘zgarishlarni yashiradi yoki soxta «topilma»lar hosil qiladi.
 13.5. AI mavjud patologiyani o‘tkazib yuborishi (soxta manfiy natija) yoki sog‘lom to‘qimani patologiya deb baholashi (soxta musbat natija) mumkin. Ikkala xato ham jiddiy oqibatlarga olib kelishi mumkin.
@@ -194,7 +194,7 @@
 23.5. Kiritilgan qand ko‘rsatkichlari bo‘yicha AI izohi o‘lchov vaqti, ovqatlanish, dori va glyukometr aniqligini to‘liq hisobga olmasligi mumkin.
 
 ## 24. Vital ko‘rsatkichlar
-24.1. Xizmat telefon kamerasi yordamida puls va boshqa ko‘rsatkichlarni taxminiy baholaydi. Telefon tibbiy o‘lchov asbobi emas, xizmat esa tibbiy buyum sifatida ro‘yxatdan o‘tmagan.
+24.1. Xizmat telefon kamerasi yordamida puls va boshqa ko‘rsatkichlarni taxminiy baholaydi. Kamera bergan taxminiy baho tegishli tibbiy asbob bilan o‘lchash o‘rnini bosmaydi; ushbu hujjat xizmatning ro‘yxatdan o‘tish maqomini tasdiqlamaydi.
 24.2. Natijaga barmoqning kameraga qanchalik to‘g‘ri qo‘yilgani, harakat, yoritish, teri harorati va rangi, tirnoq qoplamasi, kamera va qurilma modeli ta’sir qiladi. Xato sezilarli bo‘lishi mumkin.
 24.3. Olingan qiymatlarni tashxis qo‘yish, dori dozasini belgilash yoki shifokorga murojaat qilish-qilmaslik to‘g‘risida qaror qabul qilish uchun yagona asos sifatida ishlatmang.
 24.4. Yurak ritmi buzilishi, qon bosimi, qondagi kislorod darajasi bo‘yicha ishonchli ma’lumot faqat tasdiqlangan tibbiy asboblar va shifokor tekshiruvi orqali olinadi.
@@ -266,3 +266,323 @@
 33.3. AI javobida aniq xato yoki xavfli tavsiya uchratsangiz, bu haqda Kompaniyaga xabar bering: xizmat nomi, sana va javobning tegishli qismini ko‘rsating. Bunday xabarlar xizmat sifatini yaxshilashga yordam beradi.
 33.4. «MED-ALL AI SYSTEM» MChJ, STIR 312972027, Samarqand shahri, O‘zbekiston Respublikasi. Sayt: med1.uz.
 33.5. Ushbu Ogohlantirish 2026-yil 24-dekabrda e’lon qilingan va shu sanadan amal qiladi.
+
+## 34. Ilova A — tegishli shartnoma qoidalari
+34.1. Quyidagi bandlar Foydalanuvchi shartnomasi va Maxfiylik siyosatining ushbu masalaga tegishli qoidalarini to‘liq o‘qish uchun shu yerda keltirilgan. Ilova manba hujjatni almashtirmaydi. Maxsus qoidalar va majburiy qonunchilik ustuvor; manba band raqamlari qavsda saqlangan.
+
+## 35. Xizmatlarning tibbiy bo‘lmagan tabiati — Foydalanuvchi shartnomasi (6)
+35.1. [6.1.] Kompaniya tibbiy muassasa emas va MiniApp orqali tibbiy faoliyat amalga oshirmaydi. AI xizmatlari shifokor emas, ular tibbiy ma’lumotga ega mutaxassisning shaxsiy ko‘rigi, maslahati va javobgarligini almashtira olmaydi.
+35.2. [6.2.] AI xulosalari umumiy ma’lumot berish, Foydalanuvchiga o‘z holatini yaxshiroq tushunish va shifokorga murojaat qilishga tayyorlanishda yordam berish uchun mo‘ljallangan. Ular tashxis, davolash rejasi, dori tayinlash, mehnatga layoqatsizlik haqidagi xulosa yoki boshqa rasmiy tibbiy hujjat emas.
+35.3. [6.3.] AI noto‘g‘ri, to‘liq bo‘lmagan, eskirgan yoki Foydalanuvchining aniq holatiga mos kelmaydigan javob berishi mumkin. Natijaning sifati kiritilgan ma’lumotlarning to‘liqligi va to‘g‘riligiga, yuklangan tasvir sifatiga bog‘liq.
+35.4. [6.4.] Hayot yoki sog‘liq uchun xavfli holatlarda Foydalanuvchi AI javobini kutmasdan darhol 103 raqami orqali tez tibbiy yordam chaqirishi shart. MiniApp shoshilinch yordam xizmati emas va shoshilinch holatlarni kuzatmaydi.
+35.5. [6.5.] AI xulosalaridan foydalanishning batafsil cheklovlari, har bir xizmat turi bo‘yicha alohida ogohlantirishlar Tibbiy ogohlantirishda bayon etilgan. Foydalanuvchi Xizmatlardan foydalanishdan oldin ushbu hujjat bilan tanishishi shart.
+35.6. [6.6.] AI xulosasiga tayanib qaror qabul qilish — Foydalanuvchining o‘z ixtiyori va o‘z tavakkalchiligi. Kompaniya har bir AI xulosasini shifokor bilan muhokama qilishni tavsiya etadi.
+
+## 36. Foydalanuvchiga qo‘yiladigan talablar — Foydalanuvchi shartnomasi (7)
+36.1. [7.1.] MiniAppdan to‘liq muomala layoqatiga ega, 18 yoshga to‘lgan jismoniy shaxslar foydalanishi mumkin. 18 yoshga to‘lmagan shaxslar MiniAppdan faqat ota-onasi yoki boshqa qonuniy vakilining roziligi va nazorati ostida, ularning Click hisobi orqali foydalanishi mumkin.
+36.2. [7.2.] Foydalanuvchi Ofertani qabul qilish bilan o‘zining muomala layoqatiga ega ekanligini, Click hisobi shaxsan o‘ziga tegishli ekanligini va shartnoma tuzishga to‘sqinlik qiluvchi holatlar yo‘qligini tasdiqlaydi.
+36.3. [7.3.] Foydalanuvchi boshqa shaxsning (farzandi, ota-onasi, vasiylikdagi shaxsning) sog‘lig‘iga oid ma’lumotlarni kiritsa, u ushbu shaxsning qonuniy vakili ekanligini yoki uning roziligini olganligini tasdiqlaydi va buning uchun shaxsan javob beradi.
+36.4. [7.4.] MiniAppdan foydalanish uchun Click ilovasining amaldagi versiyasi o‘rnatilgan qurilma va barqaror internet aloqasi zarur. Ayrim Xizmatlar qurilma kamerasidan, fayllarga kirishdan yoki mikrofondan foydalanishga ruxsat so‘rashi mumkin; ruxsat berilmasa, tegishli funksiya ishlamaydi.
+36.5. [7.5.] Internet aloqasi, qurilma va Click ilovasi bilan bog‘liq xarajatlar va nosozliklar uchun Foydalanuvchi o‘zi javob beradi.
+
+## 37. Xizmatlardan foydalanish tartibi — Foydalanuvchi shartnomasi (9)
+37.1. [9.1.] Foydalanuvchi katalogdan kerakli AI xizmatini tanlaydi, xizmat ekranida so‘ralgan ma’lumotlarni kiritadi (savol matni, shikoyatlar, yosh, jins, o‘lchov natijalari, tahlil varaqasi yoki tibbiy tasvir surati va shu kabilar) va So‘rovni yuboradi.
+37.2. [9.2.] So‘rov yuborilishidan oldin uning narxi Med Coinda ko‘rsatiladi. So‘rov yuborilganda tegishli miqdordagi Med Coin balansdan avtomatik yechiladi. Balans yetarli bo‘lmasa, So‘rov qabul qilinmaydi va Foydalanuvchiga Paket sotib olish taklif etiladi.
+37.3. [9.3.] AI xulosasi odatda bir necha soniyadan bir necha daqiqagacha bo‘lgan vaqt ichida shakllanadi. Javob muddati So‘rovning murakkabligi, yuklangan fayllar hajmi, tarmoq tezligi va AI modellarining yuklamasiga bog‘liq bo‘lib, Kompaniya uning aniq muddatini kafolatlamaydi.
+37.4. [9.4.] AI xizmati texnik xato sabab javob bermagan bo‘lsa, yechilgan Med Coin tekshirilib tiklanadi. Tiklash ko‘rinmasa Yordamga murojaat qiling; har bir xatoda darhol avtomatik tiklash kafolatlanmaydi. Tartib Med Coin qoidalarida berilgan.
+37.5. [9.5.] Foydalanuvchi faqat aniq, o‘qiladigan va So‘rov mavzusiga tegishli fayllarni yuklashi kerak. Xira, kesilgan, boshqa shaxsga tegishli yoki tibbiyotga aloqasi bo‘lmagan tasvirlar noto‘g‘ri xulosaga olib kelishi mumkin; bunday holda sarflangan Med Coin qaytarilmaydi.
+37.6. [9.6.] Kompaniya Xizmatdan adolatli foydalanishni ta’minlash uchun bir Hisobdan yuboriladigan So‘rovlar soni, fayl hajmi va So‘rovlar chastotasiga oqilona texnik cheklovlar o‘rnatishi mumkin.
+37.7. [9.7.] MiniApp interfeysi va AI javoblari Foydalanuvchi tanlagan tilda — o‘zbek, rus yoki ingliz tilida taqdim etiladi. Ayrim yordamchi matnlar faqat o‘zbek tilida bo‘lishi mumkin.
+
+## 38. AI xulosalarini saqlash va yuklab olish — Foydalanuvchi shartnomasi (10)
+38.1. [10.1.] AI bergan har bir javob So‘rov yakunlangach Foydalanuvchining «AI xulosalarim» bo‘limida avtomatik saqlanadi. Saqlash Foydalanuvchiga avvalgi natijalarga qaytish va ularni shifokorga ko‘rsatish imkonini berish uchun amalga oshiriladi.
+38.2. [10.2.] Foydalanuvchi saqlangan xulosani ochishi, xizmat turi bo‘yicha saralashi, matnidan nusxa olishi, PDF fayl sifatida yuklab olishi va o‘chirishi mumkin.
+38.3. [10.3.] PDF fayl xulosa matni, xizmat nomi va sanasini o‘z ichiga oladi. U rasmiy tibbiy hujjat, ma’lumotnoma yoki xulosa emas; unda shifokor imzosi va tibbiy muassasa muhri bo‘lmaydi va u bunday hujjat sifatida taqdim etilishi mumkin emas.
+38.4. [10.4.] Foydalanuvchi o‘chirgan xulosa uning Hisobidan olib tashlanadi va qayta tiklanmaydi. Yuklab olingan fayllarning Foydalanuvchi qurilmasidagi saqlanishi va uchinchi shaxslarga berilishi uchun Foydalanuvchi o‘zi javob beradi.
+38.5. [10.5.] Kompaniya xulosalarni Hisob mavjud bo‘lgan davr mobaynida saqlash uchun oqilona choralarni ko‘radi, biroq MiniAppni yagona arxiv sifatida ishlatmaslikni, muhim natijalarni PDF qilib o‘z qurilmasida ham saqlab qo‘yishni tavsiya etadi.
+
+## 39. Foydalanuvchining huquqlari — Foydalanuvchi shartnomasi (14)
+39.1. [14.1.] Foydalanuvchi quyidagi huquqlarga ega: Ofertada belgilangan tartibda va hajmda Xizmatlardan foydalanish; Xizmatlar, ularning narxi va ishlash tartibi haqida to‘liq va ishonchli ma’lumot olish; o‘z Med Coin balansi, to‘lovlari va So‘rovlar tarixi bilan tanishish.
+39.2. [14.2.] Foydalanuvchi o‘z AI xulosalarini ko‘rish, PDF qilib yuklab olish va o‘chirish; profilidagi ma’lumotlarni tuzatish; interfeys tilini tanlash huquqiga ega.
+39.3. [14.3.] Foydalanuvchi Kompaniyaga murojaat, taklif, shikoyat va talabnoma yuborish hamda ularga Ofertada va qonunchilikda belgilangan tartibda javob olish huquqiga ega.
+39.4. [14.4.] Foydalanuvchi qonunchilikda va To‘lov va pulni qaytarish qoidalarida nazarda tutilgan hollarda pulni qaytarishni talab qilish huquqiga ega.
+39.5. [14.5.] Foydalanuvchi shaxsga doir ma’lumotlarining qayta ishlanishiga oid huquqlardan — ma’lumot olish, tuzatish, o‘chirish, rozilikni qaytarib olish — Maxfiylik siyosatida belgilangan tartibda foydalanadi.
+39.6. [14.6.] Foydalanuvchi istalgan vaqtda MiniAppdan foydalanishni to‘xtatishi va Hisobini yopishni so‘rashi mumkin.
+39.7. [14.7.] Foydalanuvchi iste’molchi sifatida «Iste’molchilarning huquqlarini himoya qilish to‘g‘risida»gi Qonunda nazarda tutilgan barcha huquqlardan foydalanadi; Ofertaning hech bir qoidasi ushbu huquqlarni cheklash deb talqin etilmaydi.
+
+## 40. Foydalanuvchining majburiyatlari — Foydalanuvchi shartnomasi (15)
+40.1. [15.1.] Foydalanuvchi Oferta va Tegishli hujjatlar bilan diqqat bilan tanishishi, ularning o‘zgarishlarini kuzatib borishi va ularga rioya etishi shart.
+40.2. [15.2.] Foydalanuvchi faqat to‘g‘ri, dolzarb va o‘ziga (yoki qonuniy vakili bo‘lgan shaxsga) tegishli ma’lumotlarni kiritishi; boshqa shaxsning shaxsga doir yoki tibbiy ma’lumotlarini uning roziligisiz yuklamasligi shart.
+40.3. [15.3.] Foydalanuvchi AI xulosasini tibbiy tashxis yoki davolash tayinlovi sifatida qabul qilmasligi, shifokor tayinlagan davolashni AI javobi asosida o‘zboshimchalik bilan to‘xtatmasligi yoki o‘zgartirmasligi, sog‘lig‘iga oid qarorlarni shifokor bilan maslahatlashib qabul qilishi shart.
+40.4. [15.4.] Foydalanuvchi shoshilinch holatlarda darhol 103 raqamiga murojaat qilishi shart.
+40.5. [15.5.] Foydalanuvchi Xizmatlar uchun o‘z vaqtida va to‘liq hisob-kitob qilishi, To‘lovlarni faqat o‘ziga tegishli Click hisobidan amalga oshirishi shart.
+40.6. [15.6.] Foydalanuvchi MiniAppning ishida xato, zaiflik yoki ruxsatsiz kirish holatini aniqlasa, undan o‘z manfaatida foydalanmasligi va bu haqda Kompaniyaga xabar berishi shart.
+40.7. [15.7.] Foydalanuvchi Kompaniya, uning xodimlari va boshqa foydalanuvchilarga nisbatan hurmat bilan munosabatda bo‘lishi, murojaatlarda haqoratli, tahdidli yoki qonunga zid iboralarni ishlatmasligi shart.
+
+## 41. Intellektual mulk — Foydalanuvchi shartnomasi (19)
+41.1. [19.1.] MiniApp, uning dasturiy kodi, ma’lumotlar bazalari, dizayni, grafik elementlari, matnlari, qo‘llanmalari, tovar belgilari va boshqa obyektlariga bo‘lgan barcha mutlaq huquqlar Kompaniyaga yoki uning litsenziarlariga tegishli va qonun bilan himoya qilinadi.
+41.2. [19.2.] «Click» nomi, logotipi va boshqa belgilari ularning huquq egasiga tegishli. Ularning MiniAppda ishlatilishi Foydalanuvchiga ushbu belgilarga nisbatan hech qanday huquq bermaydi.
+41.3. [19.3.] Foydalanuvchiga MiniAppdan faqat shaxsiy, notijorat maqsadlarda, Ofertada belgilangan doirada foydalanish uchun oddiy (nomutlaq), boshqaga berilmaydigan litsenziya taqdim etiladi.
+41.4. [19.4.] Foydalanuvchi o‘z So‘roviga javoban olgan AI xulosasidan shaxsiy maqsadlarda erkin foydalanishi, uni saqlashi, chop etishi va o‘z shifokoriga ko‘rsatishi mumkin. AI xulosalarini ommaviy tarqatishda Foydalanuvchi ular AI tomonidan yaratilganini va tibbiy xulosa emasligini ko‘rsatishi shart.
+41.5. [19.5.] MiniApp mazmunini Kompaniyaning yozma roziligisiz nusxalash, tarqatish, o‘zgartirish, boshqa mahsulotlarga kiritish yoki AI modellarini o‘qitish uchun ishlatish taqiqlanadi.
+
+## 42. Foydalanuvchi kontenti — Foydalanuvchi shartnomasi (20)
+42.1. [20.1.] Foydalanuvchi MiniAppga kiritgan matnlar va yuklagan fayllar («Foydalanuvchi kontenti») Foydalanuvchiga tegishli bo‘lib qoladi. Kompaniya ularga nisbatan mulk huquqini da’vo qilmaydi.
+42.2. [20.2.] Foydalanuvchi Kompaniyaga Foydalanuvchi kontentini faqat Xizmatni ko‘rsatish uchun zarur hajmda — So‘rovni AI modeliga uzatish, xulosani shakllantirish, saqlash va Foydalanuvchiga ko‘rsatish maqsadida — qayta ishlashga ruxsat beradi.
+42.3. [20.3.] Foydalanuvchi yuklagan kontentga nisbatan zarur huquq va roziliklarga ega ekanligini, kontent uchinchi shaxslarning huquqlarini buzmasligini kafolatlaydi.
+42.4. [20.4.] Kompaniya qonunga zid yoki Ofertani buzuvchi kontentni oldindan ogohlantirmasdan o‘chirish huquqiga ega.
+42.5. [20.5.] Yuz tasviridan foydalanadigan o‘lchovlar (Vital ko‘rsatkichlar va shunga o‘xshash funksiyalar) Foydalanuvchi qurilmasining o‘zida bajariladi: tasvir qurilmadan chiqmaydi, AIga faqat hisoblangan raqamli ko‘rsatkichlar yuboriladi.
+
+## 43. Shaxsga doir ma’lumotlar va maxfiylik — Foydalanuvchi shartnomasi (21)
+43.1. [21.1.] Kompaniya Foydalanuvchining shaxsga doir ma’lumotlarini «Shaxsga doir ma’lumotlar to‘g‘risida»gi Qonun va Maxfiylik siyosatiga muvofiq qayta ishlaydi.
+43.2. [21.2.] Ofertani qabul qilish bilan Foydalanuvchi o‘z shaxsga doir ma’lumotlarining, jumladan sog‘lig‘iga oid ma’lumotlarining, Maxfiylik siyosatida ko‘rsatilgan maqsadlarda va hajmda qayta ishlanishiga rozilik beradi.
+43.3. [21.3.] Kompaniya Foydalanuvchi ma’lumotlarini sotmaydi va reklama maqsadida uchinchi shaxslarga bermaydi. Ma’lumotlar faqat Xizmatni ko‘rsatish uchun zarur bo‘lgan doirada texnik hamkorlarga va qonunda belgilangan hollarda vakolatli davlat organlariga beriladi.
+43.4. [21.4.] Taraflar Shartnomani bajarish jarayonida bir-biridan olgan, ochiq bo‘lmagan ma’lumotlarni maxfiy saqlash majburiyatini oladilar.
+43.5. [21.5.] Foydalanuvchi sog‘liqqa oid ma’lumotlar alohida ehtiyotkorlik talab qilishini tushunadi va So‘rovlarga faqat savolga javob olish uchun zarur bo‘lgan ma’lumotlarni kiritishga harakat qiladi.
+
+## 44. Xizmat mavjudligi va texnik ishlar — Foydalanuvchi shartnomasi (22)
+44.1. [22.1.] Kompaniya MiniAppning sutka davomida ishlashiga intiladi, biroq uning uzluksiz, xatosiz va har qanday qurilmada ishlashini kafolatlamaydi.
+44.2. [22.2.] MiniApp ishi quyidagi sabablarga ko‘ra vaqtincha to‘xtashi yoki sekinlashishi mumkin: rejalashtirilgan va favqulodda texnik ishlar; Click ilovasi yoki to‘lov infratuzilmasidagi uzilishlar; AI modellari yetkazib beruvchilari va bulutli infratuzilmadagi nosozliklar; aloqa operatorlari tarmog‘idagi muammolar; kiberhujumlar.
+44.3. [22.3.] Texnik uzilish davrida yuborilgan va javob olinmagan So‘rov uchun Med Coin Ofertaning 9.4-bandiga muvofiq qaytariladi.
+44.4. [22.4.] MiniApp ishi uzoq muddatga to‘xtab, Foydalanuvchi to‘langan Med Coinlardan amal qilish muddati ichida foydalana olmagan bo‘lsa, Foydalanuvchi Kompaniyaga murojaat qilishi mumkin; Kompaniya Med Coin muddatini uzaytirish yoki qonunchilikda belgilangan tartibda pulni qaytarish masalasini ko‘rib chiqadi.
+44.5. [22.5.] Kompaniya MiniAppni yangilash huquqiga ega; yangilanishlar avtomatik qo‘llaniladi va Foydalanuvchining alohida roziligini talab qilmaydi.
+
+## 45. Kafolatlar va ularning cheklanishi — Foydalanuvchi shartnomasi (23)
+45.1. [23.1.] Xizmatlar «boricha» va «mavjud holatda» taqdim etiladi. Kompaniya AI xulosalarining aniqligi, to‘liqligi, dolzarbligi, Foydalanuvchining aniq maqsadiga yaroqliligi yoki muayyan natijaga erishilishi bo‘yicha kafolat bermaydi.
+45.2. [23.2.] Kompaniya AI xulosasi shifokor qo‘yadigan tashxisga mos kelishini, kasallikni aniqlashini yoki istisno qilishini kafolatlamaydi. AI xulosasida kasallik belgilari ko‘rsatilmagani Foydalanuvchining sog‘lom ekanligini anglatmaydi.
+45.3. [23.3.] Kompaniya MiniAppning Foydalanuvchi qurilmasi, operatsion tizimi yoki Click ilovasining muayyan versiyasi bilan to‘liq mos kelishini kafolatlamaydi.
+45.4. [23.4.] Ushbu bo‘limdagi cheklovlar qonunchilikda iste’molchilar uchun majburiy tarzda belgilangan kafolat va huquqlarga ta’sir qilmaydi.
+
+## 46. Javobgarlik chegarasi — Foydalanuvchi shartnomasi (24)
+46.1. [24.1.] Taraflar Shartnoma bo‘yicha majburiyatlarini bajarmaganlik yoki lozim darajada bajarmaganlik uchun O‘zbekiston Respublikasi qonunchiligiga va ushbu Ofertaga muvofiq javob beradilar.
+46.2. [24.2.] Kompaniya quyidagilar uchun javobgar emas: Foydalanuvchining AI xulosasiga tayanib qabul qilgan qarorlari va harakatlari, jumladan o‘z-o‘zini davolash, dori qabul qilish yoki to‘xtatish, shifokorga kech murojaat qilish yoki murojaat qilmaslik oqibatlari.
+46.3. [24.3.] Kompaniya Foydalanuvchi noto‘g‘ri, to‘liq bo‘lmagan yoki boshqa shaxsga tegishli ma’lumot kiritgani, sifatsiz tasvir yuklagani oqibatida yuzaga kelgan noto‘g‘ri xulosalar uchun javobgar emas.
+46.4. [24.4.] Kompaniya Click ilovasi, to‘lov tizimi, banklar, aloqa operatorlari va Foydalanuvchi qurilmasining ishidagi nosozliklar, shuningdek Foydalanuvchining Click hisobiga uchinchi shaxslarning ruxsatsiz kirishi oqibatlari uchun javobgar emas.
+46.5. [24.5.] Kompaniya boy berilgan foyda, ma’naviy zarar va boshqa bilvosita zararlar uchun javobgar emas, qonunchilikda bunday javobgarlikni istisno qilish mumkin bo‘lmagan hollar mustasno.
+46.6. [24.6.] Kompaniyaning Shartnoma bo‘yicha umumiy javobgarligi har qanday holatda Foydalanuvchi da’voga asos bo‘lgan Xizmat yoki Paket uchun haqiqatda to‘lagan summa bilan cheklanadi, qonunchilikda boshqacha tartib belgilanmagan bo‘lsa.
+46.7. [24.7.] Foydalanuvchi Ofertani buzishi oqibatida Kompaniyaga yoki uchinchi shaxslarga yetkazilgan zarar uchun to‘liq javob beradi.
+46.8. [24.8.] Ushbu bo‘limning hech bir qoidasi Kompaniyaning qasddan yoki qo‘pol ehtiyotsizlik oqibatida yetkazilgan zarar uchun javobgarligini istisno qilmaydi.
+
+## 47. Xizmatni cheklash, to‘xtatib turish va Hisobni yopish — Foydalanuvchi shartnomasi (26)
+47.1. [26.1.] Kompaniya quyidagi hollarda Foydalanuvchining Xizmatlarga kirishini to‘liq yoki qisman cheklashi yoki to‘xtatib turishi mumkin: Oferta, ayniqsa uning 16-bo‘limi buzilganda; firibgarlik yoki To‘lov bilan bog‘liq suiiste’molga asosli shubha bo‘lganda; vakolatli davlat organining qonuniy talabi bo‘lganda; Hisob xavfsizligiga tahdid aniqlanganda.
+47.2. [26.2.] Kompaniya cheklov sababi haqida Foydalanuvchiga MiniApp orqali xabar beradi, bundan xabar berish qonun bilan taqiqlangan yoki tekshiruvga zarar yetkazadigan hollar mustasno.
+47.3. [26.3.] Foydalanuvchi cheklovga rozi bo‘lmasa, Kompaniyaga murojaat yuborib, tushuntirish berishi mumkin. Kompaniya murojaatni ko‘rib chiqib, cheklovni olib tashlaydi yoki asoslangan rad javobini beradi.
+47.4. [26.4.] Qo‘pol yoki takroriy buzilishlarda Kompaniya Shartnomani bir tomonlama bekor qilib, Hisobni yopish huquqiga ega. Bunda vijdonsiz yo‘l bilan olingan Med Coinlar bekor qilinadi; qonuniy sotib olingan va foydalanilmagan Med Coinlar bo‘yicha hisob-kitob qonunchilikka muvofiq amalga oshiriladi.
+47.5. [26.5.] Foydalanuvchi o‘z Hisobini yopishni «Yordam» bo‘limi orqali so‘rashi mumkin. Hisob yopilganda undagi AI xulosalari va profil ma’lumotlari Maxfiylik siyosatida belgilangan tartibda o‘chiriladi; qonun bo‘yicha saqlanishi shart bo‘lgan to‘lov yozuvlari belgilangan muddat davomida saqlanadi.
+
+## 48. Murojaatlar va talabnomalar tartibi — Foydalanuvchi shartnomasi (29)
+48.1. [29.1.] Foydalanuvchi savol, taklif, shikoyat va talabnomalarni quyidagi yo‘llar bilan yuborishi mumkin: MiniAppdagi «Yordam → Murojaat yuborish» bo‘limi; info@med1.uz elektron pochtasi; +998 99 214 41 03 telefon raqami.
+48.2. [29.2.] Murojaatda muammoning mohiyati, u yuz bergan sana va vaqt, tegishli xizmat nomi, To‘lovga oid masalalarda — To‘lov sanasi va summasi ko‘rsatilishi lozim. Kompaniya Foydalanuvchini aniqlash va masalani tekshirish uchun qo‘shimcha ma’lumot so‘rashi mumkin.
+48.3. [29.3.] Kompaniya murojaatni qonunchilikda belgilangan muddatlarda ko‘rib chiqadi va javobni murojaat kelgan kanal orqali yoki MiniAppning tegishli bo‘limida beradi.
+48.4. [29.4.] Kompaniya hech qachon murojaatni ko‘rib chiqish uchun Foydalanuvchidan Click paroli, PIN-kod, karta raqamining to‘liq ma’lumotlari yoki SMS-kodni so‘ramaydi. Bunday ma’lumotlarni so‘ragan shaxslarga ularni bermaslik kerak.
+48.5. [29.5.] Sudga murojaat qilishdan oldin talabnoma tartibiga rioya qilish tavsiya etiladi; bu qoida Foydalanuvchining iste’molchi sifatida qonunda belgilangan tartibda bevosita vakolatli organlarga yoki sudga murojaat qilish huquqini cheklamaydi.
+
+## 49. Amaldagi huquq va nizolarni hal etish — Foydalanuvchi shartnomasi (30)
+49.1. [30.1.] Shartnomaga va undan kelib chiqadigan munosabatlarga O‘zbekiston Respublikasi qonunchiligi, jumladan Fuqarolik kodeksi, «Iste’molchilarning huquqlarini himoya qilish to‘g‘risida»gi, «Elektron tijorat to‘g‘risida»gi, «Shaxsga doir ma’lumotlar to‘g‘risida»gi va «To‘lovlar va to‘lov tizimlari to‘g‘risida»gi qonunlar qo‘llaniladi.
+49.2. [30.2.] Taraflar nizolarni birinchi navbatda muzokaralar va yozma murojaatlar orqali hal etishga harakat qiladilar.
+49.3. [30.3.] Kelishuvga erishilmasa, nizo O‘zbekiston Respublikasining vakolatli sudida qonunchilikda belgilangan sudlovga tegishlilik qoidalariga muvofiq ko‘rib chiqiladi.
+49.4. [30.4.] Foydalanuvchi iste’molchilar huquqlarini himoya qilish sohasidagi vakolatli davlat organiga murojaat qilish huquqini saqlab qoladi.
+
+## 50. Yakuniy qoidalar — Foydalanuvchi shartnomasi (32)
+50.1. [32.1.] Ofertaning biror qoidasi haqiqiy emas yoki ijro etib bo‘lmaydigan deb topilsa, bu qolgan qoidalarning haqiqiyligiga ta’sir qilmaydi; haqiqiy bo‘lmagan qoida o‘rniga mazmunan unga eng yaqin bo‘lgan qonuniy qoida qo‘llaniladi.
+50.2. [32.2.] Kompaniyaning Ofertadan kelib chiqadigan biror huquqidan foydalanmasligi yoki uni kechiktirib amalga oshirishi ushbu huquqdan voz kechishni anglatmaydi.
+50.3. [32.3.] Foydalanuvchi Shartnoma bo‘yicha huquq va majburiyatlarini uchinchi shaxslarga o‘tkazishga haqli emas. Kompaniya qayta tashkil etilganda yoki MiniApp boshqa shaxsga o‘tkazilganda huquq va majburiyatlarini huquqiy vorisiga o‘tkazishi mumkin; bu haqda Foydalanuvchilarga MiniAppda xabar beriladi.
+50.4. [32.4.] Taraflar MiniApp ichidagi elektron yozuvlar — aksept qaydi, To‘lov va Med Coin harakatlari, So‘rovlar va murojaatlar tarixi — taraflar o‘rtasidagi munosabatlarni tasdiqlovchi dalil sifatida qabul qilinishiga rozi bo‘ladilar.
+50.5. [32.5.] Kompaniyaning MiniApp orqali yuborgan xabarnomalari Foydalanuvchiga lozim darajada yetkazilgan hisoblanadi.
+50.6. [32.6.] Ofertada tartibga solinmagan masalalar O‘zbekiston Respublikasi qonunchiligi bilan hal etiladi.
+
+## 51. Kompaniya rekvizitlari va aloqa ma’lumotlari — Foydalanuvchi shartnomasi (33)
+51.1. [33.1.] To‘liq nomi: «MED-ALL AI SYSTEM» mas’uliyati cheklangan jamiyati. STIR: 312972027. Joylashgan yeri: O‘zbekiston Respublikasi, Samarqand shahri.
+51.2. [33.2.] Telefon: +998 99 214 41 03. Elektron pochta: info@med1.uz. Veb-sayt: med1.uz.
+51.3. [33.3.] Murojaatlar uchun asosiy kanal — MiniAppdagi «Yordam → Murojaat yuborish» bo‘limi. Pulni qaytarish so‘rovlari «Pulni qaytarish» bo‘limi orqali qabul qilinadi.
+51.4. [33.4.] Ofertaning ushbu tahriri 2026-yil 24-dekabrda e’lon qilingan va shu sanadan kuchga kirgan.
+
+## 52. Ilova B — tegishli ma’lumotlarni qayta ishlash qoidalari
+52.1. Quyidagi bandlar Foydalanuvchi shartnomasi va Maxfiylik siyosatining ushbu masalaga tegishli qoidalarini to‘liq o‘qish uchun shu yerda keltirilgan. Ilova manba hujjatni almashtirmaydi. Maxsus qoidalar va majburiy qonunchilik ustuvor; manba band raqamlari qavsda saqlangan.
+
+## 53. Asosiy tushunchalar — Maxfiylik siyosati (2)
+53.1. [2.1.] «Shaxsga doir ma’lumotlar» — muayyan jismoniy shaxsga taalluqli bo‘lgan yoki uni aniqlash imkonini beradigan, elektron tarzda, qog‘ozda yoki boshqa moddiy tashuvchida qayd etilgan axborot.
+53.2. [2.2.] «Maxsus toifadagi ma’lumotlar» — shaxsning sog‘lig‘i holatiga, shuningdek qonunchilikda maxsus toifaga kiritilgan boshqa jihatlariga oid ma’lumotlar. MiniAppda bunday ma’lumotlarning asosiy qismi foydalanuvchining o‘zi kiritadigan shikoyatlar, tahlil natijalari va tibbiy tasvirlardan iborat.
+53.3. [2.3.] «Qayta ishlash» — ma’lumotlarni yig‘ish, tizimlashtirish, saqlash, o‘zgartirish, to‘ldirish, ulardan foydalanish, berish, egasizlantirish va yo‘q qilish bo‘yicha har qanday harakat yoki harakatlar majmui.
+53.4. [2.4.] «Subyekt» yoki «foydalanuvchi» — shaxsga doir ma’lumotlari MiniAppda qayta ishlanadigan jismoniy shaxs.
+53.5. [2.5.] «Operator» — ma’lumotlarni qayta ishlash maqsadi va vositalarini belgilaydigan shaxs; MiniAppda operator Kompaniya hisoblanadi.
+53.6. [2.6.] «So‘rov» — foydalanuvchining AI xizmatiga yuborgan savoli, shakli, fayli yoki o‘lchov natijasi; «AI xulosasi» — unga javoban sun’iy intellekt shakllantirgan matn.
+53.7. [2.7.] «Egasizlantirish» — ma’lumotlarning muayyan shaxsga tegishliligini qo‘shimcha axborotsiz aniqlab bo‘lmaydigan holga keltirish.
+
+## 54. Qayta ishlash tamoyillari — Maxfiylik siyosati (4)
+54.1. [4.1.] Qonuniylik va halollik: ma’lumotlar faqat qonunchilik va ushbu Siyosatda belgilangan asoslarda, foydalanuvchiga tushunarli bo‘lgan tarzda qayta ishlanadi.
+54.2. [4.2.] Maqsadning aniqligi: ma’lumotlar oldindan belgilangan, aniq va qonuniy maqsadlarda yig‘iladi va bu maqsadlarga mos kelmaydigan tarzda keyinchalik ishlatilmaydi.
+54.3. [4.3.] Minimallashtirish: Kompaniya faqat xizmat ko‘rsatish uchun haqiqatan zarur bo‘lgan ma’lumotlarni yig‘adi. MiniAppga kirish uchun telefon raqami, elektron pochta, pasport ma’lumotlari yoki manzil so‘ralmaydi.
+54.4. [4.4.] Aniqlik: foydalanuvchi o‘z profilidagi ma’lumotlarni tuzatish imkoniga ega; Kompaniya noto‘g‘ri ekanligi ma’lum bo‘lgan ma’lumotlarni tuzatish yoki o‘chirish choralarini ko‘radi.
+54.5. [4.5.] Saqlash muddatining cheklanganligi: ma’lumotlar qayta ishlash maqsadi talab qilganidan ortiq saqlanmaydi, qonun bilan uzoqroq muddat belgilangan hollar mustasno.
+54.6. [4.6.] Xavfsizlik va maxfiylik: ma’lumotlar ruxsatsiz kirish, o‘zgartirish, tarqatish va yo‘q qilishdan himoya qilinadi; ularga faqat xizmat vazifasiga ko‘ra zarur bo‘lgan shaxslar kira oladi.
+54.7. [4.7.] Sotmaslik: Kompaniya foydalanuvchilarning shaxsga doir ma’lumotlarini sotmaydi, ijaraga bermaydi va reklama tarmoqlariga uzatmaydi.
+54.8. [4.8.] Shaffoflik: Kompaniya qanday ma’lumotlarni va nima uchun qayta ishlashini ochiq bayon etadi; Siyosatning amaldagi tahriri har doim «Hujjatlar» bo‘limida mavjud va uni pullik funksiyalardan foydalanmasdan o‘qish mumkin.
+
+## 55. Foydalanuvchi o‘zi kiritadigan ma’lumotlar — Maxfiylik siyosati (6)
+55.1. [6.1.] Profil ma’lumotlari: foydalanuvchi o‘z xohishi bilan profilda ko‘rsatadigan ism, yosh yoki tug‘ilgan sana, jins va shunga o‘xshash ma’lumotlar. Ular AI javoblarini foydalanuvchi holatiga moslashtirish uchun ishlatiladi.
+55.2. [6.2.] So‘rov mazmuni: AI xizmatlariga yozilgan savollar va shikoyatlar matni; to‘ldirilgan so‘rovnoma javoblari (masalan, belgilar, ularning davomiyligi, zararli odatlar, surunkali kasalliklar, qabul qilinayotgan dorilar); bo‘y, vazn, qon bosimi, glyukoza kabi o‘lchov natijalari.
+55.3. [6.3.] Yuklangan fayllar: laboratoriya tahlili varaqalari surati, rentgen, MRT, KT, mammografiya va boshqa tibbiy tasvirlar, teri surati va tegishli xizmat so‘raydigan boshqa fayllar.
+55.4. [6.4.] Murojaatlar: «Yordam» bo‘limi orqali yuborilgan savol va shikoyatlar matni, pulni qaytarish so‘rovlari va ularning sabablari.
+55.5. [6.5.] Sozlamalar: tanlangan interfeys tili, yorug‘ yoki qorong‘i mavzu, tanishtiruv va yordam qo‘llanmalari ko‘rilgani haqidagi belgilar.
+55.6. [6.6.] Foydalanuvchi So‘rovga faqat savolga javob olish uchun zarur bo‘lgan ma’lumotlarni kiritishi tavsiya etiladi. Pasport seriyasi, JShShIR, uy manzili, karta raqami kabi ma’lumotlarni So‘rov matniga yoki yuklanadigan suratga kiritmaslik kerak; tahlil varaqasida bunday ma’lumot bo‘lsa, suratga olishdan oldin uni yopib qo‘yish mumkin.
+
+## 56. Sog‘liqqa oid ma’lumotlar — Maxfiylik siyosati (7)
+56.1. [7.1.] MiniAppning asosiy vazifasi sog‘liqqa oid savollarga AI yordamida javob berish bo‘lgani uchun foydalanuvchi kiritadigan ma’lumotlarning katta qismi sog‘liq holatiga oid, ya’ni maxsus toifadagi ma’lumotlar hisoblanadi.
+56.2. [7.2.] Bunday ma’lumotlar faqat foydalanuvchining roziligi asosida va faqat u so‘ragan xizmatni ko‘rsatish — So‘rovga AI xulosasini tayyorlash va uni «AI xulosalarim» bo‘limida saqlash — maqsadida qayta ishlanadi.
+56.3. [7.3.] Sog‘liqqa oid ma’lumotlar reklama ko‘rsatish, foydalanuvchini tijorat maqsadida profillash, sug‘urta, ish beruvchi yoki kredit tashkilotlariga berish uchun ishlatilmaydi.
+56.4. [7.4.] Kompaniya sog‘liqqa oid ma’lumotlarni Clickka bermaydi. Click foydalanuvchi qaysi AI xizmatidan foydalanganini, qanday savol berganini va qanday xulosa olganini ko‘rmaydi.
+56.5. [7.5.] Sog‘liqqa oid ma’lumotlarga Kompaniya xodimlarining kirishi qat’iy cheklangan: ularga faqat foydalanuvchining murojaatini ko‘rib chiqish, texnik nosozlikni bartaraf etish yoki qonuniy talabni bajarish uchun zarur bo‘lgan hollarda, vakolatli xodimlar kirishi mumkin.
+
+## 57. Qayta ishlash maqsadlari — Maxfiylik siyosati (10)
+57.1. [10.1.] Hisobni yuritish: foydalanuvchini aniqlash, uning Hisobini ochish va Hisobga kirishini ta’minlash.
+57.2. [10.2.] AI xizmatlarini ko‘rsatish: So‘rovni qabul qilish, uni AI modeliga uzatish, AI xulosasini shakllantirish va foydalanuvchiga ko‘rsatish.
+57.3. [10.3.] Natijalarni saqlash: AI xulosalarini «AI xulosalarim» bo‘limida saqlash, ularni ochish, saralash va PDF qilib yuklab olish imkonini berish.
+57.4. [10.4.] Hisob-kitob: Med Coin balansini yuritish, to‘lovlarni hisobga olish, xatolikda Med Coinni qaytarish, pulni qaytarish so‘rovlarini ko‘rib chiqish, qonunchilik talab qiladigan buxgalteriya va soliq hisobini yuritish.
+57.5. [10.5.] Qo‘llab-quvvatlash: foydalanuvchi murojaatlariga javob berish, texnik muammolarni aniqlash va bartaraf etish.
+57.6. [10.6.] Xavfsizlik: firibgarlik, to‘lovlar bilan bog‘liq suiiste’mol, avtomatlashtirilgan hujumlar va Foydalanish shartlari buzilishining oldini olish va ularni aniqlash.
+57.7. [10.7.] Xizmatni yaxshilash: egasizlantirilgan va umumlashtirilgan statistika asosida MiniApp ishini tahlil qilish, xatolarni tuzatish va yangi imkoniyatlarni rejalashtirish.
+57.8. [10.8.] Qonuniy majburiyatlarni bajarish: vakolatli davlat organlarining qonuniy talablariga javob berish, nizolarda Kompaniya huquqlarini himoya qilish.
+57.9. [10.9.] Kompaniya ma’lumotlarni yuqoridagi maqsadlarga mos kelmaydigan boshqa maqsadlarda foydalanuvchining qo‘shimcha roziligisiz ishlatmaydi.
+
+## 58. Qayta ishlashning huquqiy asoslari va rozilik — Maxfiylik siyosati (11)
+58.1. [11.1.] Ma’lumotlarni qayta ishlashning asosiy huquqiy asosi — foydalanuvchining roziligi. Rozilik MiniAppni birinchi marta ochganda hujjatlar bilan tanishib, «Qabul qilaman va boshlayman» tugmasini bosish orqali elektron shaklda beriladi.
+58.2. [11.2.] Rozilik quyidagi harakatlarni qamrab oladi: ushbu Siyosatda sanab o‘tilgan ma’lumotlarni yig‘ish, saqlash, tizimlashtirish, ulardan foydalanish, AI xulosasini tayyorlash uchun texnik hamkorlarga uzatish, egasizlantirish va yo‘q qilish.
+58.3. [11.3.] Ayrim ma’lumotlar foydalanuvchi bilan tuzilgan shartnomani (Ofertani) bajarish uchun zarur bo‘lgani sababli qayta ishlanadi: masalan, Med Coin balansi va to‘lovlar haqidagi ma’lumot.
+58.4. [11.4.] Ayrim ma’lumotlar Kompaniyaning qonuniy majburiyatlarini bajarish uchun qayta ishlanadi: masalan, buxgalteriya hisobiga oid to‘lov yozuvlari.
+58.5. [11.5.] Rozilik muddatsiz beriladi va foydalanuvchi uni qaytarib olgunga yoki Hisob yopilgunga qadar amal qiladi. Rozilikni qaytarib olish tartibi 24-bo‘limda bayon etilgan.
+58.6. [11.6.] Foydalanuvchi boshqa shaxsning ma’lumotlarini kiritsa, u ushbu shaxsning (yoki uning qonuniy vakilining) roziligini olganligini tasdiqlaydi.
+
+## 59. Sun’iy intellekt orqali qayta ishlash — Maxfiylik siyosati (12)
+59.1. [12.1.] AI xulosasini tayyorlash uchun So‘rov mazmuni — savol matni, kiritilgan ko‘rsatkichlar va yuklangan fayllar — Kompaniya shartnoma asosida foydalanadigan sun’iy intellekt modellariga uzatiladi.
+59.2. [12.2.] AI modeliga So‘rovni bajarish uchun zarur bo‘lgan mazmun uzatiladi. Click mijoz identifikatori, to‘lov ma’lumotlari va Med Coin balansi AI modeliga uzatilmaydi.
+59.3. [12.3.] AI xulosasi to‘liq avtomatik tarzda, inson ishtirokisiz shakllantiriladi. Kompaniya xodimlari har bir So‘rov va xulosani ko‘rib chiqmaydi.
+59.4. [12.4.] AI xulosasi foydalanuvchi uchun huquqiy oqibat tug‘dirmaydi: unga asoslanib foydalanuvchiga xizmat ko‘rsatish rad etilmaydi, narx o‘zgartirilmaydi yoki boshqa cheklov qo‘llanilmaydi. Xulosa faqat ma’lumot berish xususiyatiga ega; uning tibbiy ahamiyati Tibbiy ogohlantirishda tushuntirilgan.
+59.5. [12.5.] Foydalanuvchi AI xulosasiga rozi bo‘lmasa yoki uni noto‘g‘ri deb hisoblasa, bu haqda Kompaniyaga murojaat yuborishi va masalani xodim ko‘rib chiqishini so‘rashi mumkin. Tibbiy masalalar bo‘yicha esa shifokorga murojaat qilish kerak.
+59.6. [12.6.] AI bilan suhbat davomida kontekstni saqlash uchun avvalgi savollar shu suhbat doirasida modelga qayta uzatilishi mumkin.
+
+## 60. Qurilmaning o‘zida bajariladigan o‘lchovlar — Maxfiylik siyosati (13)
+60.1. [13.1.] Ayrim xizmatlar, xususan «Vital ko‘rsatkichlar», qurilma kamerasidan foydalanadi. Kamera faqat foydalanuvchi o‘lchovni o‘zi boshlaganida va brauzer yoki ilova so‘ragan ruxsatni berganida yoqiladi.
+60.2. [13.2.] Yuz tasviri yoki barmoq tasviri asosidagi o‘lchovlar foydalanuvchi qurilmasining o‘zida hisoblanadi. Tasvir va video oqimi qurilmadan chiqmaydi, Kompaniya serverlariga yuborilmaydi va saqlanmaydi.
+60.3. [13.3.] Serverga va AI modeliga faqat hisoblangan raqamli ko‘rsatkichlar (masalan, puls qiymati) yuboriladi; ular AI xulosasini tayyorlash uchun ishlatiladi.
+60.4. [13.4.] Foydalanuvchi kameraga berilgan ruxsatni istalgan vaqtda qurilma yoki Click ilovasi sozlamalarida bekor qilishi mumkin; bu holda kamera talab qiladigan funksiyalar ishlamaydi, qolgan xizmatlar esa ishlashda davom etadi.
+60.5. [13.5.] Foydalanuvchi o‘zi yuklaydigan suratlar (tahlil varaqasi, tibbiy tasvir, teri surati) bundan farq qiladi: ular AI tahlili uchun serverga uzatiladi, chunki ularsiz xizmatni ko‘rsatib bo‘lmaydi.
+
+## 61. AI xulosalarining saqlanishi — Maxfiylik siyosati (14)
+61.1. [14.1.] So‘rov yakunlangach, AI xulosasi matni foydalanuvchining Hisobida, «AI xulosalarim» bo‘limida saqlanadi. Saqlash serverda amalga oshiriladi, shuning uchun xulosa Click ilovasi qayta ochilganda ham mavjud bo‘ladi.
+61.2. [14.2.] Har bir xulosa bilan birga xizmat turi va sana saqlanadi. Xulosalarni faqat Hisob egasi ko‘ra oladi.
+61.3. [14.3.] Foydalanuvchi istalgan xulosani o‘chirishi mumkin. O‘chirilgan xulosa Hisobdan olib tashlanadi va qayta tiklanmaydi.
+61.4. [14.4.] Xulosani PDF qilib yuklab olganda fayl foydalanuvchi qurilmasida yaratiladi va saqlanadi. Yuklab olingan faylni kimga ko‘rsatish yoki yuborishni foydalanuvchining o‘zi hal qiladi; fayl qurilmadan chiqqanidan keyingi taqdiri uchun Kompaniya javob bermaydi.
+61.5. [14.5.] Umumiy qurilmadan foydalanganda yuklab olingan PDF fayllarni va ekran suratlarini begonalar ko‘ra olmasligiga e’tibor berish tavsiya etiladi.
+61.6. [14.6.] Xulosani MiniAppda o‘chirish foydalanuvchi avval yuklab olgan nusxalarga ta’sir qilmaydi; bunday nusxalarni foydalanuvchi o‘zi o‘chiradi.
+
+## 62. Ma’lumotlarni uchinchi shaxslarga berish — Maxfiylik siyosati (16)
+62.1. [16.1.] Kompaniya foydalanuvchi ma’lumotlarini faqat quyidagi hollarda va faqat zarur hajmda uchinchi shaxslarga beradi.
+62.2. [16.2.] Click: to‘lovni amalga oshirish va qaytarish uchun zarur bo‘lgan ma’lumotlar (summa, tranzaksiya identifikatori, to‘lov holati). Sog‘liqqa oid ma’lumotlar Clickka berilmaydi.
+62.3. [16.3.] Sun’iy intellekt modellari yetkazib beruvchilari: AI xulosasini tayyorlash uchun So‘rov mazmuni. Ular ma’lumotlarni faqat Kompaniya topshirig‘i bo‘yicha javob tayyorlash uchun qayta ishlaydi.
+62.4. [16.4.] Bulutli infratuzilma va texnik xizmat provayderlari: ma’lumotlar bazasi, fayllarni saqlash, xabarlarni yetkazish kabi texnik vazifalarni bajaruvchi tashkilotlar. Ular ma’lumotlarga faqat texnik xizmat ko‘rsatish doirasida kirishlari mumkin.
+62.5. [16.5.] Vakolatli davlat organlari: sud, tergov, prokuratura va boshqa organlarning qonunda belgilangan tartibda rasmiylashtirilgan talabi bo‘lganda, talab qilingan hajmda.
+62.6. [16.6.] Huquqiy vorislar: Kompaniya qayta tashkil etilganda yoki MiniApp boshqa shaxsga o‘tkazilganda ma’lumotlar huquqiy vorisga ushbu Siyosat majburiyatlari saqlangan holda o‘tadi; bu haqda foydalanuvchilarga xabar beriladi.
+62.7. [16.7.] Kompaniya ma’lumotlarni reklama beruvchilar, ma’lumot brokerlari, sug‘urta kompaniyalari, ish beruvchilar va kredit tashkilotlariga bermaydi.
+62.8. [16.8.] Foydalanuvchining o‘zi AI xulosasini shifokorga yoki boshqa shaxsga ko‘rsatishi Kompaniya tomonidan ma’lumot berish hisoblanmaydi.
+
+## 63. Texnik infratuzilma va ma’lumotlarni chegaradan tashqariga uzatish — Maxfiylik siyosati (17)
+63.1. [17.1.] Xizmatni ko‘rsatish uchun Kompaniya shartnoma asosida bulutli infratuzilma va sun’iy intellekt modellari yetkazib beruvchilarining xizmatlaridan foydalanadi.
+63.2. [17.2.] Ushbu provayderlarning ayrim serverlari O‘zbekiston Respublikasi hududidan tashqarida joylashgan bo‘lishi mumkin. Bunday holda ma’lumotlar faqat xizmat ko‘rsatish uchun zarur hajmda, himoyalangan aloqa kanallari orqali va qonunchilik talablariga rioya etilgan holda uzatiladi.
+63.3. [17.3.] Siyosatni qabul qilish bilan foydalanuvchi ma’lumotlarining ushbu bo‘limda ko‘rsatilgan tartibda, AI xulosasini tayyorlash va xizmatni texnik ta’minlash maqsadida uzatilishiga rozilik beradi.
+63.4. [17.4.] Kompaniya texnik hamkorlarni tanlashda ularning ma’lumotlarni himoya qilish choralarini hisobga oladi va ular bilan ma’lumotlardan faqat Kompaniya topshirig‘i doirasida foydalanish majburiyatini nazarda tutuvchi shartlar asosida ishlaydi.
+63.5. [17.5.] Qonunchilik talablari o‘zgarganda Kompaniya ma’lumotlarni saqlash va uzatish tartibini ularga moslashtiradi va bu haqda Siyosatning yangi tahririda xabar beradi.
+
+## 64. Saqlash muddatlari — Maxfiylik siyosati (18)
+64.1. [18.1.] Hisob ma’lumotlari (Click identifikatori, ism, profil) — Hisob mavjud bo‘lgan butun davr mobaynida saqlanadi.
+64.2. [18.2.] AI xulosalari — foydalanuvchi ularni o‘chirgunga yoki Hisob yopilgunga qadar saqlanadi.
+64.3. [18.3.] Yuklangan fayllar — So‘rovni bajarish va natijani foydalanuvchiga ko‘rsatish uchun zarur bo‘lgan muddat davomida qayta ishlanadi.
+64.4. [18.4.] Med Coin harakatlari va to‘lov yozuvlari — buxgalteriya va soliq qonunchiligida belgilangan muddat davomida saqlanadi.
+64.5. [18.5.] Murojaatlar va pulni qaytarish so‘rovlari — ular ko‘rib chiqilishi, shuningdek ehtimoliy nizolarni hal etish uchun zarur bo‘lgan, qonunchilikda belgilangan da’vo muddatidan oshmaydigan davr mobaynida saqlanadi.
+64.6. [18.6.] Texnik yozuvlar va xato jurnallari — xavfsizlikni ta’minlash va nosozliklarni tahlil qilish uchun zarur bo‘lgan cheklangan muddat davomida saqlanadi.
+64.7. [18.7.] Hujjatlarni qabul qilish (aksept) qaydlari — shartnoma tuzilganini isbotlash zarurati mavjud bo‘lgan davr mobaynida saqlanadi.
+64.8. [18.8.] Saqlash muddati tugagach yoki qayta ishlash maqsadiga erishilgach, ma’lumotlar yo‘q qilinadi yoki egasizlantiriladi.
+
+## 65. Ma’lumotlarni himoya qilish choralari — Maxfiylik siyosati (19)
+65.1. [19.1.] Kompaniya ma’lumotlarni ruxsatsiz yoki tasodifiy kirish, yo‘q qilish, o‘zgartirish, to‘sib qo‘yish, nusxalash va tarqatishdan himoya qilish uchun huquqiy, tashkiliy va texnik choralarni qo‘llaydi.
+65.2. [19.2.] Aloqa himoyasi: foydalanuvchi qurilmasi bilan serverlar o‘rtasidagi ma’lumot almashinuvi shifrlangan aloqa kanali orqali amalga oshiriladi.
+65.3. [19.3.] Kirishni chegaralash: ma’lumotlar bazasida har bir foydalanuvchining yozuvlari faqat uning o‘z Hisobi orqali ochiladigan tarzda ajratilgan; bir foydalanuvchi boshqa foydalanuvchining xulosalari, to‘lovlari yoki murojaatlarini ko‘ra olmaydi.
+65.4. [19.4.] Serverda tekshirish: Med Coin balansi, paket narxi va to‘lov holati kabi muhim qiymatlar faqat serverda belgilanadi va tekshiriladi; ularni foydalanuvchi qurilmasidan o‘zgartirib bo‘lmaydi.
+65.5. [19.5.] Maxfiy kalitlar: to‘lov tizimi va AI modellariga ulanish uchun ishlatiladigan maxfiy kalitlar faqat serverda saqlanadi va MiniApp kodiga kiritilmaydi.
+65.6. [19.6.] Xodimlar kirishi: ma’lumotlarga faqat xizmat vazifasiga ko‘ra zarur bo‘lgan vakolatli xodimlar kirishi mumkin; ular maxfiylik majburiyatini oladilar.
+65.7. [19.7.] Yopiq muhit: MiniApp Click ichida yopiq qobiq sifatida ishlaydi, tashqi saytlarga havolalar ochilmaydi; bu foydalanuvchini soxta sahifalarga yo‘naltirish xavfini kamaytiradi.
+65.8. [19.8.] Hech bir himoya tizimi mutlaq xavfsizlikni kafolatlay olmaydi. Kompaniya choralarni muntazam qayta ko‘rib chiqadi va aniqlangan zaifliklarni bartaraf etadi.
+
+## 66. Qurilmada saqlanadigan ma’lumotlar — Maxfiylik siyosati (20)
+66.1. [20.1.] MiniApp to‘g‘ri ishlashi uchun foydalanuvchi qurilmasidagi brauzer xotirasida kichik hajmdagi texnik ma’lumotlar saqlanadi.
+66.2. [20.2.] Ularga quyidagilar kiradi: Hisobga kirish sessiyasi belgisi (foydalanuvchi har safar qayta aniqlanmasligi uchun); tanlangan til va mavzu; tanishtiruv ko‘rilgani va hujjatlar qabul qilingani haqidagi belgi; har bir xizmat bo‘yicha yordam qo‘llanmasi ko‘rilgani haqidagi belgi.
+66.3. [20.3.] AI xulosalari, tahlil natijalari va boshqa tibbiy ma’lumotlar qurilma xotirasida doimiy saqlanmaydi; ular serverdan foydalanuvchi so‘raganda yuklanadi.
+66.4. [20.4.] MiniAppda reklama maqsadidagi kuzatuv fayllari (reklama cookie-fayllari) ishlatilmaydi.
+66.5. [20.5.] Click ilovasi ma’lumotlarini tozalash yoki ilovani qayta o‘rnatish qurilmadagi ushbu belgilarni o‘chirishi mumkin; bunda Hisob va serverdagi ma’lumotlar saqlanib qoladi, tanishtiruv esa qayta ko‘rsatilishi mumkin.
+
+## 67. Voyaga yetmaganlar va boshqa shaxslarning ma’lumotlari — Maxfiylik siyosati (21)
+67.1. [21.1.] MiniApp 18 yoshga to‘lgan shaxslar uchun mo‘ljallangan. 18 yoshga to‘lmagan shaxslar undan faqat ota-onasi yoki boshqa qonuniy vakilining roziligi va nazorati ostida foydalanishi mumkin.
+67.2. [21.2.] «Bolalar parvarishi AI», «Homiladorlik AI» va boshqa xizmatlarda foydalanuvchi bolasi yoki boshqa yaqinining sog‘lig‘iga oid ma’lumotlarni kiritishi mumkin. Bunday holda foydalanuvchi ushbu shaxsning qonuniy vakili sifatida yoki uning roziligi bilan harakat qilayotganini tasdiqlaydi.
+67.3. [21.3.] Boshqa shaxs haqida ma’lumot kiritganda uning to‘liq ismi, hujjat raqamlari va uni aniqlash imkonini beradigan boshqa ma’lumotlarni ko‘rsatmaslik tavsiya etiladi: AI javobi uchun odatda yosh, jins va shikoyatlar kifoya.
+67.4. [21.4.] Kompaniya voyaga yetmagan shaxs MiniAppdan qonuniy vakilining roziligisiz foydalanganini aniqlasa, tegishli ma’lumotlarni o‘chirish choralarini ko‘radi. Qonuniy vakil bunday holat haqida Kompaniyaga murojaat qilishi mumkin.
+
+## 68. Foydalanuvchining huquqlari — Maxfiylik siyosati (22)
+68.1. [22.1.] Ma’lumot olish huquqi: foydalanuvchi Kompaniya uning qanday ma’lumotlarini, qaysi maqsadda va qanday tartibda qayta ishlayotgani haqida ma’lumot olishga haqli.
+68.2. [22.2.] Tanishish huquqi: foydalanuvchi o‘z profilini, AI xulosalarini, Med Coin harakatlari va to‘lovlarini bevosita MiniAppda ko‘rishi mumkin; boshqa ma’lumotlar bo‘yicha Kompaniyaga so‘rov yuborishi mumkin.
+68.3. [22.3.] Tuzatish huquqi: foydalanuvchi noto‘g‘ri yoki eskirgan ma’lumotlarini tuzatishni talab qilishga haqli; profil ma’lumotlarini o‘zi o‘zgartirishi mumkin.
+68.4. [22.4.] O‘chirish huquqi: foydalanuvchi AI xulosalarini o‘zi o‘chirishi, shuningdek Hisobini va unga bog‘liq ma’lumotlarni o‘chirishni talab qilishi mumkin, qonun bo‘yicha saqlanishi shart bo‘lgan yozuvlar bundan mustasno.
+68.5. [22.5.] Qayta ishlashni to‘xtatish huquqi: foydalanuvchi qayta ishlash qonunga xilof deb hisoblasa yoki ma’lumotlar noto‘g‘ri bo‘lsa, ularni qayta ishlashni to‘xtatib turishni yoki to‘sib qo‘yishni talab qilishga haqli.
+68.6. [22.6.] Rozilikni qaytarib olish huquqi: foydalanuvchi bergan roziligini istalgan vaqtda qaytarib olishi mumkin.
+68.7. [22.7.] Shikoyat qilish huquqi: foydalanuvchi huquqlari buzilgan deb hisoblasa, Kompaniyaga, shaxsga doir ma’lumotlar sohasidagi vakolatli davlat organiga yoki sudga murojaat qilishga haqli.
+68.8. [22.8.] Ushbu huquqlardan foydalanish bepul. Kompaniya foydalanuvchi huquqlaridan foydalangani uchun unga nisbatan hech qanday noqulay oqibat qo‘llamaydi.
+
+## 69. Huquqlarni amalga oshirish tartibi — Maxfiylik siyosati (23)
+69.1. [23.1.] Foydalanuvchi o‘z huquqlarini amalga oshirish uchun 3-bo‘limda ko‘rsatilgan kanallardan biri orqali Kompaniyaga murojaat yuboradi. Eng qulay yo‘l — MiniAppdagi «Yordam → Murojaat yuborish» bo‘limi, chunki bunda murojaat avtomatik ravishda foydalanuvchining Hisobiga bog‘lanadi.
+69.2. [23.2.] Murojaatda nimani so‘rayotganini aniq ko‘rsatish kerak: ma’lumot olish, tuzatish, o‘chirish, qayta ishlashni to‘xtatish yoki rozilikni qaytarib olish.
+69.3. [23.3.] Elektron pochta yoki telefon orqali murojaat qilinganda Kompaniya murojaat qiluvchining Hisob egasi ekanligini tasdiqlash uchun qo‘shimcha ma’lumot so‘rashi mumkin. Kompaniya hech qachon Click paroli, PIN-kod yoki SMS-kodni so‘ramaydi.
+69.4. [23.4.] Kompaniya murojaatni qonunchilikda belgilangan muddatlarda ko‘rib chiqadi va natijasi haqida foydalanuvchiga xabar beradi. So‘rovni bajarish rad etilsa, rad etish sababi tushuntiriladi.
+69.5. [23.5.] So‘rov asossiz ravishda ko‘p marta takrorlansa yoki boshqa shaxslarning huquqlarini buzsa, Kompaniya uni bajarishni qonunchilikda nazarda tutilgan hollarda rad etishi mumkin.
+
+## 70. Rozilikni qaytarib olish va Hisobni o‘chirish — Maxfiylik siyosati (24)
+70.1. [24.1.] Foydalanuvchi ma’lumotlarini qayta ishlashga bergan roziligini istalgan vaqtda Kompaniyaga murojaat yuborish orqali qaytarib olishi mumkin.
+70.2. [24.2.] MiniApp xizmatlarini ma’lumotlarni qayta ishlamasdan ko‘rsatib bo‘lmasligi sababli rozilikni qaytarib olish amalda Hisobni yopishni anglatadi. Rozilik qaytarib olingunga qadar amalga oshirilgan qayta ishlash qonuniy bo‘lib qoladi.
+70.3. [24.3.] Hisob yopilganda profil ma’lumotlari va AI xulosalari o‘chiriladi yoki egasizlantiriladi. Foydalanilmagan Med Coinlar bo‘yicha masala Med Coin qoidalari va To‘lov va pulni qaytarish qoidalariga muvofiq hal etiladi; Hisobni yopishdan oldin balansni tekshirish tavsiya etiladi.
+70.4. [24.4.] Quyidagi ma’lumotlar Hisob yopilgandan keyin ham qonunda belgilangan muddat davomida saqlanadi: to‘lov va buxgalteriya yozuvlari; nizo yoki tekshiruv bilan bog‘liq ma’lumotlar; firibgarlikning oldini olish uchun zarur bo‘lgan eng kam yozuvlar.
+70.5. [24.5.] Hisob yopilgandan keyin foydalanuvchi MiniAppni qayta ochsa, u uchun yangi Hisob ochiladi; avvalgi xulosalar va balans tiklanmaydi.
+
+## 71. Xavfsizlik hodisalari — Maxfiylik siyosati (26)
+71.1. [26.1.] Kompaniya ma’lumotlar xavfsizligi buzilgan holatlarni aniqlash, to‘xtatish va oqibatlarini bartaraf etish choralarini ko‘radi.
+71.2. [26.2.] Foydalanuvchining huquq va manfaatlariga jiddiy xavf tug‘diradigan hodisa aniqlansa, Kompaniya bu haqda foydalanuvchiga MiniApp orqali xabar beradi, hodisaning mohiyati va foydalanuvchi ko‘rishi lozim bo‘lgan choralarni tushuntiradi hamda qonunchilikda belgilangan hollarda vakolatli organni xabardor qiladi.
+71.3. [26.3.] Foydalanuvchi Hisobidan ruxsatsiz foydalanilgani yoki ma’lumotlari oshkor bo‘lganidan shubha qilsa, darhol Kompaniyaga va Click qo‘llab-quvvatlash xizmatiga xabar berishi kerak.
+
+## 72. Foydalanuvchiga xavfsizlik bo‘yicha tavsiyalar — Maxfiylik siyosati (27)
+72.1. [27.1.] Click ilovasiga kirishni PIN-kod yoki biometriya bilan himoyalang va qurilmani begonalarga qulfdan chiqarilgan holda bermang.
+72.2. [27.2.] Click paroli, PIN-kod va SMS-kodlarni hech kimga, jumladan o‘zini Kompaniya yoki Click xodimi deb tanishtirgan shaxslarga ham aytmang.
+72.3. [27.3.] MiniAppni faqat rasmiy Click ilovasi ichidan oching. Kompaniya MiniAppga kirish uchun messenjer yoki SMS orqali havola yubormaydi.
+72.4. [27.4.] Tahlil varaqasi yoki tibbiy tasvirni yuklashdan oldin unda keraksiz shaxsiy ma’lumotlar (pasport raqami, manzil) ko‘rinmasligiga e’tibor bering.
+72.5. [27.5.] Yuklab olingan PDF xulosalarni faqat ishongan shaxslar va shifokoringiz bilan baham ko‘ring; umumiy qurilmalarda ularni saqlab qoldirmang.
+72.6. [27.6.] Jamoat joylarida MiniAppdan foydalanganda ekraningizdagi savol va xulosalarni yoningizdagilar ko‘rib qolmasligiga e’tibor bering; ochiq Wi-Fi tarmoqlarida ehtiyot bo‘ling.
+72.7. [27.7.] Qurilmangiz va Click ilovasini o‘z vaqtida yangilab boring: yangilanishlar ko‘pincha xavfsizlik kamchiliklarini tuzatadi.
+72.8. [27.8.] Qurilmangizni sotish yoki boshqa shaxsga berishdan oldin Click ilovasidan chiqing va qurilmani zavod sozlamalariga qaytaring.
+
+## 73. Xizmat turlari bo‘yicha qayta ishlanadigan ma’lumotlar — Maxfiylik siyosati (28)
+73.1. [28.1.] Suhbat shaklidagi xizmatlar (AI Shifokor chati, Salomatlik assistenti, AI Psixolog, AI Farmatsevt, AI Onkologiya, AI Qandli diabet): foydalanuvchi yozgan savollar va suhbat davomidagi avvalgi xabarlar. Ular javob tayyorlash uchun AI modeliga uzatiladi; yakuniy javob «AI xulosalarim»da saqlanadi.
+73.2. [28.2.] So‘rovnoma shaklidagi xizmatlar (Simptom tekshirgich, Salomatlik xavfi, AI Dietolog, AI Fitnes): yosh, jins, bo‘y, vazn, belgilar va ularning davomiyligi, turmush tarzi, surunkali kasalliklar va maqsadlar haqidagi javoblar. Ular xavfni baholash yoki reja tuzish uchun ishlatiladi.
+73.3. [28.3.] Hujjat va tasvir tahlili xizmatlari (Laboratoriya tahlili OCR, Radiologiya AI va uning ixtisoslashgan yo‘nalishlari — Pulmonologiya, Miya, Suyak-skelet, Ko‘krak KT, Mammografiya, Qorin bo‘shlig‘i, Umurtqa; Kosmetologiya AI): foydalanuvchi yuklagan surat yoki tasvir va unga qo‘shgan izoh. Tasvirda ko‘rinadigan matn (masalan, tahlil varaqasidagi familiya) ham qayta ishlanishi mumkin, shuning uchun keraksiz shaxsiy ma’lumotlarni yopib yuklash tavsiya etiladi.
+73.4. [28.4.] Homiladorlik AI va Bolalar parvarishi AI: homiladorlik muddati, bolaning yoshi, o‘sish ko‘rsatkichlari, emlash va parvarishga oid savollar. Bu ma’lumotlar foydalanuvchining o‘zi va uning farzandiga tegishli bo‘lishi mumkin; ular 21-bo‘limdagi qoidalarga muvofiq qayta ishlanadi.
+73.5. [28.5.] Vital ko‘rsatkichlar: kamera yordamida qurilmada hisoblangan puls va boshqa ko‘rsatkichlarning raqamli qiymatlari. Tasvirning o‘zi 13-bo‘limga muvofiq qurilmadan chiqmaydi.
+73.6. [28.6.] «Qabullar» va «Profil» bo‘limlari: foydalanuvchining Hisobiga bog‘langan yozuvlar va profil ma’lumotlari; ular faqat Hisob egasiga ko‘rsatiladi.
+73.7. [28.7.] «Med Coin», «Sinov to‘lovi» va «Pulni qaytarish» bo‘limlari: balans, paketlar, to‘lovlar va so‘rovlar holati; ular 15-bo‘limga muvofiq qayta ishlanadi.
+73.8. [28.8.] «Yordam» bo‘limi: savol-javoblarni o‘qish hech qanday shaxsiy ma’lumot talab qilmaydi; murojaat yuborilganda uning matni va holati saqlanadi.
+
+## 74. Ma’lumot toifalari bo‘yicha qisqa jadval — Maxfiylik siyosati (29)
+74.1. [29.1.] Click identifikatori va ism: maqsad — Hisobni ochish va kirish; asos — rozilik va shartnomani bajarish; kimga beriladi — hech kimga; muddat — Hisob mavjud bo‘lgan davr.
+74.2. [29.2.] Profil ma’lumotlari: maqsad — AI javoblarini moslashtirish; asos — rozilik; kimga beriladi — So‘rov tarkibida AI modeli yetkazib beruvchisiga; muddat — Hisob mavjud bo‘lgan davr yoki foydalanuvchi o‘zgartirgunga qadar.
+74.3. [29.3.] So‘rov matni, ko‘rsatkichlar va yuklangan fayllar: maqsad — AI xulosasini tayyorlash; asos — rozilik; kimga beriladi — AI modeli yetkazib beruvchisi va texnik infratuzilma provayderi; muddat — So‘rovni bajarish uchun zarur vaqt.
+74.4. [29.4.] AI xulosalari: maqsad — natijani saqlash va PDF qilib berish; asos — rozilik va shartnomani bajarish; kimga beriladi — hech kimga; muddat — foydalanuvchi o‘chirgunga yoki Hisob yopilgunga qadar.
+74.5. [29.5.] Med Coin harakatlari: maqsad — hisob-kitob; asos — shartnomani bajarish va qonuniy majburiyat; kimga beriladi — hech kimga; muddat — qonunchilikda belgilangan hisob yuritish muddati.
+74.6. [29.6.] To‘lov yozuvlari: maqsad — to‘lovni hisobga olish va qaytarish; asos — shartnomani bajarish va qonuniy majburiyat; kimga beriladi — Click (to‘lov va qaytarish doirasida), qonuniy talab bo‘lsa — vakolatli organlar; muddat — qonunchilikda belgilangan muddat.
+74.7. [29.7.] Murojaatlar va qaytarish so‘rovlari: maqsad — qo‘llab-quvvatlash va nizolarni hal etish; asos — shartnomani bajarish; kimga beriladi — qaytarish bo‘yicha zarur hajmda Click; muddat — ko‘rib chiqish va da’vo muddati davri.
+74.8. [29.8.] Texnik yozuvlar va foydalanish statistikasi: maqsad — xavfsizlik va xizmatni yaxshilash; asos — Kompaniyaning qonuniy manfaati va rozilik; kimga beriladi — texnik infratuzilma provayderi; muddat — cheklangan texnik muddat.
+74.9. [29.9.] Kamera tasviri (Vital ko‘rsatkichlar): maqsad — qurilmada o‘lchov; serverga uzatilmaydi va saqlanmaydi.
+

@@ -522,3 +522,9 @@
 - [x] Click ichidagi Med Coin narxlari: 18 000 / 69 000 / 139 000 so‘m
 - [ ] Hali faqat o‘zbekcha: «Qabullar» ekrani, «?» fotoli yordam matnlari, murojaat yuborish shakli — foydalanuvchi tasdig‘ini kutadi
 - [ ] Yuridik hujjatlarni yurist ko‘rigidan o‘tkazish; MChJ yuridik manzili va bank rekvizitlari — foydalanuvchidan kerak
+
+## 2026-12-26 — Click batafsil hujjatlarini yakunlash
+- [ ] Yetishmayotgan tibbiy ogohlantirish RU/EN, to‘lov va Med Coin UZ/RU/EN matnlarini to‘ldirish
+- [ ] Beshta hujjatning uch tildagi hajmi, mundarijasi va telefon/kompyuterda ochilishini tekshirish
+- [ ] Tasdiqlangan 18 yosh va ota-ona nazorati qoidasini saqlash; til ustuvorligi javobiga moslash
+- [ ] Yurist ko‘rigi, aniq yuridik manzil va bank rekvizitlari — foydalanuvchidan kerak
