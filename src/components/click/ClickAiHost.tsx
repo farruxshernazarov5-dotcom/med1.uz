@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import ClickHealthConsent from './ClickHealthConsent';
 
 // The same pages the website serves; inside the shell they render without the website header and footer.
 const pages: Record<string, LazyExoticComponent<ComponentType>> = {
@@ -39,7 +40,7 @@ export default function ClickAiHost({ id, gate }: { id: string; gate: JSX.Elemen
   const Page = pages[id];
   if (!Page) return null;
   if (!user && !OPEN_SERVICES.has(id)) return loading ? <ShellLoader /> : gate;
-  return <Suspense fallback={<ShellLoader />}>
-    <Page />
-  </Suspense>;
+  return <ClickHealthConsent serviceId={id}>
+    <Suspense fallback={<ShellLoader />}><Page /></Suspense>
+  </ClickHealthConsent>;
 }

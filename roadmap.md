@@ -528,3 +528,9 @@
 - [ ] Beshta hujjatning uch tildagi hajmi, mundarijasi va telefon/kompyuterda ochilishini tekshirish
 - [ ] Tasdiqlangan 18 yosh va ota-ona nazorati qoidasini saqlash; til ustuvorligi javobiga moslash
 - [ ] Yurist ko‘rigi, aniq yuridik manzil va bank rekvizitlari — foydalanuvchidan kerak
+
+## 2026-12-27 — Click: kim uchun, tibbiy rozilik va ma’lumotlar qo‘llanmasi
+- [x] Har bir AI xizmati oldidan «o‘zim / farzandim» tanlovi va alohida salomatlik roziligi; hisobda elektron hujjat sifatida saqlash, qaytarib olish
+- [x] «Tibbiy ma’lumotlar qo‘llanmasi»: xizmatlar bo‘yicha ma’lumotlar, olinmaydigan ma’lumotlar, bolalar qoidasi, roziliklarim (uz/ru/en)
+- [ ] Tanlangan «kim uchun» qiymatini AI so‘roviga uzatish — hozir faqat rozilik yozuvida saqlanadi
+- [ ] Radiologiyadan boshqa foto yuklashlarda (tahlil, teri, dori) fayl ichidagi yashirin ma’lumot tozalanishini tekshirish

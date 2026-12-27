@@ -1543,6 +1543,46 @@ export type Database = {
         }
         Relationships: []
       }
+      click_health_consents: {
+        Row: {
+          consent_text: string
+          consent_version: string
+          created_at: string
+          id: string
+          lang: string
+          revoked_at: string | null
+          service_id: string
+          subject: string
+          text_sha256: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_text: string
+          consent_version: string
+          created_at?: string
+          id?: string
+          lang: string
+          revoked_at?: string | null
+          service_id: string
+          subject: string
+          text_sha256?: string
+          user_id?: string
+        }
+        Update: {
+          consent_text?: string
+          consent_version?: string
+          created_at?: string
+          id?: string
+          lang?: string
+          revoked_at?: string | null
+          service_id?: string
+          subject?: string
+          text_sha256?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       click_partner_requests: {
         Row: {
           created_at: string
@@ -19644,6 +19684,7 @@ export type Database = {
         Args: { _admin: string; _payment_id: string; _reason: string }
         Returns: Json
       }
+      click_revoke_health_consent: { Args: { _id: string }; Returns: boolean }
       click_test_pay: {
         Args: Record<PropertyKey, never>
         Returns: {

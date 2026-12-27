@@ -18,7 +18,7 @@ export const isClickPath = (pathname: string) => /^\/+click(\/|$)/i.test(pathnam
 export function clickShellScreen(rawPath: string) {
   const path = rawPath.replace(/\/+$/, '');
   if (path === '') return { kind: 'catalog' } as const;
-  if (path === 'help' || path === 'test' || path === 'refund' || path === 'appointments' || path === 'profile' || path === 'coins' || path === 'results') return { kind: path } as const;
+  if (path === 'help' || path === 'test' || path === 'refund' || path === 'appointments' || path === 'profile' || path === 'coins' || path === 'results' || path === 'data') return { kind: path } as const;
   if (path === 'legal') return { kind: 'legal', doc: null } as const;
   const doc = CLICK_LEGAL_DOCS.find(item => path === `legal/${item.id}`);
   if (doc) return { kind: 'legal', doc: doc.id } as const;

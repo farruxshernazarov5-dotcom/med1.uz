@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Brain, Coins, FileText, CalendarCheck, CircleHelp, FlaskConical, LayoutGrid, Moon, Search, ShieldCheck, Sparkles, Sun, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Brain, Coins, FileHeart, FileText, CalendarCheck, CircleHelp, FlaskConical, LayoutGrid, Moon, Search, ShieldCheck, Sparkles, Sun, UserRound } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ const ClickHelp = lazy(() => import('@/components/click/ClickInfoScreens').then(
 const ClickCompany = lazy(() => import('@/components/click/ClickInfoScreens').then(m => ({ default: m.ClickCompany })));
 const ClickResults = lazy(() => import('@/components/click/ClickResults'));
 const ClickLegal = lazy(() => import('@/components/click/ClickInfoScreens').then(m => ({ default: m.ClickLegal })));
+const ClickHealthGuide = lazy(() => import('@/components/click/ClickHealthConsent').then(m => ({ default: m.ClickHealthGuide })));
 const ClickCoins = lazy(() => import('@/components/click/ClickCoins'));
 const ClickCoinChip = lazy(() => import('@/components/click/ClickCoins').then(m => ({ default: m.ClickCoinChip })));
 const AIServiceHelpButton = lazy(() => import('@/components/AIServiceHelpButton'));
@@ -106,7 +107,7 @@ export default function ClickMiniAppPage() {
     .filter(item => (group === 'all' || item.aiGroup === group) && `${item.name} ${item.description} ${item.title}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   // Embedded pages bring their own width and header row; shell screens use the narrow column.
   const embedded = screen.kind === 'service' || screen.kind === 'profile' || screen.kind === 'appointments' || (screen.kind === 'legal' && !!screen.doc);
-  const title = screen.kind === 'service' ? clickServiceText(screen.service, lang)[0] : screen.kind === 'legal' ? tr('Hujjatlar', 'Документы', 'Documents') : screen.kind === 'test' ? tr('Sinov to‘lovi', 'Тестовый платёж', 'Test payment') : screen.kind === 'refund' ? tr('Pulni qaytarish', 'Возврат денег', 'Refund') : screen.kind === 'coins' ? 'Med Coin' : screen.kind === 'results' ? tr('AI xulosalarim', 'Мои AI-заключения', 'My AI conclusions') : '';
+  const title = screen.kind === 'service' ? clickServiceText(screen.service, lang)[0] : screen.kind === 'legal' ? tr('Hujjatlar', 'Документы', 'Documents') : screen.kind === 'test' ? tr('Sinov to‘lovi', 'Тестовый платёж', 'Test payment') : screen.kind === 'refund' ? tr('Pulni qaytarish', 'Возврат денег', 'Refund') : screen.kind === 'coins' ? 'Med Coin' : screen.kind === 'results' ? tr('AI xulosalarim', 'Мои AI-заключения', 'My AI conclusions') : screen.kind === 'data' ? tr('Tibbiy ma’lumotlar', 'Медицинские данные', 'Medical data') : '';
 
   return <ClickContainment>
     <main style={theme as CSSProperties} className={`min-h-screen bg-background text-foreground ${screen.kind === 'service' ? 'pb-6' : 'pb-28'}`}>
@@ -148,6 +149,7 @@ export default function ClickMiniAppPage() {
             <Link to="/click/test" className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/15 to-ai-purple/15 p-5"><span className="flex items-center gap-3"><FlaskConical className="h-5 w-5 shrink-0 text-primary" /><span><span className="block text-sm font-semibold">{tr('Click sinov to‘lovi', 'Тестовый платёж Click', 'Click test payment')}</span><span className="mt-1 block text-xs text-muted-foreground">{tr('To‘lov va qaytarishni sinash · pul yechilmaydi', 'Проверка оплаты и возврата · деньги не списываются', 'Try payment and refund · no money is charged')}</span></span></span><span className="shrink-0 text-sm font-semibold">{money(CLICK_TEST_SERVICE.amount)}</span></Link>
             <footer className="mt-8 border-t border-border pt-6">
               <p className="text-xs leading-relaxed text-muted-foreground">{tr('AI tavsiyalari shifokor tashxisi o‘rnini bosmaydi. Shoshilinch holatda 103 ga qo‘ng‘iroq qiling.', 'Рекомендации AI не заменяют диагноз врача. В экстренном случае звоните 103.', 'AI advice does not replace a doctor’s diagnosis. In an emergency call 103.')}</p>
+              <Link to="/click/data" className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-card p-4"><FileHeart className="h-5 w-5 shrink-0 text-primary" /><span className="flex-1"><span className="block text-sm font-semibold">{tr('Tibbiy ma’lumotlar qo‘llanmasi', 'Руководство по медицинским данным', 'Medical data guide')}</span><span className="mt-0.5 block text-xs text-muted-foreground">{tr('Qanday ma’lumot qayta ishlanadi · roziliklarim', 'Какие данные обрабатываются · мои согласия', 'What is processed · my consents')}</span></span><ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link>
               <h2 className="mt-5 text-sm font-semibold">{tr('Yuridik hujjatlar', 'Юридические документы', 'Legal documents')}</h2>
               <nav aria-label={tr('Yuridik hujjatlar', 'Юридические документы', 'Legal documents')} className="mt-3 grid gap-2 sm:grid-cols-2">{CLICK_LEGAL_DOCS.map(item => <Link key={item.id} to={`/click/legal/${item.id}`} className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-xs font-medium"><FileText className="h-4 w-4 shrink-0 text-primary" />{item.title[index]}</Link>)}</nav>
               <div className="mt-6"><ClickCompany /></div>
@@ -159,6 +161,7 @@ export default function ClickMiniAppPage() {
             : screen.kind === 'refund' ? account(<ClickRefund />)
             : screen.kind === 'coins' ? account(<ClickCoins />)
             : screen.kind === 'results' ? account(<ClickResults />)
+            : screen.kind === 'data' ? <ClickHealthGuide />
             : screen.kind === 'legal' ? <ClickLegal doc={screen.doc} />
             : <ClickHelp onReplay={() => setReplay(true)} />}
         </Suspense>

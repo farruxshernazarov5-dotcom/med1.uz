@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Coins, FileText, FlaskConical, Mail, Phone, PlayCircle, RotateCcw, ScrollText, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Coins, FileHeart, FileText, FlaskConical, Mail, Phone, PlayCircle, RotateCcw, ScrollText, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
@@ -57,6 +57,7 @@ export function ClickHelp({ onReplay }: { onReplay: () => void }) {
     { to: '/click/results', icon: FileText, title: tr('AI xulosalarim', 'Мои AI-заключения', 'My AI conclusions'), note: tr('Saqlangan javoblar va PDF', 'Сохранённые ответы и PDF', 'Saved answers and PDF') },
     { to: '/click/test', icon: FlaskConical, title: tr('To‘lovni sinab ko‘rish', 'Тестовый платёж', 'Test payment'), note: tr('1 000 so‘m · pul yechilmaydi', '1 000 сум · деньги не списываются', '1,000 UZS · no money is charged') },
     { to: '/click/refund', icon: RotateCcw, title: tr('Pulni qaytarish', 'Возврат денег', 'Refund'), note: tr('To‘lovlarim va qaytarish so‘rovi', 'Мои платежи и запрос на возврат', 'My payments and refund request') },
+    { to: '/click/data', icon: FileHeart, title: tr('Tibbiy ma’lumotlar', 'Медицинские данные', 'Medical data'), note: tr('Nima qayta ishlanadi va roziliklarim', 'Что обрабатывается и мои согласия', 'What is processed and my consents') },
     { to: '/click/legal', icon: ScrollText, title: tr('Yuridik hujjatlar', 'Юридические документы', 'Legal documents'), note: tr('5 ta hujjat · uch tilda', '5 документов · на трёх языках', '5 documents · in three languages') },
   ];
   return <section>
