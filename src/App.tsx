@@ -100,6 +100,10 @@ const DiagnosticsBookingPage = lazy(() => import("./pages/DiagnosticsBookingPage
 const DiagnosticsDetailPage = lazy(() => import("./pages/DiagnosticsDetailPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const HealthDataPage = lazy(() => import("./pages/HealthDataPage"));
+const AiHealthConsent = lazy(() => import("./components/ai/AiHealthConsent"));
+/** A website AI page: sign-in first, then who it is for and the separate health-data consent. */
+const AiPage = ({ children }: { children: ReactNode }) => <RequireAuthAI><AiHealthConsent>{children}</AiHealthConsent></RequireAuthAI>;
 const DisclaimerPage = lazy(() => import("./pages/DisclaimerPage"));
 const SaasTermsPage = lazy(() => import("./pages/SaasTermsPage"));
 const KnowledgePage = lazy(() => import("./pages/KnowledgePage"));
@@ -301,14 +305,14 @@ const App = () => (
                 <Route path="/user-guide" element={<UserGuidePage />} />
                 <Route path="/help" element={<UserGuidePage />} />
                 <Route path="/sitemap" element={<SitemapPage />} />
-                <Route path="/symptom-checker" element={<SymptomCheckerPage />} />
+                <Route path="/symptom-checker" element={<AiHealthConsent><SymptomCheckerPage /></AiHealthConsent>} />
                 <Route path="/ai-services" element={<AIServicesPage />} />
-                <Route path="/ai-doctor-chat" element={<RequireAuthAI><AIDoctorChatPage /></RequireAuthAI>} />
-                <Route path="/ai-report-analysis" element={<RequireAuthAI><AIReportAnalysisPage /></RequireAuthAI>} />
-                <Route path="/ai-health-risk" element={<RequireAuthAI><AIHealthRiskPage /></RequireAuthAI>} />
-                <Route path="/ai-diagnostika" element={<RequireAuthAI><AIDiagnostikaPage /></RequireAuthAI>} />
-                <Route path="/ai-radiology" element={<RequireAuthAI><AIRadiologyPage /></RequireAuthAI>} />
-                <Route path="/ai-health-assistant" element={<RequireAuthAI><AIHealthAssistantPage /></RequireAuthAI>} />
+                <Route path="/ai-doctor-chat" element={<AiPage><AIDoctorChatPage /></AiPage>} />
+                <Route path="/ai-report-analysis" element={<AiPage><AIReportAnalysisPage /></AiPage>} />
+                <Route path="/ai-health-risk" element={<AiPage><AIHealthRiskPage /></AiPage>} />
+                <Route path="/ai-diagnostika" element={<AiPage><AIDiagnostikaPage /></AiPage>} />
+                <Route path="/ai-radiology" element={<AiPage><AIRadiologyPage /></AiPage>} />
+                <Route path="/ai-health-assistant" element={<AiPage><AIHealthAssistantPage /></AiPage>} />
                 <Route path="/smart-search" element={<SmartSearchPage />} />
                 <Route path="/partnership" element={<PartnershipPage />} />
                 <Route path="/report/:reportId" element={<ReportVerificationPage />} />
@@ -320,26 +324,26 @@ const App = () => (
                 <Route path="/verify/publication/:certificateId" element={<PublicationVerificationPage />} />
                 <Route path="/verify/vital/:code" element={<VitalReportVerifyPage />} />
                 <Route path="/pharmacy-register" element={<PharmacyRegistrationPage />} />
-                <Route path="/ai-pregnancy" element={<RequireAuthAI><AIPregnancyPage /></RequireAuthAI>} />
-                <Route path="/ai-baby-care" element={<RequireAuthAI><AIBabyCarePage /></RequireAuthAI>} />
-                <Route path="/ai-cosmetology" element={<RequireAuthAI><AICosmetologyPage /></RequireAuthAI>} />
+                <Route path="/ai-pregnancy" element={<AiPage><AIPregnancyPage /></AiPage>} />
+                <Route path="/ai-baby-care" element={<AiPage><AIBabyCarePage /></AiPage>} />
+                <Route path="/ai-cosmetology" element={<AiPage><AICosmetologyPage /></AiPage>} />
                 <Route path="/pricing" element={<PricingPage />} />
-                <Route path="/ai-dietolog" element={<RequireAuthAI><AIDietologPage /></RequireAuthAI>} />
-                <Route path="/ai-psixolog" element={<RequireAuthAI><AIPsixologPage /></RequireAuthAI>} />
-                <Route path="/ai-farmatsevt" element={<RequireAuthAI><AIFarmatsevtPage /></RequireAuthAI>} />
-                <Route path="/ai-fitness" element={<RequireAuthAI><AIFitnessPage /></RequireAuthAI>} />
+                <Route path="/ai-dietolog" element={<AiPage><AIDietologPage /></AiPage>} />
+                <Route path="/ai-psixolog" element={<AiPage><AIPsixologPage /></AiPage>} />
+                <Route path="/ai-farmatsevt" element={<AiPage><AIFarmatsevtPage /></AiPage>} />
+                <Route path="/ai-fitness" element={<AiPage><AIFitnessPage /></AiPage>} />
                 <Route path="/ai-subscription" element={<AISubscriptionPage />} />
                 <Route path="/ai-payment" element={<AIPaymentPage />} />
-                <Route path="/ai-oncology" element={<RequireAuthAI><AIOncologyPage /></RequireAuthAI>} />
-                <Route path="/ai-diabetes" element={<RequireAuthAI><AIDiabetesPage /></RequireAuthAI>} />
-                <Route path="/ai-radiology/pulmonology" element={<RequireAuthAI><AIRadiologyPulmonologyPage /></RequireAuthAI>} />
-                <Route path="/ai-radiology/brain" element={<RequireAuthAI><AIRadiologyBrainPage /></RequireAuthAI>} />
-                <Route path="/ai-radiology/bone" element={<RequireAuthAI><AIRadiologyBonePage /></RequireAuthAI>} />
-                <Route path="/ai-radiology/chest-ct" element={<RequireAuthAI><AIRadiologyChestCTPage /></RequireAuthAI>} />
-                <Route path="/ai-radiology/mammography" element={<RequireAuthAI><AIRadiologyMammographyPage /></RequireAuthAI>} />
-                <Route path="/ai-radiology/abdomen" element={<RequireAuthAI><AIRadiologyAbdomenPage /></RequireAuthAI>} />
-                <Route path="/ai-radiology/spine" element={<RequireAuthAI><AIRadiologySpinePage /></RequireAuthAI>} />
-                <Route path="/ai-orchestrator" element={<RequireAuthAI><AIOrchestratorPage /></RequireAuthAI>} />
+                <Route path="/ai-oncology" element={<AiPage><AIOncologyPage /></AiPage>} />
+                <Route path="/ai-diabetes" element={<AiPage><AIDiabetesPage /></AiPage>} />
+                <Route path="/ai-radiology/pulmonology" element={<AiPage><AIRadiologyPulmonologyPage /></AiPage>} />
+                <Route path="/ai-radiology/brain" element={<AiPage><AIRadiologyBrainPage /></AiPage>} />
+                <Route path="/ai-radiology/bone" element={<AiPage><AIRadiologyBonePage /></AiPage>} />
+                <Route path="/ai-radiology/chest-ct" element={<AiPage><AIRadiologyChestCTPage /></AiPage>} />
+                <Route path="/ai-radiology/mammography" element={<AiPage><AIRadiologyMammographyPage /></AiPage>} />
+                <Route path="/ai-radiology/abdomen" element={<AiPage><AIRadiologyAbdomenPage /></AiPage>} />
+                <Route path="/ai-radiology/spine" element={<AiPage><AIRadiologySpinePage /></AiPage>} />
+                <Route path="/ai-orchestrator" element={<AiPage><AIOrchestratorPage /></AiPage>} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/admin/seo-monitor" element={<AdminPage initialTab="monitoring" />} />
@@ -363,7 +367,7 @@ const App = () => (
                 <Route path="/admin/api-center" element={<APICenterPage />} />
                 <Route path="/legal-center" element={<LegalCenterPage />} />
                 <Route path="/legal" element={<LegalCenterPage />} />
-                <Route path="/ai-vital-signs" element={<RequireAuthAI><AIVitalSignsPage /></RequireAuthAI>} />
+                <Route path="/ai-vital-signs" element={<AiPage><AIVitalSignsPage /></AiPage>} />
                 <Route path="/blood-donor-register" element={<BloodDonorRegistrationPage />} />
                 <Route path="/dental-register" element={<DentalRegistrationPage />} />
                 <Route path="/bloodbank-register" element={<BloodBankRegistrationPage />} />
@@ -373,6 +377,7 @@ const App = () => (
                 <Route path="/diagnostics/:id" element={<DiagnosticsDetailPage />} />
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/payment-safety" element={<PaymentSafetyPage />} />
+                <Route path="/health-data" element={<HealthDataPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/disclaimer" element={<DisclaimerPage />} />
                 <Route path="/saas-terms" element={<SaasTermsPage />} />

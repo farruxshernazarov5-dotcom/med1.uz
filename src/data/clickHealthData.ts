@@ -49,6 +49,21 @@ export const CLICK_SERVICE_DATA: Record<string, ClickHealthKind[]> = {
   'ai-diabetes': ['glucose', 'nutrition', 'meds'],
 };
 
+/** AI pages the website offers outside the Click catalogue; they ask for the same consent. */
+export const WEB_ONLY_AI_SERVICES: { id: string; path: string; title: Tri; data: ClickHealthKind[] }[] = [
+  { id: 'ai-diagnostika', path: '/ai-diagnostika', title: ['AI Diagnostika', 'AI Диагностика', 'AI Diagnostics'], data: ['complaints', 'profile', 'history', 'labs'] },
+  { id: 'ai-orchestrator', path: '/ai-orchestrator', title: ['AI Orchestrator', 'AI Оркестратор', 'AI Orchestrator'], data: ['questions', 'complaints', 'history', 'labs', 'images'] },
+];
+/** The health data a service receives, in the Click catalogue or on the website. */
+export const healthDataKinds = (serviceId: string): ClickHealthKind[] =>
+  CLICK_SERVICE_DATA[serviceId] ?? WEB_ONLY_AI_SERVICES.find(item => item.id === serviceId)?.data ?? [];
+/** Which consent a website AI page needs; null for a page that is not an AI service. */
+export function aiConsentServiceId(pathname: string, catalogue: readonly { id: string; path: string }[]): string | null {
+  const path = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  return [...catalogue, ...WEB_ONLY_AI_SERVICES].find(item => item.path === path)?.id ?? null;
+}
+export type ConsentChannel = 'click' | 'web';
+
 export const CLICK_SUBJECT_LABEL: Record<ClickSubject, Tri> = {
   self: ['O‘zim uchun', 'Для себя', 'For myself'],
   child: ['Farzandim uchun', 'Для моего ребёнка', 'For my child'],
@@ -67,18 +82,20 @@ export const clickConsentStatements = (subject: ClickSubject): ClickConsentState
 export const clickConsentReady = (subject: ClickSubject, ticked: readonly string[]) => clickConsentStatements(subject).every(item => ticked.includes(item));
 
 /** The full text a person agrees to; it is stored word for word as the electronic consent record. */
-export function clickConsentText(serviceId: string, serviceName: string, subject: ClickSubject, index: 0 | 1 | 2) {
+export function clickConsentText(serviceId: string, serviceName: string, subject: ClickSubject, index: 0 | 1 | 2, channel: ConsentChannel = 'click') {
   const t = (...item: Tri) => item[index];
   const company = [CLICK_COMPANY.name, CLICK_COMPANY.nameRu, CLICK_COMPANY.nameEn][index];
   return [
     t('Salomatlik haqidagi ma’lumotlarni qayta ishlashga rozilik', 'Согласие на обработку данных о здоровье', 'Consent to the processing of health data'),
-    `${t('Xizmat', 'Сервис', 'Service')}: ${serviceName} (Click × MED ALL MiniApp)`,
+    `${t('Xizmat', 'Сервис', 'Service')}: ${serviceName} (${channel === 'click' ? 'Click × MED ALL MiniApp' : 'Med1.uz · MED ALL'})`,
     `${t('Kim uchun', 'Для кого', 'For whom')}: ${CLICK_SUBJECT_LABEL[subject][index]}`,
     ...clickConsentStatements(subject).map(item => `☑ ${CLICK_CONSENT_STATEMENTS[item][index]}`),
     `${t('Qayta ishlanadigan ma’lumotlar', 'Обрабатываемые данные', 'Data processed')}:`,
-    ...(CLICK_SERVICE_DATA[serviceId] ?? []).map(kind => `— ${CLICK_HEALTH_DATA[kind][index]}`),
+    ...healthDataKinds(serviceId).map(kind => `— ${CLICK_HEALTH_DATA[kind][index]}`),
     t('Maqsad: tanlangan AI xizmatida ma’lumot xarakteridagi xulosa tayyorlash va uni hisobimda saqlash.', 'Цель: подготовка информационного заключения в выбранном AI-сервисе и его сохранение в моём аккаунте.', 'Purpose: preparing an informational conclusion in the chosen AI service and keeping it in my account.'),
     `${t('Operator', 'Оператор', 'Operator')}: ${company}, ${t('STIR', 'ИНН', 'TIN')} ${CLICK_COMPANY.tin}`,
-    t('Rozilikni istalgan vaqtda MiniApp’ning «Tibbiy ma’lumotlar» bo‘limida qaytarib olishim mumkin.', 'Я могу отозвать согласие в любое время в разделе «Медицинские данные» MiniApp.', 'I can withdraw this consent at any time in the “Medical data” section of the MiniApp.'),
+    channel === 'click'
+      ? t('Rozilikni istalgan vaqtda MiniApp’ning «Tibbiy ma’lumotlar» bo‘limida qaytarib olishim mumkin.', 'Я могу отозвать согласие в любое время в разделе «Медицинские данные» MiniApp.', 'I can withdraw this consent at any time in the “Medical data” section of the MiniApp.')
+      : t('Rozilikni istalgan vaqtda med1.uz/health-data sahifasidagi «Mening roziliklarim» bo‘limida qaytarib olishim mumkin.', 'Я могу отозвать согласие в любое время в разделе «Мои согласия» на странице med1.uz/health-data.', 'I can withdraw this consent at any time under “My consents” on the med1.uz/health-data page.'),
   ].join('\n');
 }

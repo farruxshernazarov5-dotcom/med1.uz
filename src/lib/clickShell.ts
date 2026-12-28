@@ -30,7 +30,7 @@ export function clickShellScreen(rawPath: string) {
 const SHELL_ALIASES: Record<string, string> = {
   '/': '/click', '/ai-services': '/click', '/auth': '/click',
   '/terms': '/click/legal/terms', '/privacy': '/click/legal/privacy', '/disclaimer': '/click/legal/disclaimer', '/legal': '/click/legal',
-  '/mobile-profile': '/click/profile', '/mobile-appointments': '/click/appointments',
+  '/health-data': '/click/data', '/mobile-profile': '/click/profile', '/mobile-appointments': '/click/appointments',
   '/ai-subscription': '/click/coins', '/ai-payment': '/click/coins', '/pricing': '/click/coins',
 };
 
