@@ -47,6 +47,8 @@ export function checkoutUrl(opts: {
   amount: number;
   transactionParam: string;
   returnUrl: string;
+  /** Click's MiniApp guide writes the pay path with a trailing slash. */
+  miniApp?: boolean;
 }) {
   const params: Record<string, string> = {
     service_id: opts.serviceId,
@@ -57,7 +59,19 @@ export function checkoutUrl(opts: {
   };
 
   const p = new URLSearchParams(params);
-  return `https://my.click.uz/services/pay?${p.toString()}`;
+  return `https://my.click.uz/services/pay${opts.miniApp ? "/" : ""}?${p.toString()}`;
+}
+
+export const CLICK_SHELL_PATH = /^\/click(?:\/[a-z0-9-]{1,40}){0,3}$/;
+
+/** Return link of a MiniApp payment, as Click's guide defines it: the Click WebView with the MiniApp ID and
+ * launch flags, and the page address last so Click can append the transaction id. The page is the
+ * request-aware entry, because only it receives the `web-session` header and can sign the payer back in. */
+export function miniAppReturnUrl(opts: { entryUrl: string; path: string; paymentId: string; mid: string | null }) {
+  const path = CLICK_SHELL_PATH.test(opts.path) ? opts.path : "/click";
+  const inner = `${opts.entryUrl}?to=${encodeURIComponent(path)}&payment_id=${opts.paymentId}&transaction_id=`;
+  const flags = `auth=true&hide_cross=true&show_header=true&url=${encodeURIComponent(inner)}`;
+  return `https://my.click.uz/app/webView?${opts.mid ? `mid=${encodeURIComponent(opts.mid)}&` : ""}${flags}`;
 }
 
 /** Konfiguratsiya sog'lig'ini tekshirish — "yetkazib beruvchi ma'lumoti yetarli emas" xatosining sabablari */

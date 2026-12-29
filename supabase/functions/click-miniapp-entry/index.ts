@@ -13,10 +13,26 @@ const ClickUser = z.object({
   name: z.string().max(80).nullish(), surname: z.string().max(80).nullish(),
 });
 
-function redirect(params: Record<string, string | undefined>) {
-  const hash = new URLSearchParams(Object.entries(params).filter((pair): pair is [string, string] => !!pair[1])).toString();
+const SHELL_PATH = /^\/click(?:\/[a-z0-9-]{1,40}){0,3}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Where inside the shell to land: only a shell screen, plus the ids Click appends after a payment. */
+function landing(url: URL) {
+  const to = url.searchParams.get('to') ?? '';
+  const query = new URLSearchParams();
+  const payment = url.searchParams.get('payment_id') ?? '';
+  const transaction = url.searchParams.get('transaction_id') ?? '';
+  if (UUID.test(payment)) query.set('payment_id', payment);
+  if (/^\d{1,20}$/.test(transaction)) query.set('transaction_id', transaction);
+  const search = query.toString();
+  return `https://med1.uz${SHELL_PATH.test(to) ? to : '/click'}${search ? `?${search}` : ''}`;
+}
+
+function redirectTo(target: string, params: Record<string, string | undefined>) {
+  // `via` tells the shell it was opened by Click, so it stays closed for the whole visit.
+  const hash = new URLSearchParams(Object.entries({ via: 'click', ...params }).filter((pair): pair is [string, string] => !!pair[1])).toString();
   return new Response(null, { status: 302, headers: {
-    Location: hash ? `${SHELL}#${hash}` : SHELL,
+    Location: `${target}#${hash}`,
     'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
   } });
 }
@@ -24,7 +40,11 @@ function redirect(params: Record<string, string | undefined>) {
 Deno.serve(async req => {
   if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
   const accepted = req.headers.get('accept-theme');
-  const theme = accepted === 'light' || accepted === 'dark' ? accepted : undefined;
+  const acceptedTheme = accepted === 'light' || accepted === 'dark' ? accepted : undefined;
+  const language = (req.headers.get('accept-language') ?? '').trim().slice(0, 2).toLowerCase();
+  const target = landing(new URL(req.url));
+  const redirect = (params: Record<string, string | undefined>) => redirectTo(target, { lang: ['uz', 'ru', 'en'].includes(language) ? language : undefined, ...params });
+  const theme = acceptedTheme;
   // Only the launch header counts: never a query string, cookie or client-chosen account.
   const session = Session.safeParse(req.headers.get('web-session'));
   if (!session.success) return redirect({ theme });
@@ -36,7 +56,7 @@ Deno.serve(async req => {
       headers: { 'X-Miniapp-Api-Key': key, 'X-Click-Web-Session': session.data },
     });
     if (response.status === 401) return redirect({ theme, click: 'expired' });
-    if (!response.ok) return redirect({ theme, click: 'error' });
+    if (!response.ok) { console.error('click get-user status', response.status); return redirect({ theme, click: 'error' }); }
     const user = ClickUser.safeParse(await response.json());
     if (!user.success) return redirect({ theme, click: 'error' });
     const clientId = user.data.client_id;

@@ -74,6 +74,8 @@ export default function ClickMiniAppPage() {
     void signInFromEntry(entry.token).then(ok => { if (active) { setSigningIn(false); setSignInFailed(!ok); } });
     return () => { active = false; };
   }, [entry.token]);
+  // Click sends the user's language with the launch; the switch on the catalogue still overrides it.
+  useEffect(() => { if (entry.lang) setLanguage(entry.lang); }, [entry.lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const hostTheme = host.theme ?? entry.theme;
   useEffect(() => { if (hostTheme) setTheme(hostTheme); }, [hostTheme, setTheme]);
 

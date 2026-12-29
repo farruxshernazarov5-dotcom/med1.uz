@@ -1,6 +1,6 @@
 import { resolvePackagePrice, safeReturnUrl } from "../_shared/payment-guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { checkoutUrl, CLICK_TEST_AMOUNT, CLICK_TEST_PURPOSE, clickEnv, validateClickConfig } from "../_shared/click.ts";
+import { checkoutUrl, CLICK_TEST_AMOUNT, CLICK_TEST_PURPOSE, clickEnv, miniAppReturnUrl, validateClickConfig } from "../_shared/click.ts";
 import { requireSubscriptionContract } from "../_shared/subscription-contract.ts";
 
 const corsHeaders = {
@@ -167,20 +167,23 @@ Deno.serve(async (req) => {
       }
     })();
 
-    // Click checkout URL
+    // Public identifiers only; the MiniApp ID is issued in Click One and is not a secret.
+    const rawMid = (Deno.env.get("CLICK_MINIAPP_ID") ?? "").trim();
+    const mid = /^[A-Za-z0-9_-]{1,64}$/.test(rawMid) ? rawMid : null;
+    const entryUrl = (Deno.env.get("CLICK_MINIAPP_ENTRY_URL") ?? "").trim() || `${supabaseUrl}/functions/v1/click-miniapp-entry`;
+
+    // MiniApp invoices carry the complete return link from the server, so paying does not depend on the browser handshake.
     const checkout_url = checkoutUrl({
       serviceId: click.serviceId,
       merchantId: click.merchantId,
       amount,
       transactionParam: payment.id,
-      returnUrl: returnWithId,
+      miniApp: channel === "miniapp",
+      returnUrl: channel === "miniapp"
+        ? miniAppReturnUrl({ entryUrl, path: new URL(return_url).pathname, paymentId: payment.id, mid })
+        : returnWithId,
     });
-
-    // Public identifiers only: the browser uses them to build the in-Click return, never to change the invoice.
-    const mid = (Deno.env.get("CLICK_MINIAPP_ID") ?? "").trim();
-    const miniapp = channel === "miniapp"
-      ? { service_id: click.serviceId, mid: /^[A-Za-z0-9_-]{1,64}$/.test(mid) ? mid : null }
-      : undefined;
+    const miniapp = channel === "miniapp" ? { service_id: click.serviceId, mid } : undefined;
 
     return new Response(JSON.stringify({ ok: true, payment, checkout_url, amount, miniapp }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

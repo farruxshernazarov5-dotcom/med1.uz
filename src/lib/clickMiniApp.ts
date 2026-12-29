@@ -52,7 +52,13 @@ export function getClickWebSession(): string | null {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null;
 }
 
-export type ClickEntry = { token: string | null; theme?: "light" | "dark"; problem: "expired" | "unconfigured" | "error" | null };
+const CLICK_VISIT_KEY = "med1_click_visit";
+/** True when this tab was opened through the Click entry (set by `consumeClickEntry`). */
+export function openedByClick(): boolean {
+  try { return sessionStorage.getItem(CLICK_VISIT_KEY) === "1"; } catch { return false; }
+}
+
+export type ClickEntry = { token: string | null; theme?: "light" | "dark"; lang?: "uz" | "ru" | "en"; problem: "expired" | "unconfigured" | "error" | null };
 let entry: ClickEntry | undefined;
 /** Reads the one-time handoff that `click-miniapp-entry` puts in the URL fragment and removes it
  * from the address at once; the token is single-use and is never stored or logged. */
@@ -62,12 +68,16 @@ export function consumeClickEntry(): ClickEntry {
   const token = params.get("ct") ?? "";
   const theme = params.get("theme");
   const problem = params.get("click");
+  const lang = params.get("lang");
+  // Opened by the Click entry: keep the whole visit inside the shell even if the SDK handshake fails.
+  if (params.get("via") === "click") { try { sessionStorage.setItem(CLICK_VISIT_KEY, "1"); } catch { /* storage unavailable */ } }
   entry = {
+    lang: lang === "uz" || lang === "ru" || lang === "en" ? lang : undefined,
     token: /^[A-Za-z0-9_-]{20,200}$/.test(token) ? token : null,
     theme: theme === "light" || theme === "dark" ? theme : undefined,
     problem: problem === "expired" || problem === "unconfigured" || problem === "error" ? problem : null,
   };
-  if (params.has("ct") || params.has("theme") || params.has("click")) {
+  if (["ct", "theme", "click", "via", "lang"].some((name) => params.has(name))) {
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   }
   return entry;
@@ -122,11 +132,11 @@ export function watchClickSDKLoad() {
   }, { once: true });
 }
 
-/** Official SDK close is fire-and-forget; never call unrelated host bridges. */
+/** Official SDK close is fire-and-forget; never call unrelated host bridges.
+ * Without the handshake nothing happens: the shell must never navigate to another website. */
 export function returnToClick() {
   const sdk = (window as ClickWindow).ClickSDK;
-  if (state.active && typeof sdk?.close === 'function') { sdk.close(); return; }
-  window.location.assign('https://my.click.uz');
+  if (state.active && typeof sdk?.close === 'function') sdk.close();
 }
 
 const MED1_HOSTS = new Set([
@@ -164,9 +174,11 @@ export type ClickIssuedCheckout = { serviceId?: string; miniAppId?: string };
  * The invoice must carry the dedicated MiniApp Service ID the server issued it with
  * (or the one hosting declares). Never substitute IDs or amounts in the browser. */
 export function clickMiniAppCheckoutUrl(url: string, issued?: ClickIssuedCheckout): string {
-  if (!state.active) return url;
   const checkout = new URL(url);
   if (checkout.origin !== "https://my.click.uz" || !/^\/services\/pay\/?$/.test(checkout.pathname)) return url;
+  // A MiniApp invoice already carries the server-built Click WebView return: leave it untouched.
+  if ((checkout.searchParams.get("return_url") ?? "").startsWith("https://my.click.uz/app/webView?")) return url;
+  if (!state.active) return url;
   const serviceId = issued?.serviceId && /^\d+$/.test(issued.serviceId) ? issued.serviceId : meta("click-miniapp-service-id");
   if (!/^\d+$/.test(serviceId) || checkout.searchParams.get("service_id") !== serviceId) {
     throw new Error("Click MiniApp uchun alohida Service ID sozlanishi kerak");

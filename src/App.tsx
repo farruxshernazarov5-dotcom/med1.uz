@@ -169,7 +169,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { getAppLocked, subscribeAppLocked } from "./lib/appLock";
 import { clickShellTarget, isClickPath } from "./lib/clickShell";
 import { getClickShellMounted, subscribeClickShellMounted } from "./lib/clickShellContext";
-import { getClickMiniAppState, subscribeClickMiniApp } from "./lib/clickMiniApp";
+import { getClickMiniAppState, openedByClick, subscribeClickMiniApp } from "./lib/clickMiniApp";
 import { isNativeApp } from "./lib/nativeApp";
 
 /** Keeps every screen unmounted while the app lock is shown, so private data is not loaded behind it. */
@@ -200,7 +200,7 @@ const useClickShellOpen = () => {
 const ClickHostGuard = () => {
   const { pathname, search } = useLocation();
   const host = useSyncExternalStore(subscribeClickMiniApp, getClickMiniAppState, getClickMiniAppState);
-  if (!host.active || isClickPath(pathname)) return null;
+  if (!(host.active || openedByClick()) || isClickPath(pathname)) return null;
   return <Navigate to={{ pathname: clickShellTarget(pathname) ?? "/click", search }} replace />;
 };
 const MobileShellOutsideClick = () => {
