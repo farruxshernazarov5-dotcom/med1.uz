@@ -139,3 +139,14 @@ Automated tests cover catalogue-ID allowlisting, rejected website/external paths
 - Five MiniApp-only documents (`terms`, `privacy`, `disclaimer`, `payments`, `coins`) live in `src/data/clickLegalDocs.ts`; the catalogue footer links each one and shows the company requisites.
 - Help holds 52 questions (`src/data/clickFaq.ts`) with category chips and search.
 - Click-only Med Coin packages: `click_coin_40` 18 000, `click_coin_200` 69 000, `click_coin_500` 139 000 so‘m (kind `med_coin_click`).
+
+
+## Payment link aligned with the official guide, section 2 «Оплаты» (2026-12-29)
+
+Reference: https://one-platform.click.uz/merchant-docs/reference#frontend/description/2-оплаты. This section supersedes the older "Payment deep link" and "Paid test-service handoff" notes above.
+
+- `click-create-invoice` builds the whole MiniApp link on the server (`miniAppReturnUrl` in `_shared/click.ts`): `https://my.click.uz/services/pay/?service_id&merchant_id&amount&transaction_param&return_url`, where `return_url` is `https://my.click.uz/app/webView?mid=<CLICK_MINIAPP_ID>&auth=true&hide_cross=true&show_header=true&url=<page>` with the page last, ending in `transaction_id=`, and the whole value URL-encoded. The browser no longer rewrites it, so paying does not depend on the SDK handshake.
+- The page is the entry function with `to=<shell screen>&payment_id=<uuid>`: Click reopens the WebView with a new `web-session`, the entry signs the payer back in and lands on that screen. `to` accepts only `/click/...` screens. `CLICK_MINIAPP_ENTRY_URL` (optional, public) replaces the function address when a proxy on a Med1 domain forwards the launch headers.
+- `auth`, `show_header` and `hide_cross` must equal the MiniApp's «Настройка запуска» in Click One. The values are the guide's example; change them in `miniAppReturnUrl` if the cabinet differs.
+- The entry adds `via=click` and the `Accept-Language` language to the fragment. `via=click` keeps the tab inside the shell (`openedByClick`) even without the SDK handshake; `returnToClick()` never opens another website.
+- Still needed from the Click One cabinet: `CLICK_MINIAPP_API_KEY` («Токен авторизации», only for get-user) and `CLICK_MINIAPP_ID` (`mid`). The MiniApp address registered in Click One must be the entry function, otherwise no `web-session` reaches the server and nobody is signed in.

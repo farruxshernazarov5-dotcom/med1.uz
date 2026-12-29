@@ -534,3 +534,9 @@
 - [x] «Tibbiy ma’lumotlar qo‘llanmasi»: xizmatlar bo‘yicha ma’lumotlar, olinmaydigan ma’lumotlar, bolalar qoidasi, roziliklarim (uz/ru/en)
 - [ ] Tanlangan «kim uchun» qiymatini AI so‘roviga uzatish — hozir faqat rozilik yozuvida saqlanadi
 - [ ] Radiologiyadan boshqa foto yuklashlarda (tahlil, teri, dori) fayl ichidagi yashirin ma’lumot tozalanishini tekshirish
+
+## 2026-12-29 — Click to‘lovi rasmiy qo‘llanmaga moslandi
+- [x] To‘lov havolasi serverda qo‘llanma bo‘yicha quriladi (mid, auth/hide_cross/show_header, sahifa oxirida); to‘lovdan keyin kirish xizmati orqali qaytadi; qobiq boshqa saytga chiqmaydi
+- [ ] `CLICK_MINIAPP_API_KEY` («Токен авторизации») — foydalanuvchi Secrets’ga kiritishi kerak
+- [ ] `CLICK_MINIAPP_ID` (mid) — foydalanuvchidan kutilmoqda
+- [ ] Click One’da MiniApp manzili kirish xizmatiga qo‘yilishi va haqiqiy Click ichida kirish + 1 000 so‘m to‘lov sinovi

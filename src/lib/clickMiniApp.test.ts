@@ -126,7 +126,7 @@ describe("Click MiniApp payment links", () => {
 
 describe("Click MiniApp payment link (official guide, section 2)", () => {
   it("builds the documented deep link with the MiniApp ID, launch flags and the page address last", async () => {
-    const { checkoutUrl, miniAppReturnUrl } = await import("../../supabase/functions/_shared/click.ts");
+    const { checkoutUrl, miniAppReturnUrl } = await import("../../supabase/functions/_shared/clickLinks.ts");
     const returnUrl = miniAppReturnUrl({ entryUrl: "https://x.supabase.co/functions/v1/click-miniapp-entry", path: "/click/test", paymentId: "c8571bac-8c84-4ddd-9b83-0cc13d570e16", mid: "77" });
     expect(returnUrl.startsWith("https://my.click.uz/app/webView?mid=77&auth=true&hide_cross=true&show_header=true&url=https%3A%2F%2F")).toBe(true);
     expect(decodeURIComponent(returnUrl.split("&url=")[1])).toBe("https://x.supabase.co/functions/v1/click-miniapp-entry?to=%2Fclick%2Ftest&payment_id=c8571bac-8c84-4ddd-9b83-0cc13d570e16&transaction_id=");
@@ -135,7 +135,7 @@ describe("Click MiniApp payment link (official guide, section 2)", () => {
     expect(link.endsWith("transaction_id%253D")).toBe(true);
   });
   it("falls back to the catalogue for a return path outside the shell", async () => {
-    const { miniAppReturnUrl } = await import("../../supabase/functions/_shared/click.ts");
+    const { miniAppReturnUrl } = await import("../../supabase/functions/_shared/clickLinks.ts");
     const url = miniAppReturnUrl({ entryUrl: "https://x/e", path: "/admin", paymentId: "p", mid: null });
     expect(url).toContain("to%3D%252Fclick%26");
     expect(url).not.toContain("mid=");

@@ -1,2 +1,3 @@
 - Click MiniApp billing uses separate `CLICK_MINIAPP_*` secrets via `clickEnv("miniapp")`; callbacks pick credentials by incoming `service_id` and must match the payment's `click_channel`, so website and MiniApp signatures never cross.
 - SMS/Telegram account resolution shares `_shared/phoneAccountLogin.ts`; choices require verified OTP, signed channel-bound five-minute grants, atomic consumption and fresh phone/role checks, preventing enumeration, replay and cross-account login.
+- Click MiniApp invoices carry a server-built return link (Click WebView with `mid`, launch flags, page last) pointing at `click-miniapp-entry`, because only the entry receives `web-session` after payment and the browser handshake may be absent.
