@@ -5,7 +5,7 @@
  */
 
 import { deepLinkPath } from "./deepLinks";
-import { clickMiniAppCheckoutUrl, installClickMiniApp } from "./clickMiniApp";
+import { clickMiniAppCheckoutUrl, installClickMiniApp, type ClickIssuedCheckout } from "./clickMiniApp";
 
 let cachedNative: boolean | null = null;
 
@@ -174,10 +174,10 @@ export function watchNetwork(cb: (online: boolean) => void): () => void {
  * (an in-app browser sheet over Med ALL) and calls `onClosed` when the user
  * returns, so balances can refresh. On the website it navigates normally.
  */
-export async function openCheckout(url: string, onClosed?: () => void): Promise<void> {
+export async function openCheckout(url: string, onClosed?: () => void, issued?: ClickIssuedCheckout): Promise<void> {
   if (!/^https:\/\//i.test(url)) throw new Error("Noto‘g‘ri to‘lov havolasi");
   await installClickMiniApp();
-  url = clickMiniAppCheckoutUrl(url);
+  url = clickMiniAppCheckoutUrl(url, issued);
   if (!isNativeApp()) {
     window.location.href = url;
     return;

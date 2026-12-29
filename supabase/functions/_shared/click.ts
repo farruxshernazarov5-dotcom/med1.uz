@@ -6,6 +6,10 @@ export const clickCors = {
 
 export type ClickChannel = "web" | "miniapp";
 
+/** The cheap real payment Click uses to check the MiniApp billing chain; the price is never taken from the caller. */
+export const CLICK_TEST_PURPOSE = "click_test";
+export const CLICK_TEST_AMOUNT = 1000;
+
 /** Website and MiniApp use separate Click credentials (MiniApp has its own Service ID). */
 export function clickEnv(channel: ClickChannel = "web") {
   const prefix = channel === "miniapp" ? "CLICK_MINIAPP_" : "CLICK_";

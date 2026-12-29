@@ -65,7 +65,7 @@ export default function ClickCoins() {
         throw new Error(status === 503 ? tr('Click to‘lovi hali ulanmagan. Ulanguncha «Sinov to‘lovi» orqali tekshirish mumkin.', 'Оплата через Click ещё не подключена. Пока можно проверить через «Тестовый платёж».', 'Click payment is not connected yet. Until then you can try the “Test payment”.') : failed);
       }
       if (!data?.checkout_url) throw new Error(failed);
-      await openCheckout(data.checkout_url);
+      await openCheckout(data.checkout_url, undefined, { serviceId: data.miniapp?.service_id, miniAppId: data.miniapp?.mid ?? undefined });
     },
   });
 

@@ -143,7 +143,7 @@ const MED1_HOSTS = new Set([
 ]);
 
 /** Click docs require URL last, with nested encoding and transaction_id suffix. */
-export function clickMiniAppReturnUrl(returnUrl: string): string {
+export function clickMiniAppReturnUrl(returnUrl: string, miniAppId?: string): string {
   const target = new URL(returnUrl);
   if (target.protocol !== "https:" || !MED1_HOSTS.has(target.hostname) || target.username || target.password || target.port) {
     throw new Error("Click MiniApp qaytish manzili Med1.uz bo‘lishi kerak");
@@ -151,24 +151,29 @@ export function clickMiniAppReturnUrl(returnUrl: string): string {
   target.hash = "";
   target.searchParams.delete("transaction_id");
   const separator = target.search ? "&" : "?";
-  const params = new URLSearchParams({ auth: "true", hide_cross: "false", show_header: "true" });
+  // Click does not add `mid` itself; without it the screen after payment is not tied to this MiniApp.
+  const params = new URLSearchParams(miniAppId && /^[A-Za-z0-9_-]{1,64}$/.test(miniAppId) ? { mid: miniAppId } : {});
+  for (const [key, value] of [["auth", "true"], ["hide_cross", "false"], ["show_header", "true"]]) params.set(key, value);
   return `https://my.click.uz/app/webView?${params}&url=${encodeURIComponent(`${target.href}${separator}transaction_id=`)}`;
 }
 
+/** What `click-create-invoice` returns for a `miniapp` invoice: the Service ID it signed the invoice with and the registered MiniApp ID. */
+export type ClickIssuedCheckout = { serviceId?: string; miniAppId?: string };
+
 /** Adapt only recognized, server-issued Click checkouts; Payme is unchanged.
- * A separate MiniApp Service ID must be configured on the invoice backend AND
- * declared by hosting. Never substitute IDs or amounts in the browser. */
-export function clickMiniAppCheckoutUrl(url: string): string {
+ * The invoice must carry the dedicated MiniApp Service ID the server issued it with
+ * (or the one hosting declares). Never substitute IDs or amounts in the browser. */
+export function clickMiniAppCheckoutUrl(url: string, issued?: ClickIssuedCheckout): string {
   if (!state.active) return url;
   const checkout = new URL(url);
   if (checkout.origin !== "https://my.click.uz" || !/^\/services\/pay\/?$/.test(checkout.pathname)) return url;
-  const serviceId = meta("click-miniapp-service-id");
+  const serviceId = issued?.serviceId && /^\d+$/.test(issued.serviceId) ? issued.serviceId : meta("click-miniapp-service-id");
   if (!/^\d+$/.test(serviceId) || checkout.searchParams.get("service_id") !== serviceId) {
     throw new Error("Click MiniApp uchun alohida Service ID sozlanishi kerak");
   }
   const returnUrl = checkout.searchParams.get("return_url");
   if (!returnUrl) throw new Error("Click MiniApp qaytish manzili topilmadi");
   checkout.pathname = "/services/pay/";
-  checkout.searchParams.set("return_url", clickMiniAppReturnUrl(returnUrl));
+  checkout.searchParams.set("return_url", clickMiniAppReturnUrl(returnUrl, issued?.miniAppId));
   return checkout.href;
 }

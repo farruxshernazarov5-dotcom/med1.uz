@@ -1,6 +1,6 @@
 import { resolvePackagePrice, safeReturnUrl } from "../_shared/payment-guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { checkoutUrl, clickEnv, validateClickConfig } from "../_shared/click.ts";
+import { checkoutUrl, CLICK_TEST_AMOUNT, CLICK_TEST_PURPOSE, clickEnv, validateClickConfig } from "../_shared/click.ts";
 import { requireSubscriptionContract } from "../_shared/subscription-contract.ts";
 
 const corsHeaders = {
@@ -76,8 +76,17 @@ Deno.serve(async (req) => {
       });
     }
 
-    const packageCode = body?.package_code ? String(body.package_code) : null;
-    const priced = await resolvePackagePrice(admin, packageCode, rawAmount);
+    // The Click test service is MiniApp-only, has one server-set price and is never tied to a package.
+    const isClickTest = purpose === CLICK_TEST_PURPOSE;
+    if (isClickTest && channel !== "miniapp") {
+      return new Response(JSON.stringify({ error: "Sinov xizmati faqat Click MiniApp uchun" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const packageCode = !isClickTest && body?.package_code ? String(body.package_code) : null;
+    const priced = isClickTest
+      ? { ok: true as const, amount: CLICK_TEST_AMOUNT, packageId: null }
+      : await resolvePackagePrice(admin, packageCode, rawAmount);
     if (!priced.ok) {
       return new Response(JSON.stringify({ error: priced.error }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -167,7 +176,13 @@ Deno.serve(async (req) => {
       returnUrl: returnWithId,
     });
 
-    return new Response(JSON.stringify({ ok: true, payment, checkout_url }), {
+    // Public identifiers only: the browser uses them to build the in-Click return, never to change the invoice.
+    const mid = (Deno.env.get("CLICK_MINIAPP_ID") ?? "").trim();
+    const miniapp = channel === "miniapp"
+      ? { service_id: click.serviceId, mid: /^[A-Za-z0-9_-]{1,64}$/.test(mid) ? mid : null }
+      : undefined;
+
+    return new Response(JSON.stringify({ ok: true, payment, checkout_url, amount, miniapp }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, CircleCheck, FlaskConical, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
@@ -9,12 +9,78 @@ import { supabase } from '@/integrations/supabase/client';
 import { readClickRequests, submitClickRequest } from '@/lib/clickRequests';
 import { CLICK_TEST_SERVICE } from '@/lib/clickShell';
 import { useClickTr } from '@/lib/clickI18n';
+import { openCheckout } from '@/lib/nativeApp';
 
+const PAID = new Set(['completed', 'paid']);
 /** Stored with the request, so operators always read the same subject whatever language the user chose. */
 const REFUND_SUBJECT = 'Pulni qaytarish';
 
-/** A rehearsal of the pay → refund path: recorded on the server, no Click billing call, no money moved. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The real 1 000 so‘m Click payment: the server sets the price and only Click's signed callback marks it paid. */
 export function ClickTestPayment() {
+  const { user } = useAuth();
+  const { tr, locale, money } = useClickTr();
+  const [params] = useSearchParams();
+  const returned = UUID.test(params.get('payment_id') ?? '') ? params.get('payment_id') : null;
+  const when = (value: string | null) => value ? new Date(value).toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const payments = useQuery({
+    queryKey: ['click-test-real', user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('platform_payments').select('id,amount,status,created_at,paid_at').eq('provider', 'click').eq('purpose', 'click_test').order('created_at', { ascending: false }).limit(5);
+      if (error) throw error;
+      return data;
+    },
+    // After returning from Click the signed callback may still be on its way, so re-read for about a minute.
+    refetchInterval: query => (returned && query.state.dataUpdateCount < 20 && query.state.data?.some(row => row.id === returned && row.status === 'pending') ? 3000 : false),
+  });
+  const failed = tr('To‘lovni boshlab bo‘lmadi. Qayta urinib ko‘ring.', 'Не удалось начать оплату. Попробуйте ещё раз.', 'The payment could not be started. Try again.');
+  const pay = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke('click-create-invoice', {
+        body: { amount: CLICK_TEST_SERVICE.amount, purpose: 'click_test', channel: 'miniapp', return_url: 'https://med1.uz/click/test' },
+      });
+      if (error) {
+        const status = 'context' in error ? (error.context as Response | undefined)?.status : undefined;
+        throw new Error(status === 503 ? tr('Click to‘lovi hali ulanmagan.', 'Оплата через Click ещё не подключена.', 'Click payment is not connected yet.') : failed);
+      }
+      if (!data?.checkout_url) throw new Error(failed);
+      await openCheckout(data.checkout_url, undefined, { serviceId: data.miniapp?.service_id, miniAppId: data.miniapp?.mid ?? undefined });
+    },
+  });
+  const label = (status: string) => status === 'refunded' ? tr('Qaytarilgan', 'Возвращён', 'Refunded') : PAID.has(status) ? tr('To‘langan', 'Оплачен', 'Paid') : status === 'pending' ? tr('To‘lov kutilmoqda', 'Ожидает оплаты', 'Awaiting payment') : tr('Bekor qilingan', 'Отменён', 'Cancelled');
+  const back = returned ? payments.data?.find(row => row.id === returned) : undefined;
+  return <section>
+    <div className="overflow-hidden rounded-3xl border border-[#00B4E5]/40 bg-gradient-to-br from-[#00B4E5]/20 via-primary/10 to-card p-6">
+      <span className="inline-flex items-center gap-2 rounded-full border border-[#00B4E5]/40 bg-[#00B4E5]/10 px-3 py-1 text-xs"><BadgeCheck className="h-3.5 w-3.5" />{tr('Haqiqiy to‘lov', 'Реальный платёж', 'Real payment')}</span>
+      <h1 className="mt-4 text-2xl font-semibold">{tr('Click sinov xizmati', 'Тестовая услуга Click', 'Click test service')}</h1>
+      <p className="mt-1 text-4xl font-bold tracking-tight">{money(CLICK_TEST_SERVICE.amount)}</p>
+      <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{tr('Bu haqiqiy to‘lov: Click hisobingizdan 1 000 so‘m yechiladi. U faqat to‘lov yo‘lini tekshirish uchun — Med Coin berilmaydi, pulni «Pulni qaytarish» bo‘limi orqali qaytarib olishingiz mumkin.', 'Это реальный платёж: с вашего счёта Click спишется 1 000 сум. Он нужен только для проверки оплаты — Med Coin не начисляются, деньги можно вернуть через раздел «Возврат денег».', 'This is a real payment: 1,000 UZS leaves your Click account. It only checks the payment path — no Med Coin is granted, and you can get the money back in the “Refund” section.')}</p>
+      <Button className="mt-5 h-12 w-full rounded-xl bg-[#00B4E5] text-white hover:bg-[#0098C2]" disabled={pay.isPending} onClick={() => pay.mutate()}>{pay.isPending && <Loader2 className="animate-spin" />}{tr('Click orqali to‘lash', 'Оплатить через Click', 'Pay with Click')} · {money(CLICK_TEST_SERVICE.amount)}</Button>
+      {pay.isError && <p role="alert" className="mt-3 text-sm text-destructive">{pay.error.message}</p>}
+      <p className="mt-3 text-xs text-muted-foreground"><Link to="/click/legal/payments" className="underline">{tr('To‘lov va pulni qaytarish tartibi', 'Порядок оплаты и возврата', 'Payment and refund terms')}</Link></p>
+    </div>
+    {returned && <p role="status" className="mt-4 flex items-start gap-2 rounded-2xl border border-border bg-card p-4 text-sm">
+      {payments.isPending ? <><Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />{tr('To‘lov tekshirilmoqda…', 'Платёж проверяется…', 'Checking the payment…')}</>
+        : back && PAID.has(back.status) ? <><CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-medical-green" />{tr('To‘lov tasdiqlandi. Rahmat!', 'Платёж подтверждён. Спасибо!', 'Payment confirmed. Thank you!')}</>
+        : back?.status === 'pending' ? <><Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />{tr('Click tasdig‘i kutilmoqda. To‘lamagan bo‘lsangiz, tugmani qayta bosing.', 'Ожидается подтверждение Click. Если вы не оплатили, нажмите кнопку ещё раз.', 'Waiting for Click to confirm. If you did not pay, press the button again.')}</>
+        : <><RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{tr('To‘lov yakunlanmadi. Pul yechilgan bo‘lsa, «Pulni qaytarish» bo‘limiga murojaat qiling.', 'Платёж не завершён. Если деньги списаны, обратитесь в раздел «Возврат денег».', 'The payment was not completed. If money was charged, use the “Refund” section.')}</>}
+    </p>}
+    {payments.isError && <p role="alert" className="mt-4 text-sm text-destructive">{tr('To‘lovlarni o‘qib bo‘lmadi. Sahifani qayta oching.', 'Не удалось загрузить платежи. Откройте страницу заново.', 'The payments could not be loaded. Reopen the page.')}</p>}
+    {!!payments.data?.length && <>
+      <h2 className="mb-3 mt-7 text-sm font-semibold">{tr('Sinov xizmati to‘lovlari', 'Платежи тестовой услуги', 'Test service payments')}</h2>
+      <ul className="space-y-3">{payments.data.map(row => <li key={row.id} className="rounded-2xl border border-border bg-card p-4">
+        <div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold">{money(row.amount)}</span><span className="text-xs text-muted-foreground">{when(row.paid_at ?? row.created_at)}</span></div>
+        <p className="mt-1 text-xs text-muted-foreground">{label(row.status)} · {row.id.slice(0, 8)}</p>
+        {PAID.has(row.status) && <Button asChild variant="outline" size="sm" className="mt-3 w-full"><Link to="/click/refund"><RotateCcw />{tr('Pulni qaytarishni so‘rash', 'Запросить возврат', 'Request a refund')}</Link></Button>}
+      </li>)}</ul>
+    </>}
+    <div className="mt-8 border-t border-border pt-6"><ClickRehearsal /></div>
+  </section>;
+}
+
+/** A rehearsal of the pay → refund path: recorded on the server, no Click billing call, no money moved. */
+function ClickRehearsal() {
   const { user } = useAuth();
   const { tr, locale, money } = useClickTr();
   const when = (value: string | null) => value ? new Date(value).toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
@@ -45,10 +111,10 @@ export function ClickTestPayment() {
   return <section>
     <div className="overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/25 via-ai-purple/15 to-card p-6">
       <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs"><FlaskConical className="h-3.5 w-3.5" />{tr('Sinov rejimi', 'Тестовый режим', 'Test mode')}</span>
-      <h1 className="mt-4 text-2xl font-semibold">{tr('Click sinov to‘lovi', 'Тестовый платёж Click', 'Click test payment')}</h1>
+      <h2 className="mt-4 text-xl font-semibold">{tr('Pulsiz mashq', 'Тренировка без денег', 'Practice without money')}</h2>
       <p className="mt-1 text-4xl font-bold tracking-tight">{money(CLICK_TEST_SERVICE.amount)}</p>
       <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{tr('Bu sinov: Click hisobingizdan pul yechilmaydi. To‘lov va qaytarish bosqichlari serverda qayd etiladi, shunda butun yo‘lni xavfsiz tekshirish mumkin.', 'Это тест: деньги с вашего счёта Click не списываются. Этапы оплаты и возврата фиксируются на сервере, чтобы безопасно проверить весь путь.', 'This is a test: no money leaves your Click account. The payment and refund steps are recorded on the server so the whole path can be checked safely.')}</p>
-      <Button className="mt-5 h-12 w-full rounded-xl" disabled={pay.isPending} onClick={() => pay.mutate()}>{pay.isPending && <Loader2 className="animate-spin" />}{tr('Sinov to‘lovini bajarish', 'Выполнить тестовый платёж', 'Make a test payment')}</Button>
+      <Button className="mt-5 h-12 w-full rounded-xl" disabled={pay.isPending} onClick={() => pay.mutate()}>{pay.isPending && <Loader2 className="animate-spin" />}{tr('Pulsiz mashqni bajarish', 'Выполнить тренировку', 'Run the practice')}</Button>
       {pay.isError && <p role="alert" className="mt-3 text-sm text-destructive">{pay.error.message}</p>}
     </div>
     <h2 className="mb-3 mt-7 text-sm font-semibold">{tr('Sinovlar tarixi', 'История тестов', 'Test history')}</h2>
@@ -68,7 +134,6 @@ export function ClickTestPayment() {
   </section>;
 }
 
-const PAID = new Set(['completed', 'paid']);
 /** Real Click payments of this account and refund requests for them; the refund itself is confirmed by an operator in Click. */
 export function ClickRefund() {
   const { user } = useAuth();
