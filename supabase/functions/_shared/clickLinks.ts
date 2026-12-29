@@ -1,4 +1,12 @@
 // Pure Click link builders (no runtime APIs), so the app's tests can check them against Click's guide.
+
+/** Public Click One MiniApp identifier, not a credential. An environment value may override it at deployment. */
+export const CLICK_MINIAPP_ID = "117255";
+
+export function resolveClickMiniAppId(value?: string | null) {
+  const candidate = (value || CLICK_MINIAPP_ID).trim();
+  return /^[A-Za-z0-9_-]{1,64}$/.test(candidate) ? candidate : null;
+}
 export function checkoutUrl(opts: {
   serviceId: string;
   merchantId: string;

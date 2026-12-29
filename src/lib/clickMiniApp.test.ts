@@ -126,12 +126,15 @@ describe("Click MiniApp payment links", () => {
 
 describe("Click MiniApp payment link (official guide, section 2)", () => {
   it("builds the documented deep link with the MiniApp ID, launch flags and the page address last", async () => {
-    const { checkoutUrl, miniAppReturnUrl } = await import("../../supabase/functions/_shared/clickLinks.ts");
-    const returnUrl = miniAppReturnUrl({ entryUrl: "https://x.supabase.co/functions/v1/click-miniapp-entry", path: "/click/test", paymentId: "c8571bac-8c84-4ddd-9b83-0cc13d570e16", mid: "77" });
-    expect(returnUrl.startsWith("https://my.click.uz/app/webView?mid=77&auth=true&hide_cross=true&show_header=true&url=https%3A%2F%2F")).toBe(true);
+    const { checkoutUrl, CLICK_MINIAPP_ID, miniAppReturnUrl, resolveClickMiniAppId } = await import("../../supabase/functions/_shared/clickLinks.ts");
+    expect(CLICK_MINIAPP_ID).toBe("117255");
+    expect(resolveClickMiniAppId(undefined)).toBe("117255");
+    const returnUrl = miniAppReturnUrl({ entryUrl: "https://x.supabase.co/functions/v1/click-miniapp-entry", path: "/click/test", paymentId: "c8571bac-8c84-4ddd-9b83-0cc13d570e16", mid: resolveClickMiniAppId(undefined) });
+    expect(returnUrl.startsWith("https://my.click.uz/app/webView?mid=117255&auth=true&hide_cross=true&show_header=true&url=https%3A%2F%2F")).toBe(true);
+    expect(new URL(returnUrl).searchParams.get("mid")).toBe("117255");
     expect(decodeURIComponent(returnUrl.split("&url=")[1])).toBe("https://x.supabase.co/functions/v1/click-miniapp-entry?to=%2Fclick%2Ftest&payment_id=c8571bac-8c84-4ddd-9b83-0cc13d570e16&transaction_id=");
     const link = checkoutUrl({ serviceId: "1", merchantId: "2", amount: 1000, transactionParam: "c8571bac-8c84-4ddd-9b83-0cc13d570e16", returnUrl, miniApp: true });
-    expect(link.startsWith("https://my.click.uz/services/pay/?service_id=1&merchant_id=2&amount=1000&transaction_param=c8571bac-8c84-4ddd-9b83-0cc13d570e16&return_url=https%3A%2F%2Fmy.click.uz%2Fapp%2FwebView%3Fmid%3D77%26auth%3Dtrue%26hide_cross%3Dtrue%26show_header%3Dtrue%26url%3Dhttps%253A%252F%252F")).toBe(true);
+    expect(link.startsWith("https://my.click.uz/services/pay/?service_id=1&merchant_id=2&amount=1000&transaction_param=c8571bac-8c84-4ddd-9b83-0cc13d570e16&return_url=https%3A%2F%2Fmy.click.uz%2Fapp%2FwebView%3Fmid%3D117255%26auth%3Dtrue%26hide_cross%3Dtrue%26show_header%3Dtrue%26url%3Dhttps%253A%252F%252F")).toBe(true);
     expect(link.endsWith("transaction_id%253D")).toBe(true);
   });
   it("falls back to the catalogue for a return path outside the shell", async () => {

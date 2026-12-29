@@ -23,15 +23,15 @@ Official references (rechecked 2026-12-24):
 The backend function `click-miniapp-entry` is the request-aware entry: register `${VITE_SUPABASE_URL}/functions/v1/click-miniapp-entry` (directly, or behind the existing static-IP proxy forwarding the `web-session` and `accept-theme` headers) as the MiniApp URL in Click One. It:
 
 1. reads only the `web-session` launch header (never a query string or cookie);
-2. verifies it with `GET /merchant/v1/get-user` using `CLICK_MINIAPP_API_KEY`;
+2. verifies it with `GET /merchant/v1/get-user` using `CLICK_MINIAPP_API_KEY` or the existing `click_mini_app_token` secret;
 3. finds or creates one dedicated patient account for that `client_id` (`click_accounts`, service-only). It never links by phone to an existing account;
 4. redirects to `https://med1.uz/click#ct=<single-use token>&theme=<light|dark>`. The shell removes the fragment at once and signs in with the token.
 
-Without the API key it redirects with `click=unconfigured`; an expired session gives `click=expired`. Both leave the shell open with account screens gated and no login form. Verified so far: redirects for missing/invalid header, missing key, ignored query parameter. NOT verified: a real Click launch and the account-creation path, which need the API key.
+Without the API key it redirects with `click=unconfigured`; an expired session gives `click=expired`. Both leave the shell open with account screens gated and no login form. The saved `click_mini_app_token` is accepted as the API key. Verified so far: redirects for missing/invalid header, missing key, ignored query parameter and an upstream Click rejection with a fake session. NOT verified: a real Click launch and the account-creation path.
 
 The older meta-tag handoff below remains a valid alternative when a VDS serves `/click` itself.
 
-`click-miniapp-identity` validates a UUID bearer session and calls `GET https://one-platform.click.uz/merchant/v1/get-user` server-side with `X-Click-Web-Session` and `X-Miniapp-Api-Key`. It returns only `{ verified: true }`, never the Click profile, phone, account IDs or a Med1 login token. All responses use `private, no-store`; no upstream payloads or session values are logged. The dedicated `CLICK_MINIAPP_API_KEY` is not currently configured. Billing secret keys are NOT this API key.
+`click-miniapp-identity` validates a UUID bearer session and calls `GET https://one-platform.click.uz/merchant/v1/get-user` server-side with `X-Click-Web-Session` and `X-Miniapp-Api-Key`. It returns only `{ verified: true }`, never the Click profile, phone, account IDs or a Med1 login token. All responses use `private, no-store`; no upstream payloads or session values are logged. The token is read from `CLICK_MINIAPP_API_KEY` or the configured `click_mini_app_token`. Billing secret keys are NOT this API key.
 
 `/admin/partners/click` is unchanged; its existing attribution and requests are not proof of Click identity.
 
@@ -92,8 +92,8 @@ Run `bunx vitest run src/lib/clickMiniApp.test.ts`. Browser checks should cover 
 ### Required deployment inputs
 
 - Register a dedicated HTTPS `/click` entry behind a request-aware VDS/reverse-proxy handler; keep all other paths on their existing hosting unchanged. A static redirect to the SPA cannot transfer launch headers.
-- Obtain the MiniApp **API key** from Click One and save it privately as `CLICK_MINIAPP_API_KEY` in Project Settings → Secrets. This is distinct from `CLICK_MINIAPP_SECRET_KEY` used for billing signatures.
-- Obtain the actual MiniApp ID (`mid`) and launch flags from Click. MiniApp Service ID and Merchant ID are separate identifiers.
+- The MiniApp **API key** from Click One is saved privately as `click_mini_app_token` and can also be named `CLICK_MINIAPP_API_KEY`. This is distinct from `CLICK_MINIAPP_SECRET_KEY` used for billing signatures.
+- The public MiniApp ID is configured as `CLICK_MINIAPP_ID = "117255"` in `_shared/clickLinks.ts`; an environment value can override it. MiniApp Service ID and Merchant ID are separate identifiers. Launch flags still must match Click One.
 
 ### Request-aware handler contract
 
@@ -149,4 +149,4 @@ Reference: https://one-platform.click.uz/merchant-docs/reference#frontend/descri
 - The page is the entry function with `to=<shell screen>&payment_id=<uuid>`: Click reopens the WebView with a new `web-session`, the entry signs the payer back in and lands on that screen. `to` accepts only `/click/...` screens. `CLICK_MINIAPP_ENTRY_URL` (optional, public) replaces the function address when a proxy on a Med1 domain forwards the launch headers.
 - `auth`, `show_header` and `hide_cross` must equal the MiniApp's «Настройка запуска» in Click One. The values are the guide's example; change them in `miniAppReturnUrl` if the cabinet differs.
 - The entry adds `via=click` and the `Accept-Language` language to the fragment. `via=click` keeps the tab inside the shell (`openedByClick`) even without the SDK handshake; `returnToClick()` never opens another website.
-- Still needed from the Click One cabinet: `CLICK_MINIAPP_API_KEY` («Токен авторизации», only for get-user) and `CLICK_MINIAPP_ID` (`mid`). The MiniApp address registered in Click One must be the entry function, otherwise no `web-session` reaches the server and nobody is signed in.
+- `CLICK_MINIAPP_ID` is the public value `117255`; `resolveClickMiniAppId` uses it unless a deployment environment value overrides it. The authorization token is read from `CLICK_MINIAPP_API_KEY` or `click_mini_app_token`. The MiniApp address registered in Click One must be the entry function, otherwise no `web-session` reaches the server and nobody is signed in.

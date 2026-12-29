@@ -41,7 +41,7 @@ export async function clickAuthHeader(merchantUserId: string, secretKey: string)
   return `${merchantUserId}:${digest}:${timestamp}`;
 }
 
-export { checkoutUrl, CLICK_SHELL_PATH, miniAppReturnUrl } from "./clickLinks.ts";
+export { checkoutUrl, CLICK_MINIAPP_ID, CLICK_SHELL_PATH, miniAppReturnUrl, resolveClickMiniAppId } from "./clickLinks.ts";
 
 /** Konfiguratsiya sog'lig'ini tekshirish — "yetkazib beruvchi ma'lumoti yetarli emas" xatosining sabablari */
 export function validateClickConfig(env: ReturnType<typeof clickEnv>) {

@@ -1,6 +1,6 @@
 import { resolvePackagePrice, safeReturnUrl } from "../_shared/payment-guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { checkoutUrl, CLICK_TEST_AMOUNT, CLICK_TEST_PURPOSE, clickEnv, miniAppReturnUrl, validateClickConfig } from "../_shared/click.ts";
+import { checkoutUrl, CLICK_TEST_AMOUNT, CLICK_TEST_PURPOSE, clickEnv, miniAppReturnUrl, resolveClickMiniAppId, validateClickConfig } from "../_shared/click.ts";
 import { requireSubscriptionContract } from "../_shared/subscription-contract.ts";
 
 const corsHeaders = {
@@ -168,8 +168,7 @@ Deno.serve(async (req) => {
     })();
 
     // Public identifiers only; the MiniApp ID is issued in Click One and is not a secret.
-    const rawMid = (Deno.env.get("CLICK_MINIAPP_ID") ?? "").trim();
-    const mid = /^[A-Za-z0-9_-]{1,64}$/.test(rawMid) ? rawMid : null;
+    const mid = resolveClickMiniAppId(Deno.env.get("CLICK_MINIAPP_ID"));
     const entryUrl = (Deno.env.get("CLICK_MINIAPP_ENTRY_URL") ?? "").trim() || `${supabaseUrl}/functions/v1/click-miniapp-entry`;
 
     // MiniApp invoices carry the complete return link from the server, so paying does not depend on the browser handshake.

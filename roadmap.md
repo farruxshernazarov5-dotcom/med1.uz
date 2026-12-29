@@ -512,7 +512,7 @@
 - [x] Sinov to‘lovi (pul yechilmaydi) va sinov qaytarish; haqiqiy to‘lov uchun qaytarish so‘rovi
 - [x] Click orqali avtomatik kirish xizmati (kirish funksiyasi joylandi)
 - [ ] Click orqali kirishni jonli sinash — Click One’dan MiniApp API kaliti va MiniApp manzilini kirish funksiyasiga yo‘naltirish kerak
-- [ ] Haqiqiy 1 000 so‘m Click to‘lovi va qaytarish — Click MiniApp ID (`mid`) va xizmat faollashtirilishi kerak
+- [ ] Haqiqiy 1 000 so‘m Click to‘lovi va qaytarishni Click ichida yakuniy sinash — MiniApp ID (`117255`) ulandi; xizmat faollashtirilishi kerak
 - [ ] Saytni qayta nashr qilish — foydalanuvchi Publish bosishi kerak
 
 ## 2026-12-24 — Click MiniApp: xulosalar, hujjatlar, 3 til, narxlar
@@ -538,5 +538,5 @@
 ## 2026-12-29 — Click to‘lovi rasmiy qo‘llanmaga moslandi
 - [x] To‘lov havolasi serverda qo‘llanma bo‘yicha quriladi (mid, auth/hide_cross/show_header, sahifa oxirida); to‘lovdan keyin kirish xizmati orqali qaytadi; qobiq boshqa saytga chiqmaydi
 - [x] Avtorizatsiya tokeni `click_mini_app_token` nomi bilan saqlangan; kirish xizmati shu nomni ham o‘qiydi
-- [ ] `CLICK_MINIAPP_ID` (mid) — foydalanuvchidan kutilmoqda
+- [x] `CLICK_MINIAPP_ID = 117255` ochiq server sozlamasiga qo‘shildi; qaytish havolasidagi `mid` sinov bilan tekshirildi
 - [ ] Click One’da MiniApp manzili kirish xizmatiga qo‘yilishi va haqiqiy Click ichida kirish + 1 000 so‘m to‘lov sinovi
