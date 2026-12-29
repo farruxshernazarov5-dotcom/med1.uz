@@ -30,6 +30,9 @@ import c3 from "@/assets/mobile-features/classifieds-3.webp";
 import logoImg from "@/assets/logo.webp";
 import LazySection from "@/components/perf/LazySection";
 import SymptomQuickPicker from "./SymptomQuickPicker";
+import DietMoveBlock from "./DietMoveBlock";
+import { useWellnessLog } from "@/lib/wellness/wellnessData";
+import { dayKey as wellnessDay, fmt, onDay } from "@/lib/wellness/nutrition";
 
 const HomeReelsCarousel = lazy(() => import("./HomeReelsCarousel"));
 const ReferralGiftBanner = lazy(() => import("./ReferralGiftBanner"));
@@ -274,6 +277,8 @@ function readDone(d: Date): string[] { try { return JSON.parse(localStorage.getI
 function TodayPlan({ steps }: { steps?: number }) {
   const [meds, setMeds] = useState<PendingReminder[]>([]);
   const [done, setDone] = useState<string[]>(() => readDone(new Date()));
+  // Water comes from the food and water diary, so the plan and the diary never disagree.
+  const waterMl = onDay(useWellnessLog().data?.water ?? [], wellnessDay(new Date())).reduce((a, w) => a + w.ml, 0);
   useEffect(() => { void listReminders().then((r) => setMeds(r.filter((x) => x.kind === "med" && x.time).sort((a, b) => a.time!.localeCompare(b.time!)).slice(0, 3))); }, []);
   const toggle = (id: string) => { void hapticTap(); setDone((d) => { const n = d.includes(id) ? d.filter((x) => x !== id) : [...d, id]; try { localStorage.setItem(dayKey(new Date()), JSON.stringify(n)); } catch { /* */ } return n; }); };
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5); return i === 6 ? done.length > 0 : readDone(d).length > 0; });
@@ -282,7 +287,7 @@ function TodayPlan({ steps }: { steps?: number }) {
     { id: "pulse", label: "Puls o‘lchash", right: "", to: "/ai-vital-signs" },
     ...meds.map((m) => ({ id: `m${m.id}`, label: `${m.title.replace(/^💊\s*/, "")}`, right: m.time!, to: "" })),
     { id: "steps", label: `${STEP_GOAL.toLocaleString("uz")} qadam`, right: steps != null ? steps.toLocaleString("uz") : "—", to: "" },
-    { id: "water", label: "2 l suv", right: "", to: "" },
+    { id: "water", label: "2 l suv", right: waterMl > 0 ? `${fmt(waterMl / 1000, 2)} l` : "", to: "/nutrition#suv" },
   ];
   return (
     <section className="px-4">
@@ -290,12 +295,12 @@ function TodayPlan({ steps }: { steps?: number }) {
       <div className="overflow-hidden rounded-3xl border border-secondary/20 bg-gradient-to-br from-secondary/10 via-card to-accent/10 shadow-sm">
         <div className="space-y-2 p-2">
           {items.map((it) => {
-            const checked = it.id === "steps" ? steps != null && steps >= STEP_GOAL : done.includes(it.id);
+            const checked = it.id === "steps" ? steps != null && steps >= STEP_GOAL : it.id === "water" ? waterMl >= 2000 || done.includes(it.id) : done.includes(it.id);
             return (
               <div key={it.id} className={`flex items-center gap-3 rounded-2xl border px-3 py-3 ${it.id === "pulse" ? "border-destructive/15 bg-destructive/5" : it.id === "steps" ? "border-medical-green/15 bg-medical-green/10" : it.id === "water" ? "border-secondary/15 bg-secondary/10" : "border-accent/15 bg-accent/10"}`}>
                 <button aria-label={`${it.label} bajarildi`} onClick={() => it.id !== "steps" && toggle(it.id)} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${checked ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{checked && <Check className="h-3.5 w-3.5" />}</button>
                 {it.to && !checked ? <Link to={it.to} className="flex-1 text-sm text-primary">{it.label} →</Link> : <span className={`flex-1 text-sm ${checked ? "text-muted-foreground line-through" : ""}`}>{it.label}</span>}
-                <span className="text-sm text-muted-foreground">{it.id === "water" ? <Droplets className="h-4 w-4 text-primary" /> : it.right}</span>
+                <span className="text-sm text-muted-foreground">{it.id === "water" && !it.right ? <Droplets className="h-4 w-4 text-primary" /> : it.right}</span>
               </div>
             );
           })}
@@ -460,6 +465,7 @@ export default function MobileNativeHome() {
       <WeatherRow w={weather} show={showWeather} />
       <SymptomQuickPicker />
       <TodayPlan steps={vitals?.steps} />
+      <DietMoveBlock weather={weather} />
       <NextVisit userId={user?.id} />
       <ClassifiedsCarousel region={loc.region} />
       <TodayTest />

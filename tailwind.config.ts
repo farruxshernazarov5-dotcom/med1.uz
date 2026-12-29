@@ -71,6 +71,28 @@ export default {
           orange: "hsl(var(--medical-orange))",
           purple: "hsl(var(--medical-purple))",
         },
+        /* Parhez va harakat premium palette */
+        pn: {
+          "navy": "hsl(var(--pn-navy))",
+          "deep": "hsl(var(--pn-deep))",
+          "card": "hsl(var(--pn-card))",
+          "ink": "hsl(var(--pn-ink))",
+          "mute": "hsl(var(--pn-mute))",
+          "food": "hsl(var(--pn-food))",
+          "food-2": "hsl(var(--pn-food-2))",
+          "food-deep": "hsl(var(--pn-food-deep))",
+          "water": "hsl(var(--pn-water))",
+          "water-2": "hsl(var(--pn-water-2))",
+          "sport": "hsl(var(--pn-sport))",
+          "sport-2": "hsl(var(--pn-sport-2))",
+          "gold": "hsl(var(--pn-gold))",
+          "xe": "hsl(var(--pn-xe))",
+          "sugar": "hsl(var(--pn-sugar))",
+          "protein": "hsl(var(--pn-protein))",
+          "fat": "hsl(var(--pn-fat))",
+          "ok": "hsl(var(--pn-ok))",
+          "ai": "hsl(var(--pn-ai))",
+        },
         /* Professional Color System */
         tech: {
           deep: "hsl(213, 73%, 15%)",      /* #0A2540 */

@@ -876,3 +876,22 @@
   .partner-marquee-track { animation: none; }
   .partner-marquee-stage { overflow-x: auto; }
 }
+
+/* Parhez va harakat (mobile): one fixed premium palette, identical in light and dark themes. */
+:root {
+  --pn-navy: 220 68% 14%; --pn-deep: 213 73% 8%; --pn-card: 219 65% 17%; --pn-ink: 220 60% 96%; --pn-mute: 218 32% 67%;
+  --pn-food-deep: 164 88% 20%; --pn-food: 160 84% 39%; --pn-food-2: 173 80% 40%;
+  --pn-water: 217 91% 60%; --pn-water-2: 262 83% 58%;
+  --pn-sport: 0 100% 71%; --pn-sport-2: 29 100% 63%;
+  --pn-gold: 42 89% 64%; --pn-xe: 38 92% 50%; --pn-sugar: 6 100% 71%; --pn-protein: 271 81% 66%; --pn-fat: 205 100% 60%; --pn-ok: 158 64% 52%; --pn-ai: 250 100% 69%;
+}
+@layer components {
+  .pn-page { min-height: 100dvh; background: hsl(var(--pn-navy)); color: hsl(var(--pn-ink)); }
+  .pn-glass { border: 1px solid hsl(var(--pn-ink) / 0.1); background: hsl(var(--pn-ink) / 0.05); border-radius: 24px; }
+  .pn-food { background: linear-gradient(135deg, hsl(var(--pn-food-deep)), hsl(168 80% 27%) 55%, hsl(var(--pn-food-2))); box-shadow: 0 12px 40px -12px hsl(var(--pn-food-2)); color: hsl(var(--pn-ink)); }
+  .pn-water { background: linear-gradient(135deg, hsl(221 83% 53%), hsl(var(--pn-water-2))); box-shadow: 0 12px 32px -14px hsl(var(--pn-water-2)); color: hsl(var(--pn-ink)); }
+  .pn-sport { background: linear-gradient(135deg, hsl(var(--pn-sport)), hsl(var(--pn-sport-2))); box-shadow: 0 18px 40px -16px hsl(14 100% 66%); color: hsl(var(--pn-ink)); }
+  .pn-ai { background: linear-gradient(135deg, hsl(var(--pn-ai)), hsl(250 67% 51%) 60%, hsl(248 69% 33%)); box-shadow: 0 12px 40px -12px hsl(var(--pn-ai)); color: hsl(var(--pn-ink)); }
+  .pn-gold-row { border: 1px solid hsl(var(--pn-gold) / 0.4); background: hsl(var(--pn-gold) / 0.1); }
+  .pn-wave { background: linear-gradient(0deg, hsl(var(--pn-water-2)), hsl(var(--pn-water))); transition: height 0.6s ease; }
+}

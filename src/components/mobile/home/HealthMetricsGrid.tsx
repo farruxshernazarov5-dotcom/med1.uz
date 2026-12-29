@@ -25,7 +25,7 @@ export function HealthMetricsGrid({ vitals }: { vitals: HomeVitals }) {
     { icon: Droplets, label: "Kislorod SpO₂", value: vitals.spo2 != null ? `${Math.round(vitals.spo2)}%` : "O‘lchash", to: "/ai-vital-signs", tone: "text-medical-green bg-medical-green/10" },
     { icon: Gauge, label: "Qon bosimi", value: vitals.bloodPressure ?? "Qo‘shish", to: "/ai-vital-signs", tone: "text-primary bg-primary/10" },
     { icon: Activity, label: "HRV / Stress", value: vitals.hrv != null ? `${Math.round(vitals.hrv)} ms` : "Vital AI", to: "/ai-vital-signs", tone: "text-accent bg-accent/10" },
-    { icon: Flame, label: "Kaloriya", value: vitals.calories != null ? `${Math.round(vitals.calories)} kkal` : "Health Connect", to: trackingPath, tone: "text-medical-orange bg-medical-orange/10" },
+    { icon: Flame, label: "Kaloriya", value: vitals.calories != null ? `${Math.round(vitals.calories)} kkal` : "Ovqat va suv", to: "/nutrition", tone: "text-medical-orange bg-medical-orange/10" },
   ];
   return (
     <section className="px-4" aria-labelledby="health-center-title">

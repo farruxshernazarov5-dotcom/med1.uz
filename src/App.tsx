@@ -149,6 +149,14 @@ const MobileProfilePage = lazy(() => import("./pages/MobileProfilePage"));
 const MobileClassifiedsPage = lazy(() => import("./pages/MobileClassifiedsPage"));
 const MobileHealthTestsPage = lazy(() => import("./pages/MobileHealthTestsPage"));
 const MobileSleepPage = lazy(() => import("./pages/MobileSleepPage"));
+const NutritionTodayPage = lazy(() => import("./pages/NutritionTodayPage"));
+const NutritionDetailsPage = lazy(() => import("./pages/NutritionDetailsPage"));
+const NutritionAddPage = lazy(() => import("./pages/NutritionAddPage"));
+const DietTablePage = lazy(() => import("./pages/DietTablePage"));
+const DietReviewPage = lazy(() => import("./pages/DietReviewPage"));
+const WellnessResultsPage = lazy(() => import("./pages/WellnessResultsPage"));
+const SportPlanPage = lazy(() => import("./pages/SportPlanPage"));
+const WorkoutPage = lazy(() => import("./pages/WorkoutPage"));
 const AppBridgePage = lazy(() => import("./pages/AppBridgePage"));
 const ReelsPage = lazy(() => import('./pages/ReelsPage'));
 const ClickMiniAppPage = lazy(() => import("./pages/ClickMiniAppPage"));
@@ -302,6 +310,14 @@ const App = () => (
                 <Route path="/mobile-classifieds" element={<MobileClassifiedsPage />} />
                 <Route path="/mobile-health-tests" element={<MobileHealthTestsPage />} />
                 <Route path="/sleep" element={<MobileSleepPage />} />
+                <Route path="/nutrition" element={<NutritionTodayPage />} />
+                <Route path="/nutrition/details" element={<NutritionDetailsPage />} />
+                <Route path="/nutrition/add" element={<NutritionAddPage />} />
+                <Route path="/nutrition/diet-table" element={<DietTablePage />} />
+                <Route path="/diet-review" element={<DietReviewPage />} />
+                <Route path="/wellness/results" element={<WellnessResultsPage />} />
+                <Route path="/sport" element={<SportPlanPage />} />
+                <Route path="/sport/workout" element={<WorkoutPage />} />
                 <Route path="/user-guide" element={<UserGuidePage />} />
                 <Route path="/help" element={<UserGuidePage />} />
                 <Route path="/sitemap" element={<SitemapPage />} />

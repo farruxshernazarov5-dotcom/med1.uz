@@ -421,6 +421,13 @@
       "when": 1798344013889,
       "tag": "0059_click_health_consents",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798540753632,
+      "tag": "0060_diet_plans_with_doctor_confirmation",
+      "breakpoints": true
     }
   ]
 }

@@ -540,3 +540,10 @@
 - [x] Avtorizatsiya tokeni `click_mini_app_token` nomi bilan saqlangan; kirish xizmati shu nomni ham o‘qiydi
 - [x] `CLICK_MINIAPP_ID = 117255` ochiq server sozlamasiga qo‘shildi; qaytish havolasidagi `mid` sinov bilan tekshirildi
 - [ ] Click One’da MiniApp manzili kirish xizmatiga qo‘yilishi va haqiqiy Click ichida kirish + 1 000 so‘m to‘lov sinovi
+
+## 2026-12-29 — Parhez va harakat (mobil)
+- [x] Bosh sahifa bloki, «Ovqat va suv», «Batafsil», «Ovqat qo‘shish», «Parhez stoli», «Natijalarim», «Sport rejimi», «Mashq jarayonida» sahifalari
+- [x] Parhez stolini shifokor tasdiqlashi (`/diet-review`), haftalik PDF hisobot
+- [ ] Haqiqiy telefonda sinash: suratdan taom aniqlash, shtrix-kod kamerasi, Bluetooth puls datchigi, PDF ulashish oynasi
+- [ ] Shifokor hisobi bilan tasdiqlash oqimini boshidan oxirigacha sinash
+- [ ] Qadam va masofani mashq vaqtida jonli o‘qish (hozir yo‘q)

@@ -9,10 +9,10 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 
 const PROMPT = `Sen sport dietologisan. Rasmdagi ovqat yoki qadoqlangan mahsulotni (yorliq bo'lsa undagi qiymatlarni o'qib) aniqla.
 Faqat JSON qaytar, boshqa matn yo'q:
-{"items":[{"name":"o'zbekcha nom","grams":number,"kcal":number,"protein":number,"fat":number,"carbs":number}],
+{"items":[{"name":"o'zbekcha nom","grams":number,"kcal":number,"protein":number,"fat":number,"carbs":number,"sugar":number,"salt":number}],
 "total":{"kcal":number,"protein":number,"fat":number,"carbs":number},
 "health_score":1-10,"verdict":"1 gap baho","tips":["2-4 qisqa tavsiya maqsadga ko'ra"],"alternatives":["sog'lomroq muqobil 1-3"]}
-Porsiya hajmini idish/qo'l o'lchamidan taxmin qil. Ovqat bo'lmasa items bo'sh ro'yxat va verdict da sababini yoz.`;
+sugar — qandlar (g), salt — osh tuzi (g), ikkalasi ham shu porsiya uchun. Porsiya hajmini idish/qo'l o'lchamidan taxmin qil. Ovqat bo'lmasa items bo'sh ro'yxat va verdict da sababini yoz.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });

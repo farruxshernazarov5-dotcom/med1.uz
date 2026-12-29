@@ -6770,6 +6770,55 @@ export type Database = {
           },
         ]
       }
+      diet_plans: {
+        Row: {
+          created_at: string
+          doctor_name: string | null
+          doctor_note: string | null
+          doctor_user_id: string | null
+          id: string
+          patient_name: string | null
+          reasons: NonNullable<Json>
+          requested_at: string | null
+          reviewed_at: string | null
+          source: string
+          status: string
+          table_no: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          doctor_name?: string | null
+          doctor_note?: string | null
+          doctor_user_id?: string | null
+          id?: string
+          patient_name?: string | null
+          reasons?: NonNullable<Json>
+          requested_at?: string | null
+          reviewed_at?: string | null
+          source?: string
+          status?: string
+          table_no: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          doctor_name?: string | null
+          doctor_note?: string | null
+          doctor_user_id?: string | null
+          id?: string
+          patient_name?: string | null
+          reasons?: NonNullable<Json>
+          requested_at?: string | null
+          reviewed_at?: string | null
+          source?: string
+          status?: string
+          table_no?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       doctor_appointment_reminders: {
         Row: {
           appointment_id: string
@@ -20062,6 +20111,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      request_diet_confirmation: {
+        Args: { p_doctor: string; p_plan: string }
+        Returns: undefined
+      }
       reschedule_doctor_ext_slot: {
         Args: {
           _appointment_id: string
@@ -20105,6 +20158,10 @@ export type Database = {
       reset_uzum_sandbox_test_orders: {
         Args: { _order_id?: string }
         Returns: Json
+      }
+      review_diet_plan: {
+        Args: { p_approve: boolean; p_note?: string; p_plan: string }
+        Returns: undefined
       }
       review_legal_request: {
         Args: { p_action: string; p_id: string; p_reply: string }

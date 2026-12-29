@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { homeSymptomDraft } from "@/lib/homeEngagement";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,8 @@ interface UserProfile {
 const AIDietologPage = () => {
   const { t } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
+  // A question prepared on the diet table screen arrives through navigation state and is sent only by the person.
+  const [input, setInput] = useState(() => homeSymptomDraft(window.history.state?.usr));
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [profile, setProfile] = useState<UserProfile>({
