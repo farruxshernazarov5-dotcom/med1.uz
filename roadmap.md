@@ -537,6 +537,6 @@
 
 ## 2026-12-29 — Click to‘lovi rasmiy qo‘llanmaga moslandi
 - [x] To‘lov havolasi serverda qo‘llanma bo‘yicha quriladi (mid, auth/hide_cross/show_header, sahifa oxirida); to‘lovdan keyin kirish xizmati orqali qaytadi; qobiq boshqa saytga chiqmaydi
-- [ ] `CLICK_MINIAPP_API_KEY` («Токен авторизации») — foydalanuvchi Secrets’ga kiritishi kerak
+- [x] Avtorizatsiya tokeni `click_mini_app_token` nomi bilan saqlangan; kirish xizmati shu nomni ham o‘qiydi
 - [ ] `CLICK_MINIAPP_ID` (mid) — foydalanuvchidan kutilmoqda
 - [ ] Click One’da MiniApp manzili kirish xizmatiga qo‘yilishi va haqiqiy Click ichida kirish + 1 000 so‘m to‘lov sinovi

@@ -48,7 +48,7 @@ Deno.serve(async req => {
   // Only the launch header counts: never a query string, cookie or client-chosen account.
   const session = Session.safeParse(req.headers.get('web-session'));
   if (!session.success) return redirect({ theme });
-  const key = Deno.env.get('CLICK_MINIAPP_API_KEY');
+  const key = (Deno.env.get('CLICK_MINIAPP_API_KEY') || Deno.env.get('click_mini_app_token') || '').trim();
   if (!key) return redirect({ theme, click: 'unconfigured' });
   try {
     const response = await fetch('https://one-platform.click.uz/merchant/v1/get-user', {

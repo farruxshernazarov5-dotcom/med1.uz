@@ -11,7 +11,7 @@ Deno.serve(async req => {
   if (req.method !== 'GET') return json({ code: 'METHOD_NOT_ALLOWED' }, 405);
   const session = Session.safeParse(req.headers.get('X-Click-Web-Session'));
   if (!session.success) return json({ code: 'INVALID_SESSION' }, 401);
-  const key = Deno.env.get('CLICK_MINIAPP_API_KEY');
+  const key = (Deno.env.get('CLICK_MINIAPP_API_KEY') || Deno.env.get('click_mini_app_token') || '').trim();
   if (!key) return json({ code: 'MINIAPP_NOT_CONFIGURED' }, 503);
   try {
     // Session is a bearer credential. Verify it with Click on every request;
