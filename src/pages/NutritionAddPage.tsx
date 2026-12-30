@@ -62,8 +62,8 @@ function Add() {
   const matches = useMemo(() => searchFoods(query), [query]);
   const items = drafts.map(toItem);
   const total = sum(items);
-  const t = targetsFor(diet.tableNo);
-  const fit = addFit(items, t, meal, diet.tableNo);
+  const t = targetsFor(diet.code);
+  const fit = addFit(items, t, meal, diet.code);
   const add = (list: Draft[]) => setDrafts((d) => [...d, ...list]);
 
   const understand = (text: string) => {

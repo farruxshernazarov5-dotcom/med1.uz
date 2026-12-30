@@ -6,7 +6,7 @@ import { listReminders } from "@/lib/nativeHealth";
 import { loadHomeLocation } from "@/lib/homeLocation";
 import { fetchHealthWeather, type HealthWeather } from "@/lib/healthWeather";
 import { dayKey, parseLog, sum, type MealItem, type MealType } from "./nutrition";
-import { suggestDietTable, type DietReason, type LabValue, type TableNo } from "./dietTable";
+import { baseNo, suggestDietTable, tableCode, type DietReason, type LabValue } from "./dietTable";
 import { ageFrom, sportPlan } from "./sportPlan";
 
 const LOG_TYPES = ["nutrition_meal", "nutrition_water", "workout_session"];
@@ -43,7 +43,7 @@ export function useBodyLog() {
 }
 export const latestOf = (rows: BodyRow[] | undefined, key: "weight_kg" | "glucose" | "systolic") => [...(rows ?? [])].reverse().find((r) => r[key] != null) ?? null;
 
-export type DietPlan = { id: string; table_no: number; source: string; reasons: DietReason[]; status: "suggested" | "pending_doctor" | "confirmed" | "declined"; doctor_name: string | null; doctor_note: string | null; requested_at: string | null; reviewed_at: string | null; created_at: string };
+export type DietPlan = { id: string; table_no: number; table_code: string | null; source: string; reasons: DietReason[]; status: "suggested" | "pending_doctor" | "confirmed" | "declined"; doctor_name: string | null; doctor_note: string | null; requested_at: string | null; reviewed_at: string | null; created_at: string };
 
 /** Analyses, diagnoses, age and medicines the recommendations rely on; each source may be empty. */
 export function useMedicalContext() {
@@ -84,16 +84,18 @@ export function useDiet() {
   const plan = useQuery({
     queryKey: ["wellness-diet", user?.id], enabled: !!user, staleTime: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("diet_plans").select("id,table_no,source,reasons,status,doctor_name,doctor_note,requested_at,reviewed_at,created_at").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const { data, error } = await supabase.from("diet_plans").select("id,table_no,table_code,source,reasons,status,doctor_name,doctor_note,requested_at,reviewed_at,created_at").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (error) throw error;
       return data as unknown as DietPlan | null;
     },
   });
   const pressure = latestOf(body.data, "systolic");
   const suggestion = useMemo(() => (medical.data ? suggestDietTable({ labs: medical.data.labs, diagnoses: medical.data.diagnoses, systolic: pressure?.systolic, diastolic: pressure?.diastolic }) : null), [medical.data, pressure?.systolic, pressure?.diastolic]);
-  const tableNo = ((plan.data?.table_no ?? suggestion?.tableNo) ?? null) as TableNo | null;
-  const conditions = [...new Set([...(tableNo ? [tableNo] : []), ...(suggestion ? [suggestion.tableNo, ...suggestion.also] : [])])] as TableNo[];
-  return { plan: plan.data ?? null, suggestion, tableNo, conditions, isLoading: !!user && (plan.isLoading || medical.isLoading), error: plan.error, refetch: plan.refetch };
+  /** Variant code in force ("9", "5p"); `tableNo` is its base number, which may be 0. */
+  const code = plan.data ? tableCode(plan.data.table_code ?? plan.data.table_no) : tableCode(suggestion?.tableNo);
+  const tableNo = baseNo(code);
+  const conditions = [...new Set([...(tableNo != null ? [tableNo] : []), ...(suggestion ? [suggestion.tableNo, ...suggestion.also] : [])])];
+  return { plan: plan.data ?? null, suggestion, code, tableNo, conditions, isLoading: !!user && (plan.isLoading || medical.isLoading), error: plan.error, refetch: plan.refetch };
 }
 
 /** Weather and air quality for the place chosen on the home screen. */
@@ -143,8 +145,10 @@ export function useWellnessActions() {
       if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["wellness-medical"] });
     },
-    savePlan: async (tableNo: number, source: "ai" | "manual", reasons: DietReason[]) => {
-      const { data, error } = await supabase.from("diet_plans").insert({ user_id: uid(), table_no: tableNo, source, reasons: reasons as never }).select("id").single();
+    savePlan: async (table: string | number, source: "ai" | "manual", reasons: DietReason[]) => {
+      const code = tableCode(table);
+      if (!code) throw new Error("Parhez stoli topilmadi");
+      const { data, error } = await supabase.from("diet_plans").insert({ user_id: uid(), table_no: baseNo(code)!, table_code: code, source, reasons: reasons as never }).select("id").single();
       if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["wellness-diet"] });
       return data.id as string;

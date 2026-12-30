@@ -27,9 +27,9 @@ function Today() {
   const waterEntries = onDay(log.data!.water, today);
   const water = waterEntries.reduce((a, w) => a + w.ml, 0);
   const total = sum(meals);
-  const t = targetsFor(diet.tableNo);
-  const goal = waterGoal(weather.data?.temp, diet.tableNo);
-  const advice = dayAdvice(meals, t, hour, diet.tableNo);
+  const t = targetsFor(diet.code);
+  const goal = waterGoal(weather.data?.temp, diet.code);
+  const advice = dayAdvice(meals, t, hour, diet.code);
   const run = async (job: () => Promise<void>, fail: string) => { setBusy(true); try { await job(); } catch { toast.error(fail); } finally { setBusy(false); } };
   const kcalShare = Math.min(100, (total.kcal / t.kcal) * 100);
 
@@ -38,9 +38,9 @@ function Today() {
       <div className="mt-2 flex flex-wrap gap-2">
         <Link to="/nutrition/diet-table" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-pn-ink/15 bg-pn-ink/10 px-3 text-xs font-medium">
           {diet.plan?.status === "confirmed" ? <Check className="h-3.5 w-3.5 text-pn-ok" strokeWidth={3} /> : <span className="h-1.5 w-1.5 rounded-full bg-pn-gold" />}
-          {diet.tableNo ? `Parhez stoli №${diet.tableNo} · ${DIET_TABLES[diet.tableNo].condition}` : "Parhez stolini aniqlash"}
+          {diet.code ? `Parhez stoli №${diet.code} · ${DIET_TABLES[diet.code].condition}` : "Parhez stolini aniqlash"}
         </Link>
-        {diet.conditions.filter((c) => c !== diet.tableNo).map((c) => <span key={c} className="inline-flex min-h-9 items-center rounded-full border border-pn-ink/15 bg-pn-ink/10 px-3 text-xs font-medium">{DIET_TABLES[c].condition}</span>)}
+        {diet.conditions.filter((c) => c !== diet.tableNo).map((c) => <span key={c} className="inline-flex min-h-9 items-center rounded-full border border-pn-ink/15 bg-pn-ink/10 px-3 text-xs font-medium">{DIET_TABLES[String(c)].condition}</span>)}
       </div>
 
       <Link to="/nutrition/details" aria-label="Bugungi ko‘rsatkichlar batafsil" className="pn-food mt-4 flex items-center gap-4 rounded-[24px] p-4 active:scale-[0.99]">
@@ -72,7 +72,7 @@ function Today() {
             </li>
           )];
           return list.map((m: Meal) => {
-            const fit = mealFit(m, t, m.meal, diet.tableNo);
+            const fit = mealFit(m, t, m.meal, diet.code);
             return (
               <li key={m.id} className="relative border-b border-pn-ink/10 py-3 pl-6 last:border-0">
                 <span className={`absolute left-0 top-4 h-2.5 w-2.5 rounded-full ${DOT[fit.tone]}`} aria-hidden />

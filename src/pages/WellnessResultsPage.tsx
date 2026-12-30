@@ -27,7 +27,7 @@ function Results() {
   if (log.error || body.error) return <PnError retry={() => { void log.refetch(); void body.refetch(); }} />;
 
   const days = lastDays(month ? 30 : 7);
-  const t = targetsFor(diet.tableNo);
+  const t = targetsFor(diet.code);
   const inRange = body.data!.filter((r) => r.log_date >= days[0]);
   const lastOn = (key: "weight_kg" | "glucose") => Object.fromEntries(inRange.filter((r) => r[key] != null).map((r) => [r.log_date, Number(r[key])])) as Record<string, number>;
   const weight = lastOn("weight_kg");
@@ -53,7 +53,7 @@ function Results() {
       const how = await shareWeeklyReport({
         name: profile?.full_name || "Bemor", period: `${dm(days[0])} – ${dm(days[days.length - 1])}`,
         lines: [
-          ["Parhez stoli", diet.tableNo ? `№${diet.tableNo} (${diet.plan?.status === "confirmed" ? `shifokor tasdiqlagan: ${diet.plan.doctor_name ?? ""}` : "shifokor tasdiqlamagan"})` : "tanlanmagan"],
+          ["Parhez stoli", diet.code ? `№${diet.code} (${diet.plan?.status === "confirmed" ? `shifokor tasdiqlagan: ${diet.plan.doctor_name ?? ""}` : "shifokor tasdiqlamagan"})` : "tanlanmagan"],
           ["Parhezga rioya", s.percent == null ? "ma'lumot yo'q" : `${s.percent}% (${s.kept}/${s.logged} kun)`],
           ["Suv, kunlik o'rtacha", s.waterAvgMl == null ? "ma'lumot yo'q" : `${fmt(s.waterAvgMl)} ml`],
           ["Vazn", wPoints.length ? `${fmt(wPoints[0].v, 1)} → ${fmt(wPoints[wPoints.length - 1].v, 1)} kg` : "ma'lumot yo'q"],
@@ -94,7 +94,7 @@ function Results() {
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Link to="/nutrition/diet-table" className="pn-glass block p-4">
           <span className="relative block h-16 w-16 rounded-full shadow-[0_0_20px_-4px_hsl(var(--pn-ok))]" style={{ background: `conic-gradient(hsl(var(--pn-ok)) 0 ${s.logged ? (s.kept / days.length) * 100 : 0}%, hsl(var(--pn-ink) / 0.1) 0)` }}><span className="absolute inset-[7px] grid place-items-center rounded-full bg-pn-card text-sm font-bold">{s.kept}/{days.length}</span></span>
-          <span className="mt-3 block text-sm font-semibold">{diet.tableNo ? `Parhez stoli №${diet.tableNo}` : "Kunlik me’yor"}</span><span className="block text-xs text-pn-mute">kun bajarildi</span>
+          <span className="mt-3 block text-sm font-semibold">{diet.code ? `Parhez stoli №${diet.code}` : "Kunlik me’yor"}</span><span className="block text-xs text-pn-mute">kun bajarildi</span>
         </Link>
         <Link to="/nutrition#suv" className="pn-water block rounded-[24px] p-4">
           <Droplet className="h-7 w-7" strokeWidth={1.8} />

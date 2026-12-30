@@ -547,3 +547,14 @@
 - [ ] Haqiqiy telefonda sinash: suratdan taom aniqlash, shtrix-kod kamerasi, Bluetooth puls datchigi, PDF ulashish oynasi
 - [ ] Shifokor hisobi bilan tasdiqlash oqimini boshidan oxirigacha sinash
 - [ ] Qadam va masofani mashq vaqtida jonli o‘qish (hozir yo‘q)
+
+## 2026-12-30 — Parhez va harakat: APK tuzatishlari va barcha parhez stollari
+- [x] Barcha parhez stollari №0–№15 va variantlari (1a, 5p, 7b, 10s …) ma’lumoti, kunlik me’yorlari va bazada saqlanishi; kundalik me’yorlari tanlangan variantga qarab hisoblanadi
+- [x] Yangiliklar uchun 6 ta rasm yaratildi (`src/assets/news/app/pn-*.webp`) — maqolalarga hali ulanmagan
+- [ ] AI Fitnes so‘rovnomasi: to‘q premium, o‘zbekcha, «Avval taom tanlang»ni to‘smaydigan panel; «Oila a’zom uchun» (bazada ruxsat qo‘shilgan) — kredit kerak
+- [ ] Pastki tugmalar paneli va pastki menyuning to‘q ko‘rinishi, Android xavfsiz zonasi — kredit kerak
+- [ ] Shtrix-kod: ilovada Android skaneri, brauzerda jonli kamera (kutubxonalar o‘rnatilgan, ulanmagan) — kredit kerak
+- [ ] Ovoz: yozib olib serverda matnga aylantirish — kredit kerak
+- [ ] Parhez stoli sahifasida variantlar, me’yorlar jadvali va 16 stolli to‘r ko‘rinishi — kredit kerak
+- [ ] Yangiliklar: 6 ta maqola yozish va rasmlarni ulash — kredit kerak
+- [ ] Parhez stollari qiymatlarini dietolog ko‘rigidan o‘tkazish — foydalanuvchidan kerak

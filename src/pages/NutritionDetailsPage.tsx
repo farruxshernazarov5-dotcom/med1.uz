@@ -20,8 +20,8 @@ function Details() {
   const meals = onDay(log.data!.meals, today);
   const water = onDay(log.data!.water, today).reduce((a, w) => a + w.ml, 0);
   const total = sum(meals);
-  const t = targetsFor(diet.tableNo);
-  const goal = waterGoal(weather.data?.temp, diet.tableNo);
+  const t = targetsFor(diet.code);
+  const goal = waterGoal(weather.data?.temp, diet.code);
   const xe = xeOf(total.carbs);
   // Ring segments: where today's calories came from, scaled to the share of the daily limit already eaten.
   const parts = [["--pn-xe", Math.max(0, total.carbs - total.sugar) * 4], ["--pn-sugar", total.sugar * 4], ["--pn-protein", total.protein * 4], ["--pn-fat", total.fat * 9]] as const;
@@ -36,10 +36,10 @@ function Details() {
   return (
     <div className="mt-2 space-y-4">
       <Link to="/nutrition/diet-table" className="pn-food block rounded-3xl p-5 active:scale-[0.99]">
-        <p className="text-xs font-semibold uppercase tracking-widest opacity-80">{diet.tableNo ? "Tahlilga mos parhez" : "Parhez stoli"}</p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight">{diet.tableNo ? `Parhez stoli №${diet.tableNo}` : "Hali aniqlanmagan"}</h2>
-        <p className="mt-1 text-sm opacity-90">{diet.tableNo ? (reasons ? `${reasons} asosida` : "Umumiy me’yorlar bo‘yicha") : "Tahlil natijalaringiz bo‘yicha aniqlash yoki o‘zingiz tanlash uchun bosing"}</p>
-        {diet.tableNo && <span className="mt-4 inline-flex items-center rounded-full bg-pn-ink/20 px-3 py-1 text-xs font-semibold">{status}</span>}
+        <p className="text-xs font-semibold uppercase tracking-widest opacity-80">{diet.code ? "Tahlilga mos parhez" : "Parhez stoli"}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight">{diet.code ? `Parhez stoli №${diet.code}` : "Hali aniqlanmagan"}</h2>
+        <p className="mt-1 text-sm opacity-90">{diet.code ? (reasons ? `${reasons} asosida` : "Umumiy me’yorlar bo‘yicha") : "Tahlil natijalaringiz bo‘yicha aniqlash yoki o‘zingiz tanlash uchun bosing"}</p>
+        {diet.code && <span className="mt-4 inline-flex items-center rounded-full bg-pn-ink/20 px-3 py-1 text-xs font-semibold">{status}</span>}
       </Link>
 
       <div className="pn-glass flex flex-col items-center p-5">
@@ -65,11 +65,11 @@ function Details() {
             <li key={type} className="relative rounded-3xl border border-dashed border-pn-ink/20 p-4">
               <span className="absolute -left-[22px] top-5 h-3 w-3 rounded-full border border-pn-ink/40 bg-pn-navy" aria-hidden />
               <div className="flex items-center justify-between"><p className="text-xs text-pn-mute">{MEAL_LABEL[type]}</p><Link to={`/nutrition/add?meal=${type}`} className="-my-2 flex min-h-11 items-center text-sm font-semibold text-pn-food-2">+ Qo‘shish</Link></div>
-              <p className="mt-3 rounded-2xl bg-pn-protein/15 px-3 py-2.5 text-sm"><span className="font-semibold text-pn-protein">AI ✦</span> {menuFor(diet.tableNo)[type]}</p>
+              <p className="mt-3 rounded-2xl bg-pn-protein/15 px-3 py-2.5 text-sm"><span className="font-semibold text-pn-protein">AI ✦</span> {menuFor(diet.code)[type]}</p>
             </li>
           )];
           return list.map((m) => {
-            const fit = mealFit(m, t, m.meal, diet.tableNo);
+            const fit = mealFit(m, t, m.meal, diet.code);
             const [dot, text, word] = TONE[fit.tone];
             return (
               <li key={m.id} className={`relative rounded-3xl bg-pn-card p-4 ${fit.tone !== "ok" ? "ring-1 ring-pn-xe/40" : ""}`}>

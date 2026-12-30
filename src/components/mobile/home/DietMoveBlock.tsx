@@ -20,10 +20,10 @@ export default function DietMoveBlock({ weather }: { weather: HealthWeather | nu
   const today = dayKey(new Date());
   const meals = onDay(log.data?.meals ?? [], today);
   const total = sum(meals);
-  const t = targetsFor(diet.tableNo);
+  const t = targetsFor(diet.code);
   const water = onDay(log.data?.water ?? [], today).reduce((a, w) => a + w.ml, 0);
-  const goal = waterGoal(weather?.temp, diet.tableNo).goal;
-  const next = dayAdvice(meals, t, new Date().getHours(), diet.tableNo).nextMeal;
+  const goal = waterGoal(weather?.temp, diet.code).goal;
+  const next = dayAdvice(meals, t, new Date().getHours(), diet.code).nextMeal;
   const streak = streakDays(new Set([...(log.data?.meals ?? []), ...(log.data?.water ?? [])].map((x) => dayKey(x.at))));
   const drink = async () => {
     void hapticTap();
@@ -35,7 +35,7 @@ export default function DietMoveBlock({ weather }: { weather: HealthWeather | nu
     <section className="px-4" aria-labelledby="diet-move-title">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="diet-move-title" className="text-lg font-bold">Parhez va harakat</h2>
-        <Link to="/nutrition/diet-table" className="inline-flex h-9 shrink-0 items-center rounded-full border border-border bg-card px-3 text-xs font-semibold">{diet.tableNo ? `Stol №${diet.tableNo}` : "Parhez stoli"}</Link>
+        <Link to="/nutrition/diet-table" className="inline-flex h-9 shrink-0 items-center rounded-full border border-border bg-card px-3 text-xs font-semibold">{diet.code ? `Stol №${diet.code}` : "Parhez stoli"}</Link>
       </div>
 
       <Link to="/nutrition" aria-label="Ovqat va suv: bugungi kundalik" className="pn-food relative block overflow-hidden rounded-[24px] p-4 active:scale-[0.99]">
@@ -49,7 +49,7 @@ export default function DietMoveBlock({ weather }: { weather: HealthWeather | nu
           </span>
         </span>
         <span className="relative mt-4 flex items-center justify-between gap-3 rounded-[14px] border border-pn-ink/20 bg-pn-ink/15 px-3.5 py-3 text-sm">
-          <span className="min-w-0">{!user ? "Kundalikni boshlash uchun hisobga kiring" : next ? <>{MEAL_LABEL[next]}: <b>{menuFor(diet.tableNo)[next].split(",")[0].toLowerCase()}</b> tavsiya</> : "Bugungi ovqatlar kiritildi — batafsil ko‘rish"}</span>
+          <span className="min-w-0">{!user ? "Kundalikni boshlash uchun hisobga kiring" : next ? <>{MEAL_LABEL[next]}: <b>{menuFor(diet.code)[next].split(",")[0].toLowerCase()}</b> tavsiya</> : "Bugungi ovqatlar kiritildi — batafsil ko‘rish"}</span>
           <ArrowRight className="h-[18px] w-[18px] shrink-0" />
         </span>
       </Link>

@@ -6,11 +6,14 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Disclaimer, PnError, PnGate, PnLoading, PnPage, pnBtn, pnGhost, useHashScroll } from "@/components/mobile/wellness/pn";
-import { DIET_TABLES, TABLE_NUMBERS, type TableNo } from "@/lib/wellness/dietTable";
+import { DIET_TABLES, TABLE_NUMBERS, tableCode, type TableNo } from "@/lib/wellness/dietTable";
+
+/** The plain variant of a base table number (№0 opens as "0a"). */
+const tableOf = (n: TableNo) => DIET_TABLES[tableCode(n)!];
 import { MEAL_LABEL, MEAL_ORDER, dayKey, onDay } from "@/lib/wellness/nutrition";
 import { useDiet, useMedicalContext, useWellnessActions, useWellnessLog } from "@/lib/wellness/wellnessData";
 
-const CHIP: Record<TableNo, string> = { 1: "border-pn-water/35 bg-pn-water/15 text-pn-water", 5: "border-pn-xe/35 bg-pn-xe/15 text-pn-xe", 7: "border-pn-protein/35 bg-pn-protein/15 text-pn-protein", 9: "border-pn-food-2/35 bg-pn-food-2/15 text-pn-food-2", 10: "border-pn-sport/35 bg-pn-sport/15 text-pn-sport" };
+const CHIP: Record<number, string> = { 1: "border-pn-water/35 bg-pn-water/15 text-pn-water", 5: "border-pn-xe/35 bg-pn-xe/15 text-pn-xe", 7: "border-pn-protein/35 bg-pn-protein/15 text-pn-protein", 9: "border-pn-food-2/35 bg-pn-food-2/15 text-pn-food-2", 10: "border-pn-sport/35 bg-pn-sport/15 text-pn-sport" };
 const MEAL_ICON = [[Sun, "bg-pn-gold/20 text-pn-gold"], [Soup, "bg-pn-ok/20 text-pn-ok"], [Apple, "bg-pn-protein/20 text-pn-protein"], [Moon, "bg-pn-water/20 text-pn-water"]] as const;
 const date = (iso: string) => new Date(iso).toLocaleDateString("uz", { day: "numeric", month: "long" });
 
@@ -58,19 +61,19 @@ function Table() {
 
   const { plan, suggestion } = diet;
   const asked = Number(params.get("table")) as TableNo;
-  const viewNo = (TABLE_NUMBERS.includes(asked) ? asked : diet.tableNo) as TableNo | null;
-  const previewing = !!viewNo && viewNo !== diet.tableNo;
-  const view = (n: TableNo | null) => setParams((prev) => { const next = new URLSearchParams(prev); if (n && n !== diet.tableNo) next.set("table", String(n)); else next.delete("table"); return next; }, { replace: true });
+  const viewNo = (params.get("table") != null && TABLE_NUMBERS.includes(asked) ? asked : diet.tableNo) as TableNo | null;
+  const previewing = viewNo != null && viewNo !== diet.tableNo;
+  const view = (n: TableNo | null) => setParams((prev) => { const next = new URLSearchParams(prev); if (n != null && n !== diet.tableNo) next.set("table", String(n)); else next.delete("table"); return next; }, { replace: true });
   const others = (
     <>
       <div className="flex items-baseline justify-between px-1 pb-2 pt-5"><h2 className="text-sm font-semibold uppercase tracking-wide">{viewNo ? "Boshqa stollar" : "Parhez stollari"}</h2></div>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
-        {TABLE_NUMBERS.filter((n) => n !== viewNo).map((n) => <button key={n} type="button" onClick={() => view(n)} aria-label={`Parhez stoli №${n}: ${DIET_TABLES[n].organ}`} className={`w-24 shrink-0 rounded-[24px] border p-3 text-left ${CHIP[n]}`}><span className="block text-xl font-bold">№{n}</span><span className="block text-xs text-pn-ink/70">{DIET_TABLES[n].organ}</span></button>)}
+        {TABLE_NUMBERS.filter((n) => n !== viewNo).map((n) => <button key={n} type="button" onClick={() => view(n)} aria-label={`Parhez stoli №${n}: ${tableOf(n).organ}`} className={`w-24 shrink-0 rounded-[24px] border p-3 text-left ${CHIP[n] ?? "border-pn-gold/35 bg-pn-gold/15 text-pn-gold"}`}><span className="block text-xl font-bold">№{n}</span><span className="block text-xs text-pn-ink/70">{tableOf(n).organ}</span></button>)}
       </div>
     </>
   );
 
-  if (!viewNo) return (
+  if (viewNo == null) return (
     <>
       <section className="pn-glass mt-4 p-5">
         <h2 className="text-base font-semibold">{medical.data?.labs.length ? "Tahlillaringiz maxsus parhezni ko‘rsatmadi" : "Tahlil natijalari hali yo‘q"}</h2>
@@ -82,7 +85,7 @@ function Table() {
     </>
   );
 
-  const table = DIET_TABLES[viewNo];
+  const table = tableOf(viewNo);
   const reasons = previewing ? [] : plan?.reasons?.length ? plan.reasons : plan ? [] : suggestion?.reasons ?? [];
   const labDate = !previewing && !plan ? suggestion?.labDate : reasons.find((r) => r.date)?.date;
   const status = previewing ? "Ko‘rib chiqilmoqda · tanlanmagan" : plan?.status === "confirmed" ? `Shifokor tasdiqlagan ✓ ${plan.doctor_name ?? ""}` : plan?.status === "pending_doctor" ? "Shifokor tasdiqlashi kutilmoqda" : plan?.status === "declined" ? "Shifokor tasdiqlamadi" : plan?.source === "manual" ? "O‘zingiz tanlagansiz · Shifokor tasdiqlamagan" : "AI tavsiyasi · Shifokor tasdiqlashi kutilmoqda";

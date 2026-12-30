@@ -1,3 +1,4 @@
+import { DIET_TABLES, baseNo, tableCode } from "./dietTable";
 import { FOODS, foodById, portionLabel, type Food, type Nutrients } from "./foodCatalog";
 
 export type MealType = "breakfast" | "lunch" | "snack" | "dinner";
@@ -50,27 +51,25 @@ export function parseLog(rows: Row[]): WellnessLog {
 }
 export const onDay = <T extends { at: string }>(list: T[], day: string) => list.filter((x) => dayKey(x.at) === day);
 
-/** General daily norms of each diet table; a doctor may set other limits. */
-const TABLE_TARGETS: Record<number, Targets> = {
-  0: { kcal: 2000, xe: 20, salt: 5, protein: 75, sugar: 40, fat: 65 },
-  1: { kcal: 2200, xe: 22, salt: 6, protein: 90, sugar: 40, fat: 70 },
-  5: { kcal: 2200, xe: 24, salt: 8, protein: 80, sugar: 40, fat: 60 },
-  7: { kcal: 2200, xe: 24, salt: 3, protein: 60, sugar: 40, fat: 70 },
-  9: { kcal: 1800, xe: 15, salt: 5, protein: 90, sugar: 25, fat: 60 },
-  10: { kcal: 2000, xe: 20, salt: 4, protein: 80, sugar: 30, fat: 60 },
-};
-export const targetsFor = (tableNo?: number | null): Targets => TABLE_TARGETS[tableNo ?? 0] ?? TABLE_TARGETS[0];
+const DEFAULT_TARGETS: Targets = { kcal: 2000, xe: 20, salt: 5, protein: 75, sugar: 40, fat: 65 };
+/** Daily limits of the chosen diet table (number or variant code such as "5p"); general norms when none is chosen. A doctor may set other limits. */
+export function targetsFor(table?: string | number | null): Targets {
+  const norms = DIET_TABLES[tableCode(table) ?? ""]?.norms;
+  return norms ? { kcal: norms.kcal, xe: Math.round(norms.carbs / 12), salt: norms.salt, protein: norms.protein, sugar: norms.sugar, fat: norms.fat } : DEFAULT_TARGETS;
+}
 
 const KEY_NAME: Record<NutrientKey, string> = { xe: "XE", salt: "Tuz", sugar: "Qand", fat: "Yog‘" };
 const KEY_WORD: Record<NutrientKey, string> = { xe: "uglevod", salt: "tuz", sugar: "shirinlik", fat: "yog‘" };
-const PRIORITY: Record<number, NutrientKey[]> = { 9: ["xe", "sugar"], 7: ["salt"], 10: ["salt", "fat"], 5: ["fat"], 1: ["fat"] };
+/** The nutrients each base table restricts first. */
+const PRIORITY: Record<number, NutrientKey[]> = { 0: ["fat"], 1: ["fat"], 2: ["fat"], 4: ["fat"], 5: ["fat"], 7: ["salt"], 8: ["fat", "sugar"], 9: ["xe", "sugar"], 10: ["salt", "fat"], 13: ["fat"] };
+const priorityOf = (table?: string | number | null) => PRIORITY[baseNo(table) ?? -1] ?? [];
 export const valueOf = (x: Nutrients, key: NutrientKey) => (key === "xe" ? xeOf(x.carbs) : x[key]);
 
 export type Fit = { tone: "ok" | "warn" | "bad"; key: NutrientKey | null; label: string };
 /** A main meal should stay within 40% of each daily limit, a snack within 20%. */
-export function mealFit(x: Nutrients, t: Targets, meal: MealType, tableNo?: number | null): Fit {
+export function mealFit(x: Nutrients, t: Targets, meal: MealType, tableNo?: string | number | null): Fit {
   const share = meal === "snack" ? 0.2 : 0.4;
-  const first = PRIORITY[tableNo ?? 0] ?? [];
+  const first = priorityOf(tableNo);
   const over = (["xe", "salt", "sugar", "fat"] as NutrientKey[]).map((key) => ({ key, raw: valueOf(x, key) / (t[key] * share) })).filter((r) => r.raw >= 1).sort((a, b) => b.raw - a.raw);
   // The nutrients the diet table restricts are named first when they are over the limit.
   const worst = over.find((r) => first.includes(r.key)) ?? over[0];
@@ -80,13 +79,13 @@ export function mealFit(x: Nutrients, t: Targets, meal: MealType, tableNo?: numb
 
 export type AddFit = { tone: Fit["tone"]; title: string; text: string; swapIndex: number | null; swapText: string | null };
 /** Verdict for the dishes being added, with one concrete lighter replacement. */
-export function addFit(items: MealItem[], t: Targets, meal: MealType, tableNo?: number | null): AddFit | null {
+export function addFit(items: MealItem[], t: Targets, meal: MealType, tableNo?: string | number | null): AddFit | null {
   if (!items.length) return null;
   const total = sum(items);
   const fit = mealFit(total, t, meal, tableNo);
-  const key = fit.key ?? PRIORITY[tableNo ?? 0]?.[0] ?? "xe";
+  const key = fit.key ?? priorityOf(tableNo)[0] ?? "xe";
   const value = valueOf(total, key);
-  const title = `${tableNo ? `Parhez stoli №${tableNo} uchun` : "Kunlik me’yor uchun"}: ${fit.tone === "ok" ? "mos" : fit.tone === "warn" ? "o‘rtacha mos" : "mos emas"}`;
+  const title = `${tableCode(tableNo) ? `Parhez stoli №${tableCode(tableNo)} uchun` : "Kunlik me’yor uchun"}: ${fit.tone === "ok" ? "mos" : fit.tone === "warn" ? "o‘rtacha mos" : "mos emas"}`;
   const text = `${KEY_NAME[key]} ${fmt(value, 1)}${key === "xe" ? "" : " g"} — kunlik me’yorning ${Math.round((value / t[key]) * 100)}%.`;
   const salad = foodById("salat")!;
   const heavy = items.reduce((best, item, i) => (valueOf(item, key) > valueOf(items[best], key) ? i : best), 0);
@@ -97,7 +96,7 @@ export function addFit(items: MealItem[], t: Targets, meal: MealType, tableNo?: 
 
 export type Advice = { text: string; nextMeal: MealType | null };
 /** Advice from today's diary only; it never guesses meals that were not logged. */
-export function dayAdvice(meals: Meal[], t: Targets, hour: number, tableNo?: number | null): Advice {
+export function dayAdvice(meals: Meal[], t: Targets, hour: number, tableNo?: string | number | null): Advice {
   const logged = new Set(meals.map((m) => m.meal));
   // The next meal comes after both the clock and the latest meal already logged (an early lunch is not followed by breakfast).
   const from = Math.max(MEAL_ORDER.indexOf(mealByHour(hour)), ...meals.map((m) => MEAL_ORDER.indexOf(m.meal) + 1));
@@ -116,8 +115,10 @@ export function dayAdvice(meals: Meal[], t: Targets, hour: number, tableNo?: num
 
 export type WaterGoal = { goal: number; bonus: number; note: string | null };
 /** 2 l a day, raised in heat; kidney diets keep the doctor's fluid limit instead. */
-export function waterGoal(tempC?: number | null, tableNo?: number | null): WaterGoal {
-  if (tableNo === 7) return { goal: 2000, bonus: 0, note: "Buyrak parhezida suyuqlik me’yorini shifokor belgilaydi" };
+export function waterGoal(tempC?: number | null, tableNo?: string | number | null): WaterGoal {
+  if (baseNo(tableNo) === 7 && DIET_TABLES[tableCode(tableNo)!].norms.fluid == null) return { goal: 2000, bonus: 0, note: "Buyrak parhezida suyuqlik me’yorini shifokor belgilaydi" };
+  const limit = DIET_TABLES[tableCode(tableNo) ?? ""]?.norms.fluid;
+  if (limit != null && limit < 1.5) return { goal: Math.round(limit * 1000), bonus: 0, note: "Bu parhezda suyuqlik cheklangan — aniq me’yorni shifokor belgilaydi" };
   const bonus = tempC == null ? 0 : tempC >= 35 ? 500 : tempC >= 28 ? 250 : 0;
   return { goal: 2000 + bonus, bonus, note: bonus ? `Bugun ${tempC! > 0 ? "+" : ""}${Math.round(tempC!)}° — me’yor +${bonus} ml oshirildi` : null };
 }

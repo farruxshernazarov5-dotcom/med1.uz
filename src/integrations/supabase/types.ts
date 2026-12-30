@@ -6783,6 +6783,7 @@ export type Database = {
           reviewed_at: string | null
           source: string
           status: string
+          table_code: string | null
           table_no: number
           user_id: string
         }
@@ -6799,6 +6800,7 @@ export type Database = {
           reviewed_at?: string | null
           source?: string
           status?: string
+          table_code?: string | null
           table_no: number
           user_id: string
         }
@@ -6814,6 +6816,7 @@ export type Database = {
           reviewed_at?: string | null
           source?: string
           status?: string
+          table_code?: string | null
           table_no?: number
           user_id?: string
         }
